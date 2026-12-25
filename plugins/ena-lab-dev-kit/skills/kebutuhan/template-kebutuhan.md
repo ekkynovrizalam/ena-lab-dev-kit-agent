@@ -1,5 +1,7 @@
 # Kebutuhan: <judul fitur>
 
+Lingkup: <bersama atau terpisah>
+
 ## Masalah
 
 <Siapa mengalami apa sekarang, dan akibatnya.>

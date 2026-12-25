@@ -14,6 +14,8 @@ Permintaan lengkap: $ARGUMENTS
 
 Hasil: `rencana.md` di folder fitur, sesuai [template](template-rencana.md). Tahap ini tidak mengubah kode, migrasi, atau kontrak.
 
+Baca hanya repo ini dan folder yang sudah diizinkan pengguna. Bila rencana bergantung pada kode di repo lain yang belum terdaftar, sebutkan apa yang perlu diperiksa, tanyakan letak foldernya, dan tunggu jawabannya. Bila pengguna tidak ingin membukanya, tulis hal itu sebagai `[PERLU DIJAWAB: ...]`, bukan dugaan.
+
 ## Langkah
 
 1. Baca `kebutuhan.md`, `analisis.md`, `.claude/dev-kit.json`, `AGENTS.md`, dan `docs/keputusan/`.
@@ -21,6 +23,16 @@ Hasil: `rencana.md` di folder fitur, sesuai [template](template-rencana.md). Tah
 3. Periksa sendiri jalur file dan nama fungsi yang disebut planner sebelum memakainya.
 4. Pakai skill `keamanan` dan `struktur-kode`. Bila project punya layar, pakai juga `ux-layar` dan `desain-ui`.
 5. Tulis `rencana.md`.
+
+## Bila lingkupnya bersama
+
+Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di atas, termasuk `AGENTS.md`, `DESIGN.md`, dan profilnya, tetapi jangan mengubah apa pun di sana. Bila repo itu tidak ditemukan, berhenti dan tanyakan letaknya; jangan mencarinya di komputer pengguna. Bila belum bisa dibaca, minta pengguna mengetik `/add-dir <folder>`. Jangan menjalankan `git fetch`, `git checkout`, atau perintah lain yang mengubah keadaan repo itu.
+
+1. Jalankan `planner` sekali untuk setiap repo, dengan jalur repo itu.
+2. Tulis `kontrak.md` sesuai [template](template-kontrak.md). Isinya harus cukup lengkap supaya kedua sisi bisa bekerja tanpa saling menunggu: contoh permintaan dan jawaban, kolom yang boleh kosong, dan setiap kode kesalahan. File ini wajib untuk gerbang 2.
+3. Di `rencana.md`, pisahkan "Struktur file", "Daftar test", dan "Urutan kerja" menurut repo.
+4. Tandai PR yang bisa berjalan bersamaan dan yang harus menunggu. Setiap kriteria punya repo yang menanggung test-nya; kriteria yang baru terbukti setelah keduanya tersambung masuk ke uji gabungan di staging.
+5. Tulis urutan rilisnya. Pengguna bisa memakai aplikasi versi lama setelah server diperbarui, jadi perubahan server harus tetap cocok dengan versi lama sampai aplikasinya selesai diperbarui.
 
 ## Yang harus terjawab
 
@@ -44,4 +56,4 @@ Pertanyaan bisnis yang muncul di tahap ini tidak dijawab sendiri. Tandai `[PERLU
 
 ## Selesai
 
-Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Lalu berhenti, jangan mulai menulis kode.
+Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Untuk fitur bersama, setelah itu ketik `/ena-lab-dev-kit:sambungkan <nama-fitur>` di repo pasangannya. Lalu berhenti, jangan mulai menulis kode.

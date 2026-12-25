@@ -37,11 +37,32 @@ Nama fitur memakai huruf kecil dan tanda hubung. Dokumennya ada di `docs/fitur/<
 - Hasil test berasal dari commit yang akan digabung.
 - File yang dipisah memang punya tanggung jawab berbeda, bukan sekadar dipotong supaya lolos batas.
 
+## Mengerjakan backend dan frontend bersama
+
+Di awal `kebutuhan`, Claude bertanya apakah fiturnya dikerjakan **bersama** atau **terpisah**.
+
+**Terpisah** berarti semua tahap dikerjakan di satu repo, seperti tabel di atas.
+
+**Bersama** berarti kebutuhan, analisis, dan rencana dibuat sekali di repo induk, misalnya backend:
+
+1. Di repo induk: `kebutuhan`, `analisis`, `setujui 1`, `rencana`, `setujui 2`. Rencananya mencakup kedua repo dan menghasilkan `kontrak.md`.
+2. Di repo pasangan: `/ena-lab-dev-kit:sambungkan pengingat-tugas`. Dokumen yang sudah disetujui disalin, dan gerbang 1 dan 2 langsung berlaku.
+3. Di kedua repo, boleh bersamaan: `bangun`, `uji`, `review`, dan `setujui 3`. Gerbang 3 terpisah karena kodenya terpisah.
+4. Uji gabungan di staging sebelum rilis.
+
+Dokumen salinan tidak diubah di repo pasangan. Bila rencana atau kontrak berubah, setujui ulang di repo induk, lalu ketik `sambungkan` lagi. Selama belum disambungkan, `bangun` di repo pasangan berhenti.
+
+Kedua repo perlu di-clone di komputer yang sama. Jalankan `siapkan` di masing-masing repo sekali. Claude menanyakan letak repo pasangannya, lalu kamu mengetik `/add-dir <folder>` dan memilih supaya diingat. Tanpa itu, Claude tidak boleh membukanya.
+
 ## Fitur yang dipecah menjadi beberapa PR
 
 Kerjakan satu PR sampai `setujui 3` dan merge. Untuk PR berikutnya, buat branch baru dari branch utama terbaru, misalnya `fitur/pengingat-tugas-2`, lalu ulangi `bangun`, `uji`, `review`, dan `setujui 3`. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
 
 ## Yang sering terjadi
+
+**"Unknown skill" atau perintahnya tidak muncul.** Plugin tidak aktif di sesi itu, jadi pengamannya juga mati. Hentikan sesinya, lalu pasang plugin supaya selalu aktif seperti di README.
+
+**"Claude ingin membuka ... di luar repo ini."** Izinkan hanya bila kamu memang memintanya. Bila tidak, tolak.
 
 **"Gerbang 1 perlu disetujui ulang."** Dokumennya berubah setelah disetujui. Baca perubahannya, lalu ketik `setujui` lagi. Gerbang sesudahnya ikut dibuka ulang.
 

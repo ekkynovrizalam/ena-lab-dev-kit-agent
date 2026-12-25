@@ -26,6 +26,7 @@ Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-u
    - koneksi putus, sesi habis, dan sistem lain yang lambat atau mati;
    - zona waktu, pergantian hari, dan data yang sangat banyak;
    - migrasi maju lalu mundur di database lokal berisi data buatan.
+   - untuk fitur bersama: jawaban server dan pembacaan aplikasi sama-sama cocok dengan contoh di `kontrak.md`, termasuk kolom kosong dan setiap kode kesalahan. Kriteria yang butuh kedua sisi tersambung ditulis "menunggu uji gabungan", dan langkahnya masuk ke "Harus dicoba manusia".
 4. Untuk celah yang bisa diuji otomatis, minta agent `ena-lab-dev-kit:test-writer` menulis test-nya, lalu jalankan.
 5. Bila ada layar, jalankan aplikasinya secara lokal dan coba alur utamanya bila alatnya tersedia. Bila tidak bisa, masukkan ke daftar uji manusia.
 

@@ -13,6 +13,19 @@ Lawan bicaramu bisa orang yang tidak paham coding. Pakai bahasa sehari-hari dan 
 
 Hasil: `docs/fitur/<nama-fitur>/kebutuhan.md` sesuai [template](template-kebutuhan.md). Nama fitur memakai huruf kecil dan tanda hubung, misalnya `pengingat-tugas`. Bila belum disebut, usulkan namanya. Di chat tanpa folder project, tampilkan dokumennya supaya bisa disalin.
 
+## Tentukan lingkupnya dulu
+
+Bila `repoTerkait` di `.claude/dev-kit.json` terisi, tanyakan ini sebelum hal lain, dengan bahasa sehari-hari:
+
+- **Bersama:** fitur ini mengubah lebih dari satu repo, misalnya server dan tampilan aplikasi. Kebutuhan, analisis, dan rencananya dibuat sekali di repo induk, lalu disambungkan ke repo lain.
+- **Terpisah:** fitur ini hanya mengubah repo yang sedang dibuka.
+
+Sarankan salah satu berdasarkan permintaannya. Bila layar dan data sama-sama berubah, sarankan bersama. Tulis hasilnya di baris `Lingkup:` di atas dokumen, tepat dengan kata `bersama` atau `terpisah`. Baris itu dibaca skrip.
+
+Bila jawabannya bersama tetapi repo ini bukan induk (ada entri dengan `"induk": true` di `repoTerkait`), minta pengguna menjalankan perintah ini di repo induk dan berhenti. Bila `repoTerkait` kosong tetapi permintaannya jelas menyentuh aplikasi atau server di repo lain, tanyakan apakah repo itu ada di komputer ini dan di folder mana, lalu sarankan mendaftarkannya lewat `siapkan`. Jangan mencarinya sendiri. Selain itu, tulis `terpisah` tanpa bertanya.
+
+Untuk fitur bersama, setiap kriteria ditulis dari sisi pengguna, bukan dipisah menurut repo.
+
 ## Cara wawancara
 
 1. Baca `AGENTS.md`, `TRACKER.md`, dan kebutuhan fitur yang berkaitan. Jangan menanyakan yang sudah tertulis di sana.

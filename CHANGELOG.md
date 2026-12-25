@@ -1,5 +1,21 @@
 # Catatan perubahan
 
+## 0.3.1
+
+- Claude menanyakan letak repo pasangan dan tidak mencarinya sendiri di komputer pengguna
+- Membuka folder di luar repo harus seizin pengguna, juga di mode otomatis
+- `siapkan` memasang larangan membaca di luar repo di `.claude/settings.json`, sehingga tetap berlaku saat plugin tidak aktif
+- Bila perintah plugin tidak dikenali, `AGENTS.md` menyuruh Claude berhenti
+- Cara memasang plugin supaya selalu aktif di satu komputer
+
+## 0.3.0
+
+- Backend dan frontend bisa direncanakan bersama: satu kebutuhan, analisis, dan rencana di repo induk
+- Perintah `sambungkan` menyalin dokumen yang sudah disetujui ke repo pasangan
+- `kontrak.md` wajib untuk fitur bersama dan dikunci di gerbang 2
+- Agent hanya boleh membaca repo terkait, tidak mengubahnya
+- Mode terpisah tetap berjalan seperti sebelumnya
+
 ## 0.2.2
 
 Perbaikan dari uji coba fitur pertama di INGRAM:

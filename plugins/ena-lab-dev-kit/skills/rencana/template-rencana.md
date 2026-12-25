@@ -42,8 +42,8 @@
 
 ## Urutan kerja
 
-| PR | Isi | Kriteria | Aman dirilis sendiri | Sakelar atau prasyarat |
-| --- | --- | --- | --- | --- |
+| PR | Repo | Isi | Kriteria | Aman dirilis sendiri | Sakelar atau prasyarat |
+| --- | --- | --- | --- | --- | --- |
 
 ## Keputusan
 

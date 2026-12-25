@@ -1,8 +1,11 @@
 // Hook PreToolUse untuk Bash dan PowerShell.
-// Agent tidak boleh commit, push, tag, atau merge, dan tidak boleh memalsukan persetujuan.
+// Agent tidak boleh commit, push, tag, atau merge, tidak boleh memalsukan persetujuan,
+// dan harus meminta izin sebelum membuka folder di luar repo.
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
-import { FILE_PERSETUJUAN, masukanHook, tolakHook } from "./lib.mjs";
+import path from "node:path";
+import { FILE_PERSETUJUAN, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { buatPemeriksa, bukaTilde, pesanIzin } from "./wilayah.mjs";
 
 const GIT_TERLARANG = new Set([
   "commit", "push", "merge", "rebase", "cherry-pick", "revert", "am",
@@ -189,9 +192,9 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
 
     const gabung = kata.join(" ");
-    if (/setujui\.mjs/.test(gabung)) return "SETUJUI";
+    if (/(setujui|sambungkan)\.mjs/.test(gabung)) return "SETUJUI";
     // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
-    if (kata.some((t) => nama(t) === "claude") && /setujui/.test(teks)) return "SETUJUI";
+    if (kata.some((t) => nama(t) === "claude") && /setujui|sambungkan/.test(teks)) return "SETUJUI";
 
     for (let i = 0; i < kata.length; i++) {
       const n = nama(kata[i]);
@@ -216,11 +219,60 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
   return null;
 }
 
+const PENCARI_LAPTOP = new Set(["mdfind", "locate", "plocate"]);
+const PENCETAK = new Set(["echo", "printf", "write-output", "write-host"]);
+const PENCARI_POLA = new Set(["grep", "egrep", "rg", "sed", "awk", "jq"]);
+
+// Mengambil jalur dari satu token, atau null bila token itu bukan jalur yang bisa keluar dari repo.
+function jalurDariToken(token) {
+  const t = token.replace(/^\d*(>>?|<)&?/, "").replace(/^-[\w-]*=/, "").replace(/^\$(HOME|env:USERPROFILE)(?=$|[\\/])/i, "~");
+  if (t.includes("://")) return null;
+  if (!/^(~|\/|[A-Za-z]:[\\/])/.test(t) && !/(^|[\\/])\.\.([\\/]|$)/.test(t)) return null;
+  return t.split(/[*?[]/)[0];
+}
+
+// Mengembalikan jalur pertama di luar wilayah yang diizinkan. Folder awal ikut berpindah setiap ada cd.
+function cariLuar(teks, periksa, awal, tingkat = 0) {
+  if (tingkat > 5) return null;
+  let dasar = awal;
+  const { segmen, dalam } = pecah(buangHeredoc(teks).replace(/\$\{HOME\}/g, "$HOME"));
+  for (const d of dalam) {
+    const h = cariLuar(d, periksa, dasar, tingkat + 1);
+    if (h) return h;
+  }
+  for (const seg of segmen) {
+    const kata = seg.map((t) => t.replace(/^[A-Za-z_]\w*=/, ""));
+    const alat = nama(kata[0]);
+    if (PENCARI_LAPTOP.has(alat)) return "seluruh isi komputer";
+    if (alat === "cd" && kata.length === 1) kata.push("~");
+    const pola = PENCARI_POLA.has(alat) ? kata.findIndex((t, i) => i > 0 && !t.startsWith("-")) : -1;
+    for (let i = 0; i < kata.length; i++) {
+      if (i === pola) continue;
+      if (PENCETAK.has(alat) && !/^\d*>/.test(kata[i]) && !/^\d*>>?$/.test(kata[i - 1] ?? "")) continue;
+      if (/\s/.test(kata[i])) {
+        if (seg.some((t) => SHELL.has(nama(t)))) {
+          const h = cariLuar(kata[i], periksa, dasar, tingkat + 1);
+          if (h) return h;
+        }
+      }
+      const jalur = jalurDariToken(kata[i]);
+      const luar = jalur && periksa(jalur, dasar);
+      if (luar) return luar;
+    }
+    if (alat === "cd" && kata[1] && kata[1] !== "-") dasar = path.resolve(dasar, bukaTilde(kata[1]));
+  }
+  return null;
+}
+
 const { tool_input: masukan = {}, cwd = process.cwd() } = masukanHook();
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
-  tolakHook("Persetujuan gerbang hanya boleh dicatat manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur>. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
+  tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
 }
 if (hasil) {
   tolakHook(`${hasil} diblokir. Commit, push, tag, dan merge untuk kode dikerjakan manusia. Siapkan pesan commit dan perintahnya sebagai teks, lalu minta pengguna menjalankannya. Jangan cari jalan lain.`);
 }
+
+const periksa = buatPemeriksa(cwd);
+const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
+if (luar) tanyaHook(pesanIzin(luar));

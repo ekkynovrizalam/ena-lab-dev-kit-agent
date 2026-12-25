@@ -7,15 +7,17 @@ import path from "node:path";
 export const FOLDER_FITUR = "docs/fitur";
 export const FILE_TRACKER = "TRACKER.md";
 export const FILE_PERSETUJUAN = "persetujuan.json";
+export const FILE_SUMBER = "sumber.json";
 export const FILE_PROFIL = ".claude/dev-kit.json";
 
-// Dokumen yang wajib ada dan ikut dikunci saat gerbang disetujui.
-export const DOKUMEN_GERBANG = {
+const DOKUMEN_GERBANG = {
   1: ["kebutuhan.md", "analisis.md"],
   2: ["rencana.md"],
   3: ["hasil-uji.md", "hasil-review.md"],
 };
 export const NAMA_GERBANG = { 1: "Kebutuhan", 2: "Rencana", 3: "Review", 4: "Rilis" };
+
+const FILE_KONTRAK = "kontrak.md";
 
 export class Tolak extends Error {}
 
@@ -130,12 +132,28 @@ export function berkasDokumen(rel) {
   return rel === FILE_TRACKER || rel.startsWith(`${FOLDER_FITUR}/`);
 }
 
+// Lingkup ditulis di kebutuhan.md, misalnya "Lingkup: bersama". Tanpa baris itu, fitur dianggap terpisah.
+export function lingkupFitur(akar, fitur) {
+  const file = path.join(akar, FOLDER_FITUR, fitur, "kebutuhan.md");
+  const m = fs.existsSync(file) && fs.readFileSync(file, "utf8").match(/^\s*\**Lingkup\**:\**\s*([a-z]+)/im);
+  return m ? m[1].toLowerCase() : "terpisah";
+}
+
+// Dokumen yang wajib ada dan ikut dikunci saat gerbang disetujui. Kontrak wajib untuk fitur bersama,
+// dan ikut dikunci bila ada di fitur terpisah.
+export function dokumenGerbang(akar, fitur, gerbang) {
+  const wajib = [...(DOKUMEN_GERBANG[gerbang] ?? [])];
+  const adaKontrak = fs.existsSync(path.join(akar, FOLDER_FITUR, fitur, FILE_KONTRAK));
+  if (Number(gerbang) === 2 && (adaKontrak || lingkupFitur(akar, fitur) === "bersama")) wajib.push(FILE_KONTRAK);
+  return wajib;
+}
+
 // Mengembalikan { ok, alasan } untuk satu gerbang.
 export function statusGerbang(akar, fitur, gerbang) {
   const catatan = bacaPersetujuan(akar, fitur).gerbang[String(gerbang)];
   const judul = `Gerbang ${gerbang} (${NAMA_GERBANG[gerbang]})`;
   if (!catatan) return { ok: false, alasan: `${judul} belum disetujui.` };
-  const wajib = DOKUMEN_GERBANG[gerbang] ?? [];
+  const wajib = dokumenGerbang(akar, fitur, gerbang);
   for (const nama of wajib) {
     const sidikLama = catatan.dokumen?.[nama];
     const file = path.join(akar, FOLDER_FITUR, fitur, nama);
@@ -169,15 +187,20 @@ export function masukanHook() {
   return JSON.parse(fs.readFileSync(0, "utf8"));
 }
 
-export function tolakHook(alasan) {
+function putuskanHook(keputusan, alasan) {
   console.log(
     JSON.stringify({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
-        permissionDecision: "deny",
+        permissionDecision: keputusan,
         permissionDecisionReason: `[ena-lab-dev-kit] ${alasan}`,
       },
     }),
   );
   process.exit(0);
 }
+
+export const tolakHook = (alasan) => putuskanHook("deny", alasan);
+
+// Meminta izin pengguna, juga di mode otomatis.
+export const tanyaHook = (alasan) => putuskanHook("ask", alasan);

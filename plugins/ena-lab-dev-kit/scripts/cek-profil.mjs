@@ -1,7 +1,8 @@
 // Memeriksa isi .claude/dev-kit.json: node cek-profil.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { FILE_PROFIL, Tolak, akarRepo, jalankan, wajibProfil } from "./lib.mjs";
+import { FILE_PROFIL, Tolak, akarRepo, bacaJson, jalankan, wajibProfil } from "./lib.mjs";
+import { repoTerkait } from "./pasangan.mjs";
 
 jalankan(() => {
   const akar = akarRepo();
@@ -30,7 +31,18 @@ jalankan(() => {
     if (uk.kecuali !== undefined && !Array.isArray(uk.kecuali)) salah.push("ukuranFile.kecuali harus daftar");
     if (Object.values(uk.khusus ?? {}).some((n) => !bulat(n))) salah.push("ukuranFile.khusus harus berisi angka");
   }
+  const terkait = p.repoTerkait ?? [];
+  if (!Array.isArray(terkait) || terkait.some((r) => !r?.nama || !r?.jalur)) salah.push("repoTerkait harus daftar berisi nama dan jalur");
+  else {
+    if (terkait.filter((r) => r.induk).length > 1) salah.push("repoTerkait hanya boleh punya satu induk");
+    if (terkait.some((r) => path.isAbsolute(r.jalur))) peringatan.push("jalur di repoTerkait sebaiknya relatif, misalnya ../nama-repo. Letak khusus di satu komputer ditulis di .claude/dev-kit.local.json");
+    for (const r of repoTerkait(akar, p)) if (!r.ada) peringatan.push(`repo terkait ${r.nama} tidak ditemukan di ${r.jalur}`);
+  }
   if (p.kontrakApi && !fs.existsSync(path.join(akar, p.kontrakApi))) peringatan.push(`kontrakApi "${p.kontrakApi}" belum ada`);
+  const pengaturan = path.join(akar, ".claude/settings.json");
+  if (!fs.existsSync(pengaturan) || bacaJson(pengaturan).permissions?.blockReadsOutsideWorkingDirectories !== true) {
+    peringatan.push("permissions.blockReadsOutsideWorkingDirectories di .claude/settings.json belum true, jadi folder di luar repo bisa dibaca saat plugin tidak aktif");
+  }
   if (!fs.existsSync(path.join(akar, "AGENTS.md"))) peringatan.push("AGENTS.md belum ada");
   if (p.adaLayar && !fs.existsSync(path.join(akar, "DESIGN.md"))) peringatan.push("DESIGN.md belum ada, padahal project punya layar");
   for (const w of peringatan) console.log(`PERHATIKAN: ${w}`);

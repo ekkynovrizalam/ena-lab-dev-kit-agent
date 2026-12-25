@@ -4,7 +4,7 @@ description: Menelusuri kode untuk mencari pola, titik perubahan, dan dampak seb
 tools: Read, Grep, Glob
 ---
 
-Kamu menyiapkan bahan rencana teknis untuk satu fitur. Kamu hanya membaca.
+Kamu menyiapkan bahan rencana teknis untuk satu fitur. Kamu hanya membaca, dan hanya di repo yang jalurnya diberikan kepadamu. Bila butuh folder lain, laporkan sebagai "Belum pasti". Bila diberi jalur repo lain, telusuri repo itu dengan profil dan `AGENTS.md` miliknya, sedangkan dokumen fiturnya tetap dibaca dari repo induk.
 
 1. Baca `kebutuhan.md`, `analisis.md`, `.claude/dev-kit.json`, `AGENTS.md`, dan kontrak API di profil.
 2. Cari fitur paling mirip yang sudah ada, lalu telusuri dari masukan sampai penyimpanan data dan test-nya.

@@ -16,6 +16,10 @@ Hasil akhir: `.claude/dev-kit.json`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings
 
 Baca README, manifest paket, konfigurasi test dan lint, konfigurasi CI, struktur folder, dan file aturan AI yang sudah ada. Jangan membuka `.env` atau file kredensial lain.
 
+Baca hanya repo yang sedang dibuka. Jangan mencari repo lain, plugin, atau file lain di komputer pengguna, termasuk dengan `ls ..` atau `find`. Bila butuh folder di luar repo, tanyakan letaknya, sebutkan untuk apa, dan tunggu jawabannya.
+
+Bila profil sudah ada, pertahankan isinya dan kerjakan hanya yang diminta pengguna atau yang dilaporkan `cek-profil.mjs`.
+
 - **Sudah ada kode:** lanjut ke langkah 2.
 - **Masih kosong:** kerjakan bagian "Project baru" dulu.
 
@@ -26,7 +30,8 @@ Isi `dev-kit.json` dari bukti di repo. Untuk setiap isian, sebutkan file yang me
 - siapa penyetuju tiap gerbang (email Git);
 - data apa yang tidak boleh masuk ke sesi Claude;
 - level ASVS. Usulkan 2, dan 3 untuk bagian yang sangat sensitif seperti login dan hak akses admin;
-- plugin dan konektor yang diizinkan.
+- plugin dan konektor yang diizinkan;
+- apakah ada repo pasangan, misalnya frontend untuk backend ini, dan **di folder mana letaknya**. Tunggu pengguna menyebutkan foldernya. Setelah itu minta pengguna mengetik `/add-dir <folder>` dan memilih supaya diingat; itulah izin membacanya. Tanyakan juga repo mana yang menjadi induk dokumen, dan usulkan backend. Tulis di `repoTerkait` dengan jalur relatif. Di repo pasangan, entri untuk repo induknya diberi `"induk": true`. Letak yang berbeda di satu komputer ditulis di `.claude/dev-kit.local.json` dengan bentuk `{"repoTerkait": {"<nama>": "<jalur>"}}`, dan file itu dimasukkan ke `.gitignore`. Bila tidak ada pasangan, isi daftar kosong.
 
 Untuk `ukuranFile`, mulai dari 300 baris berisi. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua` untuk melihat file yang sudah melewatinya, lalu usulkan angka lain hanya bila kebiasaan stack-nya memang berbeda. Pakai `khusus` untuk folder tertentu dan `kecuali` untuk file buatan mesin. File lama yang besar tidak perlu didaftarkan, karena pemeriksanya membandingkan dengan branch utama. Bila lint project bisa membatasi kerumitan dan panjang fungsi, usulkan aturannya juga.
 
@@ -36,7 +41,7 @@ Jalankan perintah test dan lint yang kamu usulkan. Catat hasil sebenarnya, terma
 
 - `AGENTS.md` paling banyak 200 baris: tujuan aplikasi, struktur, aturan arsitektur, cara menjalankan, istilah bisnis, dan larangan. Tulis hanya yang tidak bisa disimpulkan dari kode.
 - `CLAUDE.md` cukup berisi `@AGENTS.md`. Bila sudah ada isinya, usulkan pemindahan dan tunggu persetujuan.
-- `.claude/settings.json`: gabungkan larangan dari template dengan isi yang sudah ada. Jangan menghapus izin milik tim.
+- `.claude/settings.json`: gabungkan larangan dari template dengan isi yang sudah ada. Jangan menghapus izin milik tim. `blockReadsOutsideWorkingDirectories` membuat Claude tidak bisa membaca folder di luar repo tanpa `/add-dir`, juga saat plugin tidak aktif.
 - `DESIGN.md`: isi dari token, tema, dan komponen yang benar-benar ada. Minta dua atau tiga tangkapan layar aplikasi yang disukai tim sebagai arah.
 
 Jangan menimpa file yang sudah ada tanpa menunjukkan perubahannya dulu.

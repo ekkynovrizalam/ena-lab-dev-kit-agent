@@ -24,6 +24,13 @@ Baca `rencana.md`, `kebutuhan.md`, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila
 
 Lanjut ke potongan berikutnya setelah pengguna memintanya.
 
+## Bila lingkupnya bersama
+
+- Kerjakan hanya PR milik repo ini. Repo lain dibaca saja, dan hook menolak perubahan di sana.
+- `kontrak.md` adalah acuannya, bukan kode repo sebelah yang mungkin belum jadi. Contoh permintaan dan jawaban di sana dipakai sebagai data test di kedua sisi.
+- Sisi yang memanggil bekerja dengan tiruan yang mengikuti kontrak sampai server aslinya siap. Tiruan itu hanya ada di test atau mode pengembangan.
+- Bila kontraknya ternyata salah atau kurang, berhenti. Kontrak diperbaiki di repo induk, disetujui ulang dengan `setujui 2`, lalu disambungkan lagi. Jangan menyesuaikan satu sisi diam-diam.
+
 ## Bila fitur dipecah menjadi beberapa PR
 
 Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Minta pengguna membuat branch baru dari branch utama terbaru, misalnya `fitur/<nama-fitur>-2`. Gerbang 1 dan 2 tetap berlaku selama dokumennya tidak berubah, sedangkan `uji`, `review`, dan `setujui 3` diulang untuk setiap PR.

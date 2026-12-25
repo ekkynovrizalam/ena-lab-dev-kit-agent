@@ -1,59 +1,11 @@
-// Jalankan dari folder plugin: node --test uji/pengaman.test.mjs
+// Jalankan dari folder plugin: node --test uji/*.test.mjs
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-
-const SKRIP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts");
-const FITUR = "pengingat-tugas";
-const PROFIL = {
-  nama: "contoh", adaLayar: false, branchUtama: ["main"], folderTest: ["test/**", "**/*.test.js"],
-  perintah: { test: "npm test", lint: "npm run lint" }, keamanan: { asvs: 2 },
-};
-
-const g = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-const tulis = (akar, f, isi) => {
-  const p = path.join(akar, f);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, isi);
-};
-const baca = (akar, f) => fs.readFileSync(path.join(akar, f), "utf8");
-const skrip = (cwd, nama, ...a) => spawnSync("node", [path.join(SKRIP, nama), ...a], { cwd, encoding: "utf8" });
-const hook = (nama, masukan) => {
-  const r = spawnSync("node", [path.join(SKRIP, nama)], { input: JSON.stringify(masukan), encoding: "utf8" });
-  assert.equal(r.status, 0, r.stderr);
-  return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : "lolos";
-};
-const perintah = (command, cwd = os.tmpdir()) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd, tool_input: { command } });
-
-function repo({ profil = PROFIL, remote = false } = {}) {
-  const akar = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "devkit-")));
-  g(akar, "init", "-q", "-b", "main");
-  g(akar, "config", "user.name", "Dewi");
-  g(akar, "config", "user.email", "dewi@contoh.test");
-  g(akar, "config", "commit.gpgsign", "false");
-  tulis(akar, ".claude/dev-kit.json", JSON.stringify(profil));
-  tulis(akar, "src/a.js", "1\n");
-  g(akar, "add", "-A");
-  g(akar, "commit", "-qm", "awal");
-  if (remote) {
-    const r = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-remote-"));
-    g(r, "init", "-q", "--bare");
-    g(akar, "remote", "add", "origin", r);
-    g(akar, "push", "-q", "origin", "main");
-  }
-  return akar;
-}
-const isiGerbang1 = (akar) => {
-  tulis(akar, `docs/fitur/${FITUR}/kebutuhan.md`, "# Kebutuhan\n");
-  tulis(akar, `docs/fitur/${FITUR}/analisis.md`, "# Analisis\n");
-};
-const isiGerbang2 = (akar) => tulis(akar, `docs/fitur/${FITUR}/rencana.md`, "# Rencana\n");
-const setujui = (akar, n) => skrip(akar, "setujui.mjs", String(n), FITUR);
-const wajibBerhasil = (r) => assert.equal(r.status, 0, r.stdout + r.stderr);
+import { SKRIP, FITUR, PROFIL, g, tulis, baca, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
 
 test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", () => {
   for (const c of [

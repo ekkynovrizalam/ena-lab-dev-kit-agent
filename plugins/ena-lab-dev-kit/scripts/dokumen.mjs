@@ -1,0 +1,140 @@
+// Menyimpan dokumen fitur ke Git tanpa pernah membawa file lain. Dipakai setujui.mjs dan sambungkan.mjs.
+import fs from "node:fs";
+import path from "node:path";
+import {
+  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, Tolak, berkasDokumen, git, gitAtauNull,
+} from "./lib.mjs";
+
+const AKHIRAN_DOKUMEN = new Set([".md", ".mmd", ".png", ".jpg", ".jpeg", ".webp", ".pdf"]);
+const BARIS_JUDUL = "| Fitur | Pemilik | 1. Kebutuhan | 2. Rencana | 3. Review | 4. Rilis | Catatan berikutnya |";
+const BARIS_GARIS = "| --- | --- | --- | --- | --- | --- | --- |";
+
+export function semuaFile(folder) {
+  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((d) => {
+    const f = path.join(folder, d.name);
+    if (d.isSymbolicLink()) throw new Tolak(`${d.name} adalah symlink. Ganti dengan file asli.`);
+    return d.isDirectory() ? semuaFile(f) : [f];
+  });
+}
+
+export const sel = (t) => String(t).replace(/[|\r\n]+/g, " ").trim();
+
+export function perbaruiTracker(file, fitur, pemilik, status) {
+  const lama = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") : `# Tracker fitur\n\n${BARIS_JUDUL}\n${BARIS_GARIS}\n`;
+  const baris = lama.replace(/\n+$/, "").split("\n");
+  let judul = baris.findIndex((b) => /^\|\s*Fitur\s*\|/.test(b));
+  if (judul === -1) {
+    baris.push("", BARIS_JUDUL, BARIS_GARIS);
+    judul = baris.length - 2;
+  }
+  let akhir = judul + 1;
+  while (baris[akhir + 1]?.startsWith("|")) akhir++;
+  let kolom = null;
+  let posisi = -1;
+  for (let i = judul + 2; i <= akhir; i++) {
+    const k = baris[i].split("|").slice(1, -1).map((s) => s.trim());
+    if (k[0] === fitur) [kolom, posisi] = [k, i];
+  }
+  kolom ??= [fitur, sel(pemilik), "", "", "", "", ""];
+  while (kolom.length < 7) kolom.push("");
+  for (const g of [1, 2, 3, 4]) if (status[g] !== undefined) kolom[g + 1] = status[g];
+  const isi = `| ${kolom.join(" | ")} |`;
+  if (posisi === -1) baris.splice(akhir + 1, 0, isi);
+  else baris[posisi] = isi;
+  fs.writeFileSync(file, `${baris.join("\n")}\n`);
+}
+
+export function identitas(akar) {
+  const oleh = gitAtauNull(["config", "user.name"], akar);
+  const email = gitAtauNull(["config", "user.email"], akar);
+  if (!oleh || !email) throw new Tolak("Nama dan email Git belum diatur, jadi pelakunya tidak bisa dicatat.");
+  return { oleh, email };
+}
+
+const daftarStage = (akar) => git(["diff", "--cached", "--name-only", "-z", "--no-renames"], akar).split("\0").filter(Boolean);
+const bolehCommit = (fitur) => (f) => f === FILE_TRACKER || f.startsWith(`${FOLDER_FITUR}/${fitur}/`);
+
+export function periksaRepo(akar, fitur) {
+  const gitDir = path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim());
+  if (["MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD", "REVERT_HEAD"].some((f) => fs.existsSync(path.join(gitDir, f)))) {
+    throw new Tolak("Repo sedang di tengah merge atau rebase. Minta anggota teknis menyelesaikannya dulu.");
+  }
+  if (gitAtauNull(["rev-parse", "--verify", "HEAD"], akar) === null) throw new Tolak("Repo belum punya commit pertama. Manusia perlu membuatnya dulu.");
+  const asing = daftarStage(akar).filter((f) => !bolehCommit(fitur)(f));
+  if (asing.length) throw new Tolak(`Ada file lain yang sudah di-stage: ${asing.slice(0, 5).join(", ")}. Commit atau unstage dulu, supaya tidak ikut terbawa.`);
+  const tracker = path.join(akar, FILE_TRACKER);
+  if (fs.existsSync(tracker) && fs.lstatSync(tracker).isSymbolicLink()) throw new Tolak(`${FILE_TRACKER} adalah symlink.`);
+}
+
+export function periksaFolder(folder) {
+  const milikSkrip = [FILE_PERSETUJUAN, FILE_SUMBER];
+  const asing = semuaFile(folder).filter((f) => !milikSkrip.includes(path.basename(f)) && !AKHIRAN_DOKUMEN.has(path.extname(f).toLowerCase()));
+  if (asing.length) throw new Tolak(`Folder fitur berisi file yang bukan dokumen: ${asing.map((f) => path.basename(f)).join(", ")}`);
+}
+
+// Dokumen tidak pernah masuk langsung ke branch utama.
+export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
+  const branch = gitAtauNull(["branch", "--show-current"], akar);
+  if (!branch) throw new Tolak("Repo sedang tidak berada di branch mana pun.");
+  if (!(profil.branchUtama ?? ["main", "master"]).includes(branch)) return branch;
+  if (!bolehBuat) throw new Tolak(`Gerbang 3 disetujui di branch fitur, bukan di ${branch}.`);
+  const tujuan = `fitur/${fitur}`;
+  if (gitAtauNull(["rev-parse", "--verify", `refs/heads/${tujuan}`], akar) !== null) {
+    throw new Tolak(`Kamu di ${branch}, padahal branch ${tujuan} sudah ada. Pindah ke branch itu dulu.`);
+  }
+  git(["switch", "-c", tujuan], akar);
+  console.log(`Branch baru dibuat: ${tujuan}`);
+  return tujuan;
+}
+
+// Menjalankan tulis(), lalu meng-commit dokumennya. Bila gagal, semua file dikembalikan.
+// Mengembalikan false bila tidak ada yang berubah.
+export function simpanDokumen(akar, fitur, pesan, tulis) {
+  const folder = path.join(akar, FOLDER_FITUR, fitur);
+  const tracker = path.join(akar, FILE_TRACKER);
+  const folderLama = fs.existsSync(folder);
+  const cadangan = new Map((folderLama ? semuaFile(folder) : []).map((f) => [f, fs.readFileSync(f)]));
+  const trackerLama = fs.existsSync(tracker) ? fs.readFileSync(tracker) : null;
+  try {
+    tulis(folder, tracker);
+    git(["add", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER], akar);
+    const akanCommit = daftarStage(akar);
+    if (!akanCommit.length) return false;
+    const lolos = akanCommit.filter((f) => !bolehCommit(fitur)(f));
+    if (lolos.length) throw new Tolak(`Commit dibatalkan karena ada file di luar dokumen: ${lolos.join(", ")}`);
+    git(["commit", ...pesan.flatMap((p) => ["-m", p])], akar);
+    return true;
+  } catch (e) {
+    gitAtauNull(["reset", "-q", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER], akar);
+    if (fs.existsSync(folder)) for (const f of semuaFile(folder)) if (!cadangan.has(f)) fs.rmSync(f);
+    for (const [f, isi] of cadangan) fs.writeFileSync(f, isi);
+    if (!folderLama) fs.rmSync(folder, { recursive: true, force: true });
+    if (trackerLama === null) fs.rmSync(tracker, { force: true });
+    else fs.writeFileSync(tracker, trackerLama);
+    throw e;
+  }
+}
+
+// Branch fitur bisa memuat commit kode yang belum dikirim. Bila begitu, manusia yang mengirimnya.
+export function kirimDokumen(akar, profil, branch) {
+  if (profil.kirimDokumen === false || !gitAtauNull(["remote", "get-url", "origin"], akar)) {
+    console.log("Belum dikirim ke server: pengiriman dimatikan atau remote origin tidak ada.");
+    return;
+  }
+  const utama = profil.branchUtama?.[0] ?? "main";
+  const dasar = gitAtauNull(["rev-parse", "--verify", `refs/remotes/origin/${branch}`], akar)
+    ?? gitAtauNull(["merge-base", "HEAD", `refs/remotes/origin/${utama}`], akar);
+  const kodeBelumKirim = dasar === null
+    ? null
+    : git(["log", "--format=", "--name-only", "-z", "--no-renames", `${dasar}..HEAD`], akar).split(/[\0\n]/).filter((f) => f && !berkasDokumen(f));
+  if (kodeBelumKirim === null || kodeBelumKirim.length) {
+    console.log(`Belum dikirim ke server, karena branch ini juga membawa commit kode. Anggota teknis perlu menjalankan: git push -u origin ${branch}`);
+    return;
+  }
+  try {
+    git(["push", "-u", "origin", `HEAD:refs/heads/${branch}`], akar, { timeout: 60000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+    console.log(`Dokumen sudah dikirim ke branch ${branch} di server.`);
+  } catch (e) {
+    console.log(`Commit tersimpan di komputer ini, tetapi gagal dikirim: ${String(e.stderr || e.message).trim().split("\n").pop()}`);
+  }
+}

@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.2.2 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.3.1 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -14,6 +14,22 @@ Versi 0.2.2 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, 
 
 ```bash
 claude --plugin-dir <folder-repo-ini>/plugins/ena-lab-dev-kit
+```
+
+## Memasang supaya selalu aktif di satu komputer
+
+`--plugin-dir` hanya berlaku untuk satu sesi. Kalau lupa menulisnya, perintah plugin tidak dikenali dan pengamannya mati. Pasang sekali seperti ini:
+
+```bash
+claude plugin marketplace add <folder-repo-ini>
+claude plugin install ena-lab-dev-kit@ena-lab
+```
+
+Setelah isi repo plugin berubah, jalankan ini, lalu buka ulang Claude Code:
+
+```bash
+claude plugin marketplace update ena-lab
+claude plugin update ena-lab-dev-kit@ena-lab
 ```
 
 ## Memasang di project
@@ -34,23 +50,29 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Penjaga | Yang dicegah |
 | --- | --- |
 | Hook perintah | Agent menjalankan commit, push, tag, merge, atau perintah `gh` yang mengubah isi repo |
-| Hook file | Agent menulis `persetujuan.json`; `test-writer` menulis di luar folder test |
+| Hook wilayah | Agent membuka folder di luar repo tanpa izin. Pengguna ditanya dulu, juga di mode otomatis |
+| Hook file | Agent menulis `persetujuan.json` atau mengubah repo terkait; `test-writer` menulis di luar folder test |
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
+| Skrip `sambungkan` | Repo pasangan memakai dokumen yang belum disetujui atau sudah ketinggalan |
 | Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md` |
 | Pemeriksa ukuran | File baru yang melewati batas, dan file lama yang besar tetapi terus bertambah, di gerbang 3 |
 
 Batas ukuran diatur di `ukuranFile` pada `.claude/dev-kit.json`. Bawaannya 300 baris berisi per file, dan baris kosong tidak dihitung.
 
+Fitur yang mengubah backend dan frontend sekaligus bisa direncanakan sekali di repo induk. Pasangannya diatur di `repoTerkait` pada profil kedua repo.
+
 Persetujuan menyimpan sidik isi dokumen. Dokumen yang berubah setelah disetujui harus disetujui ulang.
 
-Hook tidak bisa mengenali semua cara. Skrip project yang menjalankan Git di dalamnya bisa lolos, dan identitas penyetuju diambil dari pengaturan Git di komputer masing-masing. Karena itu setiap repo tetap wajib memasang proteksi branch utama dan review oleh manusia di GitHub.
+Izin membaca repo pasangan diberikan pengguna dengan `/add-dir <folder>` di komputernya sendiri. Daftar `repoTerkait` di profil saja belum memberi izin.
+
+Hook tidak bisa mengenali semua cara. Skrip yang membuka file sendiri bisa membaca di luar repo. Saat plugin tidak aktif, `blockReadsOutsideWorkingDirectories` menahan alat baca file, tetapi sebagian perintah terminal masih bisa lolos di mode otomatis. Skrip project yang menjalankan Git di dalamnya bisa lolos, dan identitas penyetuju diambil dari pengaturan Git di komputer masing-masing. Karena itu setiap repo tetap wajib memasang proteksi branch utama dan review oleh manusia di GitHub.
 
 ## Mengembangkan plugin
 
 ```bash
 claude plugin validate . --strict
 cd plugins/ena-lab-dev-kit
-node --test uji/pengaman.test.mjs
+node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs
 claude plugin eval .
 ```
 

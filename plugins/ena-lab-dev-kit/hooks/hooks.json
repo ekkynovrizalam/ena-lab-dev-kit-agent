@@ -1,5 +1,5 @@
 {
-  "description": "Mencegah agent meng-commit kode, memalsukan persetujuan, dan menulis di luar folder test, serta mengingatkan file yang terlalu besar",
+  "description": "Mencegah agent meng-commit kode, memalsukan persetujuan, menulis di luar folder test, dan membuka folder di luar repo tanpa izin, serta mengingatkan file yang terlalu besar",
   "hooks": {
     "PreToolUse": [
       {
@@ -10,6 +10,20 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/jaga-perintah.mjs"
+            ],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Glob|Grep",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/jaga-baca.mjs"
             ],
             "timeout": 15,
             "onFailure": "block"
