@@ -1,0 +1,12 @@
+{
+  "name": "ena-lab",
+  "description": "Katalog plugin Claude Code milik ENA Lab",
+  "owner": { "name": "ENA Lab" },
+  "plugins": [
+    {
+      "name": "ena-lab-dev-kit",
+      "source": "./plugins/ena-lab-dev-kit",
+      "description": "Alur pengembangan software lima tahap dan empat gerbang untuk berbagai stack"
+    }
+  ]
+}
