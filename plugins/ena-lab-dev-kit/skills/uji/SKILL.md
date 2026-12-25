@@ -18,6 +18,7 @@ Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-u
 
 1. Jalankan lint dan seluruh test dari profil, termasuk test fitur lama. Simpan perintah, jumlah lulus, gagal, dan dilewati apa adanya.
 2. Pasangkan setiap `KP-n` dengan test dan hasilnya. Buka isi test-nya; nama yang cocok belum berarti kriterianya benar-benar diperiksa.
+   Bila fitur dipecah menjadi beberapa PR, kriteria milik PR berikutnya ditulis "PR berikutnya", bukan lulus.
 3. Cari kasus yang belum diuji:
    - peran yang salah, dan pengguna yang membuka data milik orang lain;
    - masukan kosong, terlalu panjang, di batas nilai, atau berformat aneh;

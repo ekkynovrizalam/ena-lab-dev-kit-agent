@@ -31,7 +31,10 @@ Hasil: `rencana.md` di folder fitur, sesuai [template](template-rencana.md). Tah
 - **Bersamaan:** apa yang mencegah data ganda atau saling menimpa.
 - **Jejak audit:** perubahan mana yang dicatat, beserta pelaku dan waktunya.
 - **Test:** setiap `KP-n` punya minimal satu test. Setiap larangan di tabel hak punya test penolakan.
-- **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama.
+- **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama. Kelompokkan menjadi beberapa PR.
+- **Rilis:** untuk setiap PR, apakah aman bila ikut rilis ke production besok? Branch utama bisa dirilis kapan saja oleh fitur lain. Yang harus menunggu aplikasi atau tim lain diberi sakelar fitur yang bawaannya mati, memakai cara yang sudah ada di project. Perbaikan celah keamanan yang sedang terbuka menjadi PR pertama dan tidak menunggu bagian lain.
+- **Test penting di CI:** test untuk pengiriman ganda, transaksi, hak akses, dan migrasi harus berjalan di CI. Bila butuh database, rencanakan database sementara di CI. Test yang hanya dijalankan di laptop tidak menjaga perubahan berikutnya.
+- **Pembatas permintaan:** dihitung per siapa. Bila semua permintaan datang dari satu perantara, misalnya webhook, batas per alamat pengirim bisa dihabiskan satu orang.
 - **Struktur file:** file baru dan tanggung jawab masing-masing dalam satu kalimat. Bila perubahan menyentuh file yang sudah besar, sebutkan bagian yang dipisah lebih dulu.
 - **Library baru:** alasan, lisensi, dan keadaan pemeliharaannya. Utamakan yang sudah ada di project.
 

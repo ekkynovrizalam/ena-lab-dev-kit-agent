@@ -24,6 +24,10 @@ Baca `rencana.md`, `kebutuhan.md`, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila
 
 Lanjut ke potongan berikutnya setelah pengguna memintanya.
 
+## Bila fitur dipecah menjadi beberapa PR
+
+Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Minta pengguna membuat branch baru dari branch utama terbaru, misalnya `fitur/<nama-fitur>-2`. Gerbang 1 dan 2 tetap berlaku selama dokumennya tidak berubah, sedangkan `uji`, `review`, dan `setujui 3` diulang untuk setiap PR.
+
 ## Batas
 
 - Jangan commit, push, tag, atau merge. Hook memblokirnya, dan jangan mencari jalan lain.

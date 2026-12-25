@@ -37,6 +37,10 @@ Nama fitur memakai huruf kecil dan tanda hubung. Dokumennya ada di `docs/fitur/<
 - Hasil test berasal dari commit yang akan digabung.
 - File yang dipisah memang punya tanggung jawab berbeda, bukan sekadar dipotong supaya lolos batas.
 
+## Fitur yang dipecah menjadi beberapa PR
+
+Kerjakan satu PR sampai `setujui 3` dan merge. Untuk PR berikutnya, buat branch baru dari branch utama terbaru, misalnya `fitur/pengingat-tugas-2`, lalu ulangi `bangun`, `uji`, `review`, dan `setujui 3`. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
+
 ## Yang sering terjadi
 
 **"Gerbang 1 perlu disetujui ulang."** Dokumennya berubah setelah disetujui. Baca perubahannya, lalu ketik `setujui` lagi. Gerbang sesudahnya ikut dibuka ulang.

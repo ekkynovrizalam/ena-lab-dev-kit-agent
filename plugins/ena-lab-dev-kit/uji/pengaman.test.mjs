@@ -203,6 +203,33 @@ test("alur penuh sampai gerbang 3, lalu kode berubah", () => {
   assert.match(skrip(akar, "cek-gerbang.mjs", "3", FITUR).stdout, /kode berubah: src\/a\.js/);
 });
 
+test("fitur yang dipecah: PR kedua di branch baru memakai gerbang 1 dan 2 yang sama", () => {
+  const akar = repo({ remote: true });
+  isiGerbang1(akar);
+  wajibBerhasil(setujui(akar, 1));
+  isiGerbang2(akar);
+  wajibBerhasil(setujui(akar, 2));
+  const kerjakan = (file) => {
+    tulis(akar, file, "x\n");
+    tulis(akar, `docs/fitur/${FITUR}/hasil-uji.md`, file);
+    tulis(akar, `docs/fitur/${FITUR}/hasil-review.md`, file);
+    g(akar, "add", "src");
+    g(akar, "commit", "-qm", file);
+    wajibBerhasil(setujui(akar, 3));
+  };
+  kerjakan("src/satu.js");
+  g(akar, "switch", "-q", "main");
+  g(akar, "merge", "-q", "--squash", `fitur/${FITUR}`);
+  g(akar, "commit", "-qm", "PR 1");
+  g(akar, "push", "-q", "origin", "main");
+  g(akar, "switch", "-qc", `fitur/${FITUR}-2`);
+  wajibBerhasil(skrip(akar, "cek-gerbang.mjs", "2", FITUR));
+  kerjakan("src/dua.js");
+  const d = skrip(akar, "siapkan-diff.mjs", FITUR).stdout;
+  assert.match(d, /src\/dua\.js/);
+  assert.doesNotMatch(d, /src\/satu\.js/);
+});
+
 test("kebutuhan yang berubah membuka ulang gerbang berikutnya", () => {
   const akar = repo();
   isiGerbang1(akar);

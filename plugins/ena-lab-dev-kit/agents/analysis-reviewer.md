@@ -11,7 +11,9 @@ Telusuri alurnya langkah demi langkah sebagai setiap peran, lalu cari:
 - langkah tanpa pemilik, atau dengan dua pemilik;
 - status yang tidak bisa dicapai, tidak bisa ditinggalkan, atau bisa dilompati;
 - aturan yang bertentangan di dalam dokumen, atau dengan fitur lain;
-- langkah atau aturan yang tidak punya kriteria penerimaan;
+- langkah, aturan, bagian aturan, atau baris tabel hak yang tidak punya kriteria penerimaan;
+- pemberitahuan yang dikirim lewat jalur yang justru sedang diragukan, sehingga tidak sampai ke orang yang tepat;
+- bagian yang bisa dirilis sendiri tetapi digabung, sehingga fiturnya terlalu besar;
 - kriteria yang tidak bisa dijawab lulus atau tidak;
 - tindakan yang haknya tidak disebut di tabel peran;
 - keadaan khusus yang hilang: batal, terlambat, ditolak, bersamaan, dan orangnya berhalangan;

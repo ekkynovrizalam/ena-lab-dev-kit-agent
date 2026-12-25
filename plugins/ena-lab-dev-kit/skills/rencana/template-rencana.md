@@ -42,7 +42,8 @@
 
 ## Urutan kerja
 
-1.
+| PR | Isi | Kriteria | Aman dirilis sendiri | Sakelar atau prasyarat |
+| --- | --- | --- | --- | --- |
 
 ## Keputusan
 

@@ -31,7 +31,7 @@ Satu diagram paling banyak sekitar 15 kotak. Bila lebih, pecah per bagian. BPMN 
 
 ## Pemeriksaan
 
-1. Pasangkan setiap langkah dan aturan bisnis dengan kriteria penerimaan. Yang tidak punya pasangan ditulis sebagai celah.
+1. Tulis tabel "Pasangan aturan dan kriteria" di akhir `analisis.md`. Setiap aturan bisnis, setiap kalimat syarat di dalamnya, dan setiap baris tabel hak punya kriteria penerimaan, termasuk untuk yang ditolak. Yang tidak punya pasangan ditulis sebagai celah.
 2. Jalankan agent `ena-lab-dev-kit:analysis-reviewer` dengan nama folder fiturnya. Beri dokumennya saja, bukan pendapatmu.
 3. Perbaiki temuan yang jawabannya sudah ada di kebutuhan. Temuan yang butuh keputusan ditanyakan ke pengguna. Yang belum terjawab ditandai `[PERLU DIJAWAB: ...]`.
 4. Bila jawabannya mengubah kebutuhan, perbarui `kebutuhan.md` juga supaya keduanya tidak bertentangan.

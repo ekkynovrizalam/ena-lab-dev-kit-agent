@@ -36,6 +36,17 @@ Hasil: `docs/fitur/<nama-fitur>/kebutuhan.md` sesuai [template](template-kebutuh
 - Bagian "Tidak termasuk" wajib diisi, supaya cakupannya tidak melebar.
 - Jangan menulis nama atau data orang sungguhan sebagai contoh.
 
+## Jaga ukurannya
+
+Usulkan pemecahan menjadi beberapa fitur begitu salah satu tanda ini muncul, dan jangan menunggu dokumennya selesai:
+
+- ada bagian yang tetap berguna bila dirilis sendiri;
+- ada celah keamanan lama yang ditemukan di tengah wawancara. Celah itu menjadi fitur sendiri dan didahulukan;
+- kriterianya melewati sekitar 25;
+- ada bagian yang harus menunggu tim, repo, atau sistem lain.
+
+Sebutkan usulan pecahannya, urutannya, dan mana yang bergantung pada mana. Pengguna yang memutuskan. Bila tetap digabung, catat alasannya di "Tidak termasuk" atau "Riwayat perubahan".
+
 ## Bila kebutuhan berubah
 
 Bila `kebutuhan.md` sudah pernah disetujui, jangan menulis ulang diam-diam. Tambahkan baris di "Riwayat perubahan" berisi apa yang berubah, alasannya, dan siapa yang meminta. Nomor kriteria lama tidak dipakai ulang; yang batal ditandai `dibatalkan`. Lalu sebutkan dampaknya ke analisis, rencana, test, dan kode. Persetujuan lama otomatis tidak berlaku.
