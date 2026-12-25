@@ -60,7 +60,7 @@ test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", (
     "git commit -m x", "git push", "git -C . push origin main", "git -c user.name=x commit -m y", "GIT_DIR=.git git commit",
     "npm test && git commit -am x", "npm test; git push", "(git push)", "{ git push; }", "echo a | xargs git push",
     "/usr/bin/git push", "git.exe push", "C:\\Git\\bin\\git.exe push", "sudo git push", "env A=1 git push", "bash -c 'git push'", 'sh -c "cd x && git commit -m y"',
-    'eval "git push"', "eval git push", "echo $(git push)", 'echo "`git push`"', "git \\\n  push", "git tag v1", "git tag -a v1 -m x", "git merge main",
+    'eval "git push"', "eval git push", "echo $(git push)", 'echo "`git push`"', "git \\\n  push", "git tag v1", "git tag --sort=x v1", "git tag -d v1", "git tag -f v1", "git tag -a v1 -m x", "git merge main",
     "git rebase main", "git cherry-pick a", "git revert a", "git pull", "git -c alias.x=commit x", "git config alias.x commit",
     "gh pr merge 1", "gh release create v1", "gh api -X PUT repos/a/b/pulls/1/merge", "gh api repos/a/b/contents/x -X PUT -f a=b",
     "npm version patch", `node -e "require('child_process').execSync('git commit -m x')"`, `python3 -c "import subprocess; subprocess.run(['git','push'])"`,
@@ -70,7 +70,7 @@ test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", (
 
 test("perintah baca dan perintah kerja biasa tetap boleh", () => {
   for (const c of [
-    "git status", "git diff main...HEAD", "git log --grep commit", "git log --oneline -5", "git tag", "git tag -l 'v*'", "git add src", "git switch -c fitur/x",
+    "git status", "git diff main...HEAD", "git log --grep commit", "git log --oneline -5", "git tag", "git tag -l 'v*'", "git tag --sort=-creatordate | head -3", "git tag --sort -creatordate", "git tag 2>&1 | head", "git add src", "git switch -c fitur/x",
     "git stash", "git fetch", "git pull --ff-only", "git merge --abort", "npm test", "flutter test", 'grep -r "git push" docs', 'echo "jalankan git commit -m x"',
     "cat > catatan.md <<'EOF'\ngit commit -m x\nEOF", "gh pr view 1", "gh api repos/a/b/pulls", "ls .git", "npm run lint 2>&1 | tail -5", "node cek.js", "git show HEAD:src/a.js",
     `cat docs/fitur/x/persetujuan.json`, "git config user.name", "# git push", "git merge-base HEAD main",

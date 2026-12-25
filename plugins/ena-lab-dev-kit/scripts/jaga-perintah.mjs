@@ -142,7 +142,9 @@ function periksaGit(args, cwd, tingkat) {
   }
   if (sub === "pull" && !sisa.includes("--ff-only")) return "git pull tanpa --ff-only";
   if (sub === "tag") {
-    const daftar = !sisa.length || sisa.some((s) => /^(-l|--list|-n\d*|--contains|--points-at|--merged|--no-merged|-v|--verify)$/.test(s));
+    // Tanpa nama tag, git hanya menampilkan daftar, misalnya git tag --sort=-creatordate.
+    const tanpaNama = sisa.every((s, j) => s.startsWith("-") || ["--sort", "--format"].includes(sisa[j - 1]) || /^\d*[<>]/.test(s));
+    const daftar = tanpaNama || sisa.some((s) => /^(-l|--list|-n\d*|--contains|--points-at|--merged|--no-merged|-v|--verify)$/.test(s));
     return daftar ? null : "git tag";
   }
   if (sub === "subtree" || sub === "lfs" || sub === "svn") {

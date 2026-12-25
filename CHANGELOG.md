@@ -1,5 +1,9 @@
 # Catatan perubahan
 
+## 0.2.1
+
+- Perintah yang hanya menampilkan daftar tag, misalnya `git tag --sort=-creatordate`, tidak lagi diblokir
+
 ## 0.2.0
 
 - Skill otomatis `struktur-kode`
