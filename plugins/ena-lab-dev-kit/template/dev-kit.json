@@ -1,0 +1,34 @@
+{
+  "nama": "nama-project",
+  "adaLayar": true,
+  "branchUtama": ["main"],
+  "perintah": {
+    "test": "npm test",
+    "testSatuFile": "npm test -- <file>",
+    "lint": "npm run lint",
+    "jalankan": "npm run dev"
+  },
+  "folderTest": ["test/**"],
+  "ukuranFile": {
+    "maks": 300,
+    "khusus": { "test/**": 500 },
+    "kecuali": []
+  },
+  "kontrakApi": "openapi.json",
+  "penyetuju": {
+    "1": ["pemilik.proses@contoh.id"],
+    "2": ["penanggung.jawab.teknis@contoh.id"],
+    "3": ["penanggung.jawab.teknis@contoh.id"],
+    "4": ["pemilik.proses@contoh.id"]
+  },
+  "kirimDokumen": true,
+  "keamanan": {
+    "asvs": 2,
+    "asvsKhusus": { "login": 3, "hak akses admin": 3 }
+  },
+  "aturanAI": {
+    "dataTerlarang": ["data pribadi asli", "isi database production", "kredensial"],
+    "pluginDiizinkan": ["ena-lab-dev-kit"],
+    "konektorDiizinkan": []
+  }
+}

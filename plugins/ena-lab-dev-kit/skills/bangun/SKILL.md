@@ -1,0 +1,38 @@
+---
+name: bangun
+description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
+disable-model-invocation: true
+argument-hint: "<nama-fitur> [bagian yang dikerjakan]"
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
+---
+
+# Tahap 3: Bangun
+
+!`node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" 2 $0`
+
+Permintaan lengkap: $ARGUMENTS
+
+Baca `rencana.md`, `kebutuhan.md`, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila branch sekarang termasuk `branchUtama`, minta pengguna pindah ke branch fitur dan berhenti.
+
+## Per potongan di "Urutan kerja"
+
+1. **Test dulu.** Jalankan agent `ena-lab-dev-kit:test-writer` dengan nama fitur, potongan yang dikerjakan, dan daftar kriterianya. Agent ini hanya bisa menulis di folder test.
+2. **Pastikan test gagal karena alasan yang benar.** Jalankan test barunya. Gagal karena salah ketik atau impor berarti test-nya belum benar. Test yang langsung lulus belum menguji hal baru.
+3. **Tulis kode secukupnya** sampai test lulus. Ikuti pola di sekitarnya. Pakai skill `keamanan` dan `struktur-kode`, serta `desain-ui` dan `ux-layar` saat mengerjakan layar.
+4. **Jalankan lint, test yang terkait, dan pemeriksa ukuran:** `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs"`. File yang terlalu besar dipisah sekarang, bukan di akhir.
+5. **Berhenti dan serahkan potongan itu.** Sebutkan file yang berubah, hasil test yang sebenarnya, dan usulan pesan commit. Manusia membaca, lalu commit sendiri.
+
+Lanjut ke potongan berikutnya setelah pengguna memintanya.
+
+## Batas
+
+- Jangan commit, push, tag, atau merge. Hook memblokirnya, dan jangan mencari jalan lain.
+- Jangan mengubah test supaya lulus. Bila test-nya memang salah, jelaskan alasannya dan minta persetujuan.
+- Jangan menambah fitur, library, atau perapian yang tidak ada di rencana. Catat sebagai usulan.
+- Jangan memakai data pribadi asli atau menulis rahasia di kode.
+- Migrasi hanya dijalankan di database lokal.
+- Bila rencananya ternyata keliru, berhenti dan jelaskan. Perubahan pada `rencana.md` membuka ulang gerbang 2, dan itu lebih baik daripada kode yang diam-diam berbeda dari rencana.
+
+## Selesai
+
+Setelah semua potongan jadi, daftar kriteria yang sudah punya test lulus dan yang belum. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:uji <nama-fitur>`.

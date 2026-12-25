@@ -1,0 +1,57 @@
+# ena-lab-dev-kit
+
+Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
+
+Versi 0.2.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+
+## Yang dibutuhkan
+
+- Claude Code 2.1.295 atau lebih baru
+- Node.js 18 atau lebih baru di setiap komputer, apa pun stack project-nya. Tanpa Node, perintah terminal dan penulisan file oleh agent diblokir.
+- Git, dengan nama dan email yang benar
+
+## Mencoba tanpa memasang
+
+```bash
+claude --plugin-dir <folder-repo-ini>/plugins/ena-lab-dev-kit
+```
+
+## Memasang di project
+
+```bash
+claude plugin marketplace add <organisasi>/<repo> --scope project
+claude plugin install ena-lab-dev-kit@ena-lab --scope project
+```
+
+Perintah pertama cukup sekali per repo, lalu manusia meng-commit `.claude/settings.json`. Perintah kedua dijalankan setiap anggota. Setelah itu buka Claude Code di folder project dan ketik `/ena-lab-dev-kit:siapkan`.
+
+Pastikan plugin benar-benar aktif sebelum mulai: ketik `/` dan cari perintah `ena-lab-dev-kit`. Bila tidak muncul, buka Claude Code di folder itu secara interaktif dan setujui pertanyaan kepercayaan folder. Selama plugin tidak aktif, pengamannya juga tidak bekerja.
+
+Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
+
+## Yang dijaga dan batasnya
+
+| Penjaga | Yang dicegah |
+| --- | --- |
+| Hook perintah | Agent menjalankan commit, push, tag, merge, atau perintah `gh` yang mengubah isi repo |
+| Hook file | Agent menulis `persetujuan.json`; `test-writer` menulis di luar folder test |
+| Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
+| Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md` |
+| Pemeriksa ukuran | File baru yang melewati batas, dan file lama yang besar tetapi terus bertambah, di gerbang 3 |
+
+Batas ukuran diatur di `ukuranFile` pada `.claude/dev-kit.json`. Bawaannya 300 baris berisi per file, dan baris kosong tidak dihitung.
+
+Persetujuan menyimpan sidik isi dokumen. Dokumen yang berubah setelah disetujui harus disetujui ulang.
+
+Hook tidak bisa mengenali semua cara. Skrip project yang menjalankan Git di dalamnya bisa lolos, dan identitas penyetuju diambil dari pengaturan Git di komputer masing-masing. Karena itu setiap repo tetap wajib memasang proteksi branch utama dan review oleh manusia di GitHub.
+
+## Mengembangkan plugin
+
+```bash
+claude plugin validate . --strict
+cd plugins/ena-lab-dev-kit
+node --test uji/pengaman.test.mjs
+claude plugin eval .
+```
+
+Dua perintah terakhir berbeda: `node --test` memeriksa skrip pengaman, sedangkan `claude plugin eval` memeriksa jawaban Claude dan memakai kuota akun. Naikkan `version` di `plugin.json` dan isi `CHANGELOG.md` setiap rilis.

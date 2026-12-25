@@ -1,0 +1,183 @@
+// Fungsi bersama. Hanya memakai modul bawaan Node, supaya jalan di Windows, Mac, dan Linux.
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+export const FOLDER_FITUR = "docs/fitur";
+export const FILE_TRACKER = "TRACKER.md";
+export const FILE_PERSETUJUAN = "persetujuan.json";
+export const FILE_PROFIL = ".claude/dev-kit.json";
+
+// Dokumen yang wajib ada dan ikut dikunci saat gerbang disetujui.
+export const DOKUMEN_GERBANG = {
+  1: ["kebutuhan.md", "analisis.md"],
+  2: ["rencana.md"],
+  3: ["hasil-uji.md", "hasil-review.md"],
+};
+export const NAMA_GERBANG = { 1: "Kebutuhan", 2: "Rencana", 3: "Review", 4: "Rilis" };
+
+export class Tolak extends Error {}
+
+export function git(args, cwd, opsi = {}) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 256 * 1024 * 1024,
+    ...opsi,
+  });
+}
+
+export function gitAtauNull(args, cwd) {
+  try {
+    return git(args, cwd).trim();
+  } catch {
+    return null;
+  }
+}
+
+export function akarRepo(cwd = process.cwd()) {
+  const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
+  if (!akar) throw new Tolak("Folder ini bukan repo Git. Buka Claude Code di folder project.");
+  return path.resolve(akar);
+}
+
+export function bacaJson(file) {
+  const teks = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "");
+  try {
+    return JSON.parse(teks);
+  } catch (e) {
+    throw new Tolak(`${path.basename(file)} bukan JSON yang benar: ${e.message}`);
+  }
+}
+
+export function bacaProfil(akar) {
+  const file = path.join(akar, FILE_PROFIL);
+  if (!fs.existsSync(file)) return null;
+  return bacaJson(file);
+}
+
+export function wajibProfil(akar) {
+  const profil = bacaProfil(akar);
+  if (!profil) {
+    throw new Tolak(`Profil ${FILE_PROFIL} belum ada. Jalankan /ena-lab-dev-kit:siapkan dulu.`);
+  }
+  return profil;
+}
+
+export function periksaNamaFitur(nama) {
+  if (!nama || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(nama) || nama.length > 60) {
+    throw new Tolak(
+      `Nama fitur ${nama ? `"${nama}" ` : ""}harus huruf kecil, angka, dan tanda hubung, misalnya: pengingat-tugas`,
+    );
+  }
+  return nama;
+}
+
+// Akhir baris disamakan, supaya checkout di Windows tidak membatalkan persetujuan.
+export function sidikFile(file) {
+  const isi = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  return createHash("sha256").update(isi).digest("hex");
+}
+
+export function fileBerisi(file) {
+  return fs.existsSync(file) && fs.readFileSync(file, "utf8").trim().length > 0;
+}
+
+export function globKeRegex(glob) {
+  let r = "";
+  const g = glob.replace(/\\/g, "/").replace(/^\.\//, "");
+  for (let i = 0; i < g.length; i++) {
+    if (g.startsWith("**/", i)) {
+      r += "(?:.*/)?";
+      i += 2;
+    } else if (g.startsWith("**", i)) {
+      r += ".*";
+      i += 1;
+    } else if (g[i] === "*") r += "[^/]*";
+    else if (g[i] === "?") r += "[^/]";
+    else r += g[i].replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${r}$`);
+}
+
+export function cocokGlob(rel, daftar) {
+  return daftar.some((g) => globKeRegex(g.endsWith("/") ? `${g}**` : g).test(rel));
+}
+
+export function bacaPersetujuan(akar, fitur) {
+  const file = path.join(akar, FOLDER_FITUR, fitur, FILE_PERSETUJUAN);
+  if (!fs.existsSync(file)) return { gerbang: {} };
+  const data = bacaJson(file);
+  if (!data.gerbang) throw new Tolak(`${FILE_PERSETUJUAN} rusak: bagian "gerbang" tidak ada.`);
+  return data;
+}
+
+export function filePerubahan(akar, dari) {
+  const berubah = git(["diff", "--name-only", "-z", "--no-renames", dari, "--"], akar);
+  const baru = git(["ls-files", "--others", "--exclude-standard", "-z"], akar);
+  return [...new Set([...berubah.split("\0"), ...baru.split("\0")].filter(Boolean))];
+}
+
+// Titik cabang dari branch utama, atau null bila branch utama tidak ditemukan.
+export function dasarBranch(akar, profil) {
+  const utama = profil?.branchUtama?.[0] ?? "main";
+  return gitAtauNull(["merge-base", "HEAD", `origin/${utama}`], akar) ?? gitAtauNull(["merge-base", "HEAD", utama], akar);
+}
+
+export function berkasDokumen(rel) {
+  return rel === FILE_TRACKER || rel.startsWith(`${FOLDER_FITUR}/`);
+}
+
+// Mengembalikan { ok, alasan } untuk satu gerbang.
+export function statusGerbang(akar, fitur, gerbang) {
+  const catatan = bacaPersetujuan(akar, fitur).gerbang[String(gerbang)];
+  const judul = `Gerbang ${gerbang} (${NAMA_GERBANG[gerbang]})`;
+  if (!catatan) return { ok: false, alasan: `${judul} belum disetujui.` };
+  const wajib = DOKUMEN_GERBANG[gerbang] ?? [];
+  for (const nama of wajib) {
+    const sidikLama = catatan.dokumen?.[nama];
+    const file = path.join(akar, FOLDER_FITUR, fitur, nama);
+    if (!sidikLama || !fs.existsSync(file) || sidikFile(file) !== sidikLama) {
+      return { ok: false, alasan: `${judul} perlu disetujui ulang karena ${nama} berubah setelah disetujui.` };
+    }
+  }
+  if (Number(gerbang) === 3) {
+    if (!catatan.kode || gitAtauNull(["cat-file", "-e", `${catatan.kode}^{commit}`], akar) === null) {
+      return { ok: false, alasan: `${judul} perlu disetujui ulang karena commit yang disetujui tidak ditemukan.` };
+    }
+    const kode = filePerubahan(akar, catatan.kode).filter((f) => !berkasDokumen(f));
+    if (kode.length) {
+      return { ok: false, alasan: `${judul} perlu disetujui ulang karena kode berubah: ${kode.slice(0, 5).join(", ")}` };
+    }
+  }
+  return { ok: true, alasan: `${judul} disetujui ${catatan.oleh} pada ${catatan.pada}.` };
+}
+
+export function jalankan(fungsi) {
+  try {
+    fungsi();
+  } catch (e) {
+    const pesan = e instanceof Tolak ? `DITOLAK: ${e.message}` : `GAGAL: ${e.stderr || e.message}`;
+    console.log(pesan);
+    process.exit(1);
+  }
+}
+
+export function masukanHook() {
+  return JSON.parse(fs.readFileSync(0, "utf8"));
+}
+
+export function tolakHook(alasan) {
+  console.log(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: `[ena-lab-dev-kit] ${alasan}`,
+      },
+    }),
+  );
+  process.exit(0);
+}

@@ -1,0 +1,45 @@
+---
+name: kebutuhan
+description: Mewawancarai pemilik proses sampai kebutuhan sebuah fitur menjadi kriteria penerimaan yang bisa diuji. Juga dipakai saat kebutuhan yang sudah disetujui berubah.
+disable-model-invocation: true
+argument-hint: "<nama-fitur> [penjelasan]"
+---
+
+# Tahap 1: Kebutuhan
+
+Permintaan: $ARGUMENTS
+
+Lawan bicaramu bisa orang yang tidak paham coding. Pakai bahasa sehari-hari dan istilah kerja mereka. Jangan membahas tabel, endpoint, atau framework.
+
+Hasil: `docs/fitur/<nama-fitur>/kebutuhan.md` sesuai [template](template-kebutuhan.md). Nama fitur memakai huruf kecil dan tanda hubung, misalnya `pengingat-tugas`. Bila belum disebut, usulkan namanya. Di chat tanpa folder project, tampilkan dokumennya supaya bisa disalin.
+
+## Cara wawancara
+
+1. Baca `AGENTS.md`, `TRACKER.md`, dan kebutuhan fitur yang berkaitan. Jangan menanyakan yang sudah tertulis di sana.
+2. Ulangi masalahnya dengan kalimatmu sendiri dalam dua atau tiga kalimat, lalu minta dikoreksi.
+3. Ajukan paling banyak tiga pertanyaan sekaligus. Dahulukan yang jawabannya paling mengubah hasil, dan sertakan contoh atau pilihan supaya mudah dijawab.
+4. Gali hal yang biasanya terlewat:
+   - siapa yang melakukan, siapa yang hanya melihat, dan siapa yang tidak boleh melihat;
+   - cara kerja sekarang dan bagian yang menyusahkan;
+   - apa yang terjadi bila salah isi, terlambat, dibatalkan, atau dua orang mengerjakan bersamaan;
+   - seberapa sering dan berapa banyak, termasuk saat paling ramai;
+   - data pribadi yang disimpan, tujuannya, berapa lama disimpan, dan siapa yang boleh menghapus;
+   - perubahan apa yang harus tercatat pelakunya;
+   - apa yang membuat fitur ini dianggap berhasil.
+5. Bila usulan solusinya tidak menyelesaikan masalahnya, katakan dan tawarkan yang lebih sederhana.
+
+## Aturan menulis
+
+- Setiap kriteria penerimaan punya nomor tetap (`KP-1`, `KP-2`) dan bisa dijawab lulus atau tidak. "Cepat" dan "mudah" harus diganti ukuran.
+- Tulis kriteria untuk yang harus ditolak, bukan hanya yang harus berhasil.
+- Jawaban yang belum ada ditulis `[PERLU DIJAWAB: pertanyaannya, siapa yang tahu]`. Jangan mengisi dengan dugaan. Gerbang 1 menolak dokumen yang masih memuat tanda ini.
+- Bagian "Tidak termasuk" wajib diisi, supaya cakupannya tidak melebar.
+- Jangan menulis nama atau data orang sungguhan sebagai contoh.
+
+## Bila kebutuhan berubah
+
+Bila `kebutuhan.md` sudah pernah disetujui, jangan menulis ulang diam-diam. Tambahkan baris di "Riwayat perubahan" berisi apa yang berubah, alasannya, dan siapa yang meminta. Nomor kriteria lama tidak dipakai ulang; yang batal ditandai `dibatalkan`. Lalu sebutkan dampaknya ke analisis, rencana, test, dan kode. Persetujuan lama otomatis tidak berlaku.
+
+## Selesai
+
+Bacakan ringkasannya, sebutkan pertanyaan yang masih terbuka, lalu berhenti. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:analisis <nama-fitur>`.

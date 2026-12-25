@@ -1,0 +1,224 @@
+// Hook PreToolUse untuk Bash dan PowerShell.
+// Agent tidak boleh commit, push, tag, atau merge, dan tidak boleh memalsukan persetujuan.
+// Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
+import { execFileSync } from "node:child_process";
+import { FILE_PERSETUJUAN, masukanHook, tolakHook } from "./lib.mjs";
+
+const GIT_TERLARANG = new Set([
+  "commit", "push", "merge", "rebase", "cherry-pick", "revert", "am",
+  "commit-tree", "update-ref", "fast-import", "filter-branch", "send-pack", "replace",
+]);
+const GIT_OPSI_BERNILAI = new Set([
+  "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix",
+]);
+const SHELL = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish", "cmd", "powershell", "pwsh", "eval", "iex", "invoke-expression", "wsl"]);
+const PENAFSIR = new Set(["node", "python", "python3", "py", "ruby", "perl", "php", "deno", "bun"]);
+const PEMBACA = new Set([
+  "echo", "printf", "grep", "egrep", "rg", "cat", "head", "tail", "less", "more", "ls", "wc", "jq", "diff",
+  "man", "which", "type", "test", "[", "write-output", "write-host", "select-string", "get-content", "gc",
+]);
+
+const nama = (t) => t.replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, "");
+
+// Isi heredoc adalah teks, kecuali bila dikirim ke shell.
+function buangHeredoc(teks) {
+  const baris = teks.split("\n");
+  const hasil = [];
+  for (let i = 0; i < baris.length; i++) {
+    hasil.push(baris[i]);
+    const m = baris[i].match(/(?<!<)<<-?\s*(["']?)([A-Za-z_][\w-]*)\1/);
+    if (!m) continue;
+    const akhir = baris.findIndex((b, j) => j > i && b.trim() === m[2]);
+    if (akhir === -1) continue;
+    const keShell = /(^|[\s;&|(])(\S*\/)?(sh|bash|zsh|dash|ksh)(\s|$)/.test(baris[i]);
+    const isi = baris.slice(i + 1, akhir);
+    if (keShell) hasil.push(...isi);
+    else if (!m[1]) {
+      // Tanpa tanda kutip, $(...) dan `...` di dalam heredoc tetap dijalankan shell.
+      for (const s of isi.join("\n").matchAll(/\$\(([^)]*)\)|`([^`]*)`/g)) hasil.push(s[1] ?? s[2]);
+    }
+    i = akhir;
+  }
+  return hasil.join("\n");
+}
+
+// Memecah perintah menjadi segmen berisi token, dengan memperhatikan tanda kutip.
+export function pecah(teks) {
+  const segmen = [];
+  const dalam = [];
+  let token = "";
+  let ada = false;
+  let kini = [];
+  const tutupToken = () => {
+    if (ada) kini.push(token);
+    token = "";
+    ada = false;
+  };
+  const tutupSegmen = () => {
+    tutupToken();
+    if (kini.length) segmen.push(kini);
+    kini = [];
+  };
+  const ambilSubstitusi = (mulai) => {
+    let tingkat = 1;
+    let j = mulai;
+    while (j < teks.length && tingkat > 0) {
+      if (teks[j] === "(") tingkat++;
+      else if (teks[j] === ")") tingkat--;
+      j++;
+    }
+    dalam.push(teks.slice(mulai, j - 1));
+    return j - 1;
+  };
+  for (let i = 0; i < teks.length; i++) {
+    const c = teks[i];
+    if (c === "'") {
+      const j = teks.indexOf("'", i + 1);
+      const ujung = j === -1 ? teks.length : j;
+      token += teks.slice(i + 1, ujung);
+      ada = true;
+      i = ujung;
+    } else if (c === '"') {
+      ada = true;
+      for (i++; i < teks.length && teks[i] !== '"'; i++) {
+        if (teks[i] === "\\" && '"\\$`'.includes(teks[i + 1])) token += teks[++i];
+        else if (teks[i] === "$" && teks[i + 1] === "(") i = ambilSubstitusi(i + 2);
+        else if (teks[i] === "`") {
+          const j = teks.indexOf("`", i + 1);
+          const ujung = j === -1 ? teks.length : j;
+          dalam.push(teks.slice(i + 1, ujung));
+          i = ujung;
+        } else token += teks[i];
+      }
+    } else if (c === "\\") {
+      if (teks[i + 1] === "\n") i++;
+      else if (/[A-Za-z0-9_.]/.test(teks[i + 1] ?? "") && /[:\w.]$/.test(token)) token += "/"; // jalur Windows
+      else if (i + 1 < teks.length) {
+        token += teks[++i];
+        ada = true;
+      }
+    } else if (c === "$" && teks[i + 1] === "(") {
+      i = ambilSubstitusi(i + 2);
+      ada = true;
+    } else if (c === "#" && !ada) {
+      while (i + 1 < teks.length && teks[i + 1] !== "\n") i++;
+    } else if (/[;|&\n(){}`]/.test(c)) {
+      if (c === "&" && (teks[i - 1] === ">" || teks[i + 1] === ">")) {
+        token += c;
+        ada = true;
+      } else tutupSegmen();
+    } else if (/\s/.test(c)) tutupToken();
+    else {
+      token += c;
+      ada = true;
+    }
+  }
+  tutupSegmen();
+  return { segmen, dalam };
+}
+
+function aliasGit(sub, cwd) {
+  try {
+    return execFileSync("git", ["config", "--get", `alias.${sub}`], {
+      cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
+function periksaGit(args, cwd, tingkat) {
+  let i = 0;
+  while (i < args.length && args[i].startsWith("-")) {
+    if (args[i] === "-c" && /^alias\./i.test(args[i + 1] ?? "")) return "alias git sementara";
+    i += GIT_OPSI_BERNILAI.has(args[i]) ? 2 : 1;
+  }
+  const sub = (args[i] ?? "").toLowerCase();
+  const sisa = args.slice(i + 1);
+  if (!sub) return null;
+  if (GIT_TERLARANG.has(sub)) {
+    const batal = ["merge", "rebase", "cherry-pick", "revert", "am"].includes(sub) && sisa.includes("--abort");
+    return batal ? null : `git ${sub}`;
+  }
+  if (sub === "pull" && !sisa.includes("--ff-only")) return "git pull tanpa --ff-only";
+  if (sub === "tag") {
+    const daftar = !sisa.length || sisa.some((s) => /^(-l|--list|-n\d*|--contains|--points-at|--merged|--no-merged|-v|--verify)$/.test(s));
+    return daftar ? null : "git tag";
+  }
+  if (sub === "subtree" || sub === "lfs" || sub === "svn") {
+    return sisa.some((s) => ["push", "merge", "add", "pull", "dcommit"].includes(s)) && sub !== "lfs" ? `git ${sub}` : null;
+  }
+  if (sub === "config" && sisa.some((s) => /^alias\./i.test(s)) && !sisa.some((s) => /^--(get|list|unset)/.test(s))) {
+    return "pembuatan alias git";
+  }
+  const alias = /^[a-z0-9][\w-]*$/.test(sub) && tingkat < 4 ? aliasGit(sub, cwd) : "";
+  if (alias) {
+    return alias.startsWith("!")
+      ? periksaTeks(alias.slice(1), cwd, tingkat + 1)
+      : periksaGit([...pecah(alias).segmen.flat(), ...sisa], cwd, tingkat + 1);
+  }
+  return null;
+}
+
+function periksaGh(args) {
+  const [a, b] = args.filter((s) => !s.startsWith("-"));
+  if (a === "pr" && b === "merge") return "gh pr merge";
+  if (a === "release" && ["create", "edit", "delete", "upload"].includes(b)) return `gh release ${b}`;
+  if (a === "repo" && b === "sync") return "gh repo sync";
+  if (a === "api") {
+    const teks = args.join(" ");
+    const menulis = /(-X|--method)[ =]?(PUT|POST|PATCH|DELETE)/i.test(teks) || args.some((s) => /^(-f|-F|--field|--raw-field|--input)/.test(s));
+    if (menulis && /(\/merges?\b|\/contents\/|\/git\/|mergePullRequest|createCommitOnBranch)/.test(teks)) return "gh api yang mengubah isi repo";
+  }
+  return null;
+}
+
+export function periksaTeks(teks, cwd, tingkat = 0) {
+  if (tingkat > 5) return "perintah bersarang terlalu dalam";
+  const { segmen, dalam } = pecah(buangHeredoc(teks));
+  for (const d of dalam) {
+    const h = periksaTeks(d, cwd, tingkat + 1);
+    if (h) return h;
+  }
+  for (const seg of segmen) {
+    let mulai = 0;
+    while (mulai < seg.length && /^[A-Za-z_]\w*=/.test(seg[mulai])) mulai++;
+    const kata = seg.slice(mulai);
+    if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
+
+    const gabung = kata.join(" ");
+    if (/setujui\.mjs/.test(gabung)) return "SETUJUI";
+    // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
+    if (kata.some((t) => nama(t) === "claude") && /setujui/.test(teks)) return "SETUJUI";
+
+    for (let i = 0; i < kata.length; i++) {
+      const n = nama(kata[i]);
+      let h = null;
+      if (n === "git") h = periksaGit(kata.slice(i + 1), cwd, tingkat);
+      else if (n === "gh") h = periksaGh(kata.slice(i + 1));
+      else if (n === "npm" && /^(version|publish)$/.test(kata[i + 1] ?? "")) h = `npm ${kata[i + 1]}`;
+      else if (SHELL.has(n)) {
+        for (const t of kata.slice(i + 1)) if (/\s/.test(t)) h ??= periksaTeks(t, cwd, tingkat + 1);
+        if (!h && ["eval", "iex", "cmd", "wsl"].includes(n)) h = periksaTeks(kata.slice(i + 1).filter((t) => !/^\/[a-z]$/i.test(t)).join(" "), cwd, tingkat + 1);
+      } else if (PENAFSIR.has(n)) {
+        const kode = kata.slice(i + 1).join(" ");
+        if (/\bgit\b[\s"',[\]]+(?:-\S+[\s"',]+)*(commit|push|merge|tag|rebase)\b/.test(kode)) h = "git lewat skrip";
+      }
+      if (h) return h;
+      if (n === "git" || n === "gh") break;
+    }
+    if (kata.some((t) => t.includes(FILE_PERSETUJUAN)) && nama(kata[0]) !== "git") return "PERSETUJUAN";
+  }
+  // Pengalihan ke file persetujuan, termasuk dari echo atau cat.
+  if (new RegExp(`>\\s*["']?[^\\s"'|;&]*${FILE_PERSETUJUAN.replace(".", "\\.")}`).test(teks)) return "PERSETUJUAN";
+  return null;
+}
+
+const { tool_input: masukan = {}, cwd = process.cwd() } = masukanHook();
+const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
+if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
+  tolakHook("Persetujuan gerbang hanya boleh dicatat manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur>. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
+}
+if (hasil) {
+  tolakHook(`${hasil} diblokir. Commit, push, tag, dan merge untuk kode dikerjakan manusia. Siapkan pesan commit dan perintahnya sebagai teks, lalu minta pengguna menjalankannya. Jangan cari jalan lain.`);
+}
