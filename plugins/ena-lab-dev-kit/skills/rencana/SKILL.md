@@ -3,12 +3,11 @@ name: rencana
 description: Menyusun rencana teknis sebuah fitur, yaitu kontrak API, data, layar, keamanan, dan daftar test, setelah kebutuhannya disetujui di gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" *)
 ---
 
 # Tahap 2: Rencana
 
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" 1 $0`
+Hasil pemeriksaan gerbang ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-kit:rencana]`. Bila judul itu tidak ada, gerbangnya belum diperiksa: berhenti, katakan bahwa hook plugin tidak berjalan, dan minta pengguna memperbarui plugin lalu membuka ulang Claude. Jangan menjalankan skripnya sendiri sebagai pengganti.
 
 Permintaan lengkap: $ARGUMENTS
 

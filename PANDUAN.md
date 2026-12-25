@@ -74,7 +74,7 @@ Kerjakan satu PR sampai `setujui 3` dan merge. Untuk PR berikutnya, buat branch 
 
 **"Belum dikirim ke server."** Dokumen sudah tersimpan di komputermu, tetapi branch-nya juga membawa kode. Anggota teknis yang mengirimnya.
 
-**"A variable in this command can't be checked before it runs."** Nama fitur atau nomor gerbangnya belum ditulis. Contoh yang lengkap: `/ena-lab-dev-kit:setujui 1 pengingat-tugas`.
+**"Hook plugin tidak berjalan."** Persetujuan atau pemeriksaan gerbangnya belum terjadi. Perbarui plugin, tutup dan buka ulang Claude, lalu ketik perintahnya lagi.
 
 **Claude tidak mau commit.** Itu memang aturannya. Salin perintah yang disiapkan, lalu jalankan sendiri di terminal.
 

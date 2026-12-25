@@ -1,5 +1,5 @@
-// Dipakai skill sebelum isinya dimuat: node cek-gerbang.mjs <gerbang> <fitur>
-// Keluar dengan kode 1 membatalkan skill, jadi tahap tidak bisa dilewati.
+// Dipanggil jalankan-perintah.mjs sebelum skill dimuat: node cek-gerbang.mjs <gerbang> <fitur>
+// Keluar dengan kode 1 membatalkan perintahnya, jadi tahap tidak bisa dilewati.
 // Gerbang 0 hanya memeriksa profil dan nama fitur.
 import fs from "node:fs";
 import path from "node:path";

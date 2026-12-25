@@ -18,7 +18,7 @@ function rumah() {
   const env = { HOME: home, USERPROFILE: home, TMPDIR: "/tmp-uji", TMP: "/tmp-uji", TEMP: "/tmp-uji", CLAUDE_PROJECT_DIR: be };
   const sh = (command, cwd = be) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd, tool_input: { command } }, env);
   const alat = (tool_name, tool_input) => hook("jaga-baca.mjs", { tool_name, cwd: be, tool_input }, env);
-  return { home, be, fe, sh, alat };
+  return { home, be, fe, env, sh, alat };
 }
 
 test("perintah terminal yang membuka folder di luar repo meminta izin", () => {
@@ -73,4 +73,15 @@ test("folder yang ditambahkan pengguna boleh dibaca, tetapi pengaturan bersama t
   assert.equal(alat("Read", { file_path: path.join(fe, "src/a.js") }), "lolos");
   assert.equal(sh("ls .."), "ask");
   assert.equal(alat("Grep", { pattern: "x", path: home }), "ask");
+});
+
+test("folder pengaturan Claude milik akun lain dikenali lewat CLAUDE_CONFIG_DIR", () => {
+  const { home, be, fe, env } = rumah();
+  const akun = path.join(home, ".claude-akun2");
+  const bacaFile = (file_path) => hook("jaga-baca.mjs", { tool_name: "Read", cwd: be, tool_input: { file_path } }, { ...env, CLAUDE_CONFIG_DIR: akun });
+  assert.equal(bacaFile(path.join(akun, "projects", be.replace(/[^A-Za-z0-9]/g, "-"), "memory/MEMORY.md")), "lolos");
+  assert.equal(bacaFile(path.join(home, ".claude/plugins/a.md")), "ask");
+  assert.equal(bacaFile(path.join(fe, "src/a.js")), "ask");
+  tulis(akun, "settings.json", JSON.stringify({ permissions: { additionalDirectories: [fe] } }));
+  assert.equal(bacaFile(path.join(fe, "src/a.js")), "lolos");
 });

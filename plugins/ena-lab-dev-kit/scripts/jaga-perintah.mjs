@@ -192,7 +192,7 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
 
     const gabung = kata.join(" ");
-    if (/(setujui|sambungkan)\.mjs/.test(gabung)) return "SETUJUI";
+    if (/(setujui|sambungkan|jalankan-perintah)\.mjs/.test(gabung)) return "SETUJUI";
     // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
     if (kata.some((t) => nama(t) === "claude") && /setujui|sambungkan/.test(teks)) return "SETUJUI";
 

@@ -3,12 +3,12 @@ name: bangun
 description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
 disable-model-invocation: true
 argument-hint: "<nama-fitur> [bagian yang dikerjakan]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
 ---
 
 # Tahap 3: Bangun
 
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" 2 $0`
+Hasil pemeriksaan gerbang ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-kit:bangun]`. Bila judul itu tidak ada, gerbangnya belum diperiksa: berhenti, katakan bahwa hook plugin tidak berjalan, dan minta pengguna memperbarui plugin lalu membuka ulang Claude. Jangan menjalankan skripnya sendiri sebagai pengganti.
 
 Permintaan lengkap: $ARGUMENTS
 

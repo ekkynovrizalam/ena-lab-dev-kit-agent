@@ -1,5 +1,15 @@
 # Catatan perubahan
 
+## 0.3.3
+
+- `setujui` dan `sambungkan` kembali berjalan di repo yang memakai larangan membaca di luar repo. Sejak 0.3.1, larangan itu ikut menahan skrip plugin
+- Pemeriksaan gerbang di `rencana`, `bangun`, `uji`, dan `review` dijalankan hook saat pengguna mengetik perintah, jadi tidak lagi bergantung pada izin atau pada agent
+- Hasil persetujuan langsung tampil di layar
+
+## 0.3.2
+
+- Pengaman wilayah mengenali folder pengaturan Claude yang diganti lewat `CLAUDE_CONFIG_DIR`, sehingga file milik Claude sendiri dan izin di pengaturan akun itu tidak ditanyakan lagi
+
 ## 0.3.1
 
 - Claude menanyakan letak repo pasangan dan tidak mencarinya sendiri di komputer pengguna

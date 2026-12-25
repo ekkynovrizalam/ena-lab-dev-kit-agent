@@ -3,14 +3,11 @@ name: review
 description: Memeriksa perubahan kode, layar, dan keamanan sebuah fitur dengan agent terpisah sebelum gerbang 3.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" *)
 ---
 
 # Tahap 4b: Review
 
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gerbang.mjs" 2 $0`
-
-!`node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" $0`
+Hasil pemeriksaan gerbang dan file diff ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-kit:review]`. Bila judul itu tidak ada, gerbangnya belum diperiksa: berhenti, katakan bahwa hook plugin tidak berjalan, dan minta pengguna memperbarui plugin lalu membuka ulang Claude. Jangan menjalankan skripnya sendiri sebagai pengganti.
 
 Permintaan lengkap: $ARGUMENTS
 

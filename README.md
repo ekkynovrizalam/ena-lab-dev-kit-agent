@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.3.1 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.3.3 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -31,6 +31,8 @@ Setelah isi repo plugin berubah, jalankan ini, lalu buka ulang Claude Code:
 claude plugin marketplace update ena-lab
 claude plugin update ena-lab-dev-kit@ena-lab
 ```
+
+Bila memakai lebih dari satu folder pengaturan Claude lewat `CLAUDE_CONFIG_DIR`, ulangi pemasangan dan pembaruan untuk masing-masing folder.
 
 ## Memasang di project
 
@@ -72,7 +74,7 @@ Hook tidak bisa mengenali semua cara. Skrip yang membuka file sendiri bisa memba
 ```bash
 claude plugin validate . --strict
 cd plugins/ena-lab-dev-kit
-node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs
+node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs
 claude plugin eval .
 ```
 

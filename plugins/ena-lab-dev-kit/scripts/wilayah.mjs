@@ -27,9 +27,12 @@ const didalam = (file, folder) => {
 
 export const bukaTilde = (p) => (/^~(?=$|[\\/])/.test(p) ? path.join(os.homedir(), p.slice(1)) : p);
 
+// Satu komputer bisa punya beberapa folder pengaturan Claude, misalnya satu per akun.
+const folderClaude = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
+
 // Folder yang ditambahkan pengguna lewat /add-dir dan diingat Claude Code, atau yang ditulis di pengaturan pribadinya.
 function folderTambahan(akar) {
-  const daftar = [path.join(akar, ".claude", "settings.local.json"), path.join(os.homedir(), ".claude", "settings.json")];
+  const daftar = [path.join(akar, ".claude", "settings.local.json"), path.join(folderClaude(), "settings.json")];
   return daftar.flatMap((f) => {
     const isi = fs.existsSync(f) ? bacaJson(f).permissions?.additionalDirectories : null;
     return Array.isArray(isi) ? isi.map((d) => path.resolve(akar, bukaTilde(d))) : [];
@@ -42,7 +45,7 @@ export function buatPemeriksa(cwd) {
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], awal) ?? awal;
   const worktree = (gitAtauNull(["worktree", "list", "--porcelain"], awal) ?? "")
     .split("\n").filter((b) => b.startsWith("worktree ")).map((b) => b.slice(9));
-  const claude = path.join(os.homedir(), ".claude");
+  const claude = folderClaude();
   const boleh = [
     akar, awal, PLUGIN, os.tmpdir(), ...worktree, ...folderTambahan(akar),
     ...["plugins", "skills", "plans"].map((n) => path.join(claude, n)),

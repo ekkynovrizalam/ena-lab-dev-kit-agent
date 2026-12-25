@@ -23,7 +23,7 @@ export const baca = (akar, f) => fs.readFileSync(path.join(akar, f), "utf8");
 export const skrip = (cwd, nama, ...a) => spawnSync("node", [path.join(SKRIP, nama), ...a], { cwd, encoding: "utf8" });
 export const hook = (nama, masukan, env = {}) => {
   const r = spawnSync("node", [path.join(SKRIP, nama)], {
-    input: JSON.stringify(masukan), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: "", ...env },
+    input: JSON.stringify(masukan), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: "", CLAUDE_CONFIG_DIR: "", ...env },
   });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : "lolos";
