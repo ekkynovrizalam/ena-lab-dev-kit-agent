@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, Tolak, berkasDokumen, git, gitAtauNull,
+  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
 } from "./lib.mjs";
 
 const AKHIRAN_DOKUMEN = new Set([".md", ".mmd", ".png", ".jpg", ".jpeg", ".webp", ".pdf"]);
@@ -10,7 +10,7 @@ const BARIS_JUDUL = "| Fitur | Pemilik | 1. Kebutuhan | 2. Rencana | 3. Review |
 const BARIS_GARIS = "| --- | --- | --- | --- | --- | --- | --- |";
 
 export function semuaFile(folder) {
-  return fs.readdirSync(folder, { withFileTypes: true }).flatMap((d) => {
+  return fs.readdirSync(folder, { withFileTypes: true }).filter((d) => !fileSistem(d.name)).flatMap((d) => {
     const f = path.join(folder, d.name);
     if (d.isSymbolicLink()) throw new Tolak(`${d.name} adalah symlink. Ganti dengan file asli.`);
     return d.isDirectory() ? semuaFile(f) : [f];
@@ -97,7 +97,7 @@ export function simpanDokumen(akar, fitur, pesan, tulis) {
   const trackerLama = fs.existsSync(tracker) ? fs.readFileSync(tracker) : null;
   try {
     tulis(folder, tracker);
-    git(["add", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER], akar);
+    git(["add", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER, ...TANPA_FILE_SISTEM], akar);
     const akanCommit = daftarStage(akar);
     if (!akanCommit.length) return false;
     const lolos = akanCommit.filter((f) => !bolehCommit(fitur)(f));

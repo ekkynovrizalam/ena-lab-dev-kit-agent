@@ -116,10 +116,15 @@ export function bacaPersetujuan(akar, fitur) {
   return data;
 }
 
+// File yang dibuat otomatis oleh Finder dan Windows Explorer. Bukan dokumen dan bukan kode, jadi diabaikan.
+const POLA_SISTEM = [".DS_Store", "._*", "Thumbs.db", "desktop.ini"];
+export const TANPA_FILE_SISTEM = POLA_SISTEM.map((p) => `:(exclude,glob)**/${p}`);
+export const fileSistem = (file) => cocokGlob(path.basename(file), POLA_SISTEM);
+
 export function filePerubahan(akar, dari) {
   const berubah = git(["diff", "--name-only", "-z", "--no-renames", dari, "--"], akar);
   const baru = git(["ls-files", "--others", "--exclude-standard", "-z"], akar);
-  return [...new Set([...berubah.split("\0"), ...baru.split("\0")].filter(Boolean))];
+  return [...new Set([...berubah.split("\0"), ...baru.split("\0")].filter((f) => f && !fileSistem(f)))];
 }
 
 // Titik cabang dari branch utama, atau null bila branch utama tidak ditemukan.

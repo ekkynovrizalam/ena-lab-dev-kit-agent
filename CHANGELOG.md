@@ -1,5 +1,9 @@
 # Catatan perubahan
 
+## 0.3.4
+
+- File otomatis dari Finder dan Windows Explorer, misalnya `.DS_Store`, tidak lagi menahan gerbang dan tidak ikut di-commit
+
 ## 0.3.3
 
 - `setujui` dan `sambungkan` kembali berjalan di repo yang memakai larangan membaca di luar repo. Sejak 0.3.1, larangan itu ikut menahan skrip plugin

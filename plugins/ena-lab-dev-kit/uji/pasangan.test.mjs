@@ -129,3 +129,23 @@ test("agent tidak bisa mengubah repo terkait atau menjalankan sambungkan", () =>
   assert.equal(perintah('node "/x/scripts/sambungkan.mjs" a'), "deny");
   assert.equal(perintah('claude -p "/ena-lab-dev-kit:sambungkan a"'), "deny");
 });
+
+test("file otomatis dari Finder dan Explorer tidak menahan gerbang dan tidak ikut di-commit", () => {
+  const { be, fe } = pasangan();
+  const kotori = (akar) => {
+    for (const f of [`${D}/.DS_Store`, `${D}/gambar/Thumbs.db`, `${D}/._kebutuhan.md`, "src/.DS_Store"]) tulis(akar, f, "x");
+  };
+  kotori(be);
+  siapDiInduk(be);
+  wajibBerhasil(sambungkan(fe));
+  kotori(fe);
+  tulis(fe, "src/b.js", "x\n");
+  g(fe, "add", "src/b.js");
+  g(fe, "commit", "-qm", "kode");
+  assert.match(skrip(fe, "siapkan-diff.mjs", FITUR).stdout, /Semua kode sudah di-commit/);
+  tulis(fe, `${D}/hasil-uji.md`, "ok");
+  tulis(fe, `${D}/hasil-review.md`, "ok");
+  wajibBerhasil(setujui(fe, 3));
+  wajibBerhasil(cek(fe, 3));
+  for (const r of [be, fe]) assert.doesNotMatch(g(r, "ls-files"), /DS_Store|Thumbs|\._/);
+});

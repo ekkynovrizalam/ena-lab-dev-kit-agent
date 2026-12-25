@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { identitas, kirimDokumen, perbaruiTracker, periksaFolder, periksaRepo, sel, semuaFile, siapkanBranch, simpanDokumen } from "./dokumen.mjs";
 import {
-  FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, bacaJson, bacaPersetujuan, git, jalankan,
+  FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, TANPA_FILE_SISTEM, Tolak, akarRepo, bacaJson, bacaPersetujuan, git, jalankan,
   periksaNamaFitur, statusGerbang, wajibProfil,
 } from "./lib.mjs";
 import { repoTerkait } from "./pasangan.mjs";
@@ -29,7 +29,7 @@ jalankan(() => {
     const s = statusGerbang(induk.jalur, fitur, g);
     if (!s.ok) throw new Tolak(`Di ${induk.nama}: ${s.alasan}`);
   }
-  if (git(["status", "--porcelain", "--", `${FOLDER_FITUR}/${fitur}`], induk.jalur).trim()) {
+  if (git(["status", "--porcelain", "--", `${FOLDER_FITUR}/${fitur}`, ...TANPA_FILE_SISTEM], induk.jalur).trim()) {
     throw new Tolak(`Dokumen fitur di ${induk.nama} punya perubahan yang belum disetujui atau di-commit.`);
   }
   periksaFolder(asal);

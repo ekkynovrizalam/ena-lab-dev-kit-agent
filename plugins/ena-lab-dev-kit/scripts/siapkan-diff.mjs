@@ -2,7 +2,7 @@
 // Pemakaian: node siapkan-diff.mjs <fitur>
 import fs from "node:fs";
 import path from "node:path";
-import { Tolak, akarRepo, berkasDokumen, dasarBranch, filePerubahan, git, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
+import { TANPA_FILE_SISTEM, Tolak, akarRepo, berkasDokumen, dasarBranch, filePerubahan, git, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 
 jalankan(() => {
@@ -20,7 +20,7 @@ jalankan(() => {
   fs.mkdirSync(folder, { recursive: true });
   const file = path.join(folder, `diff-${fitur}.patch`);
   fs.writeFileSync(file, git(["diff", "--no-ext-diff", "--no-color", dasar, "--"], akar));
-  const belum = git(["status", "--porcelain"], akar).split("\n").filter((b) => b && !berkasDokumen(b.slice(3)));
+  const belum = git(["status", "--porcelain", "--", ".", ...TANPA_FILE_SISTEM], akar).split("\n").filter((b) => b && !berkasDokumen(b.slice(3)));
   console.log(`File diff: ${file}`);
   console.log(`Dibanding: ${utama} (${dasar.slice(0, 10)})`);
   console.log(`File berubah (${berubah.length}):\n${berubah.map((f) => `- ${f}`).join("\n")}`);
