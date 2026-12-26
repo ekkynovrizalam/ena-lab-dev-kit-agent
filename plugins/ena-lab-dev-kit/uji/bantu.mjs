@@ -16,6 +16,8 @@ export const PROFIL = {
 export const ANALISIS = [
   "# Analisis", "```mermaid", "usecase", "actor Laboran", 'Laboran --> Lihat("Melihat tugas")', "```", "", "```mermaid", "swimlane LR", "subgraph a [Laboran]", "A[Mulai]", "end", "```", "",
 ].join("\n");
+export const URUTAN = "| PR | Repo | Isi | Kriteria | Mulai setelah | Gabung setelah | Sakelar |\n| --- | --- | --- | --- | --- | --- | --- |\n";
+export const RENCANA = `# Rencana\n\n${URUTAN}| BE-1 | contoh | Semua | KP-1 | - | - | - |\n`;
 export const g = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 export const tulis = (akar, f, isi) => {
   const p = path.join(akar, f);
@@ -55,6 +57,32 @@ export const isiGerbang1 = (akar) => {
   tulis(akar, `docs/fitur/${FITUR}/kebutuhan.md`, "# Kebutuhan\n");
   tulis(akar, `docs/fitur/${FITUR}/analisis.md`, ANALISIS);
 };
-export const isiGerbang2 = (akar) => tulis(akar, `docs/fitur/${FITUR}/rencana.md`, "# Rencana\n");
-export const setujui = (akar, n) => skrip(akar, "setujui.mjs", String(n), FITUR);
+export const isiGerbang2 = (akar) => tulis(akar, `docs/fitur/${FITUR}/rencana.md`, RENCANA);
+export const setujui = (akar, n, ...pr) => skrip(akar, "setujui.mjs", String(n), FITUR, ...pr);
 export const wajibBerhasil = (r) => assert.equal(r.status, 0, r.stdout + r.stderr);
+
+// BE sebagai induk dan FE sebagai pasangan.
+export function pasangan() {
+  const be = repo();
+  const fe = repo({ remote: true });
+  const profil = (akar, isi) => {
+    tulis(akar, ".claude/dev-kit.json", JSON.stringify({ ...PROFIL, ...isi }));
+    g(akar, "commit", "-qam", "profil");
+  };
+  profil(be, { repoTerkait: [{ nama: "frontend", jalur: path.relative(be, fe) }] });
+  profil(fe, { adaLayar: true, repoTerkait: [{ nama: "backend", jalur: path.relative(fe, be), induk: true }] });
+  g(fe, "push", "-q", "origin", "main");
+  return { be, fe };
+}
+
+const D = `docs/fitur/${FITUR}`;
+const BERSAMA = `${RENCANA}| FE-1 | frontend | Layar | KP-1 | - | - | - |\n`;
+export function siapDiInduk(be, rencana = BERSAMA) {
+  isiGerbang1(be);
+  tulis(be, `${D}/kebutuhan.md`, "# Kebutuhan\n\nLingkup: bersama\n");
+  wajibBerhasil(setujui(be, 1));
+  tulis(be, `${D}/rencana.md`, rencana);
+  tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
+  tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
+  wajibBerhasil(setujui(be, 2));
+}

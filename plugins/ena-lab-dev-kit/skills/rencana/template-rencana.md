@@ -49,8 +49,11 @@
 
 ## Urutan kerja
 
-| PR | Repo | Isi | Kriteria | Aman dirilis sendiri | Sakelar atau prasyarat |
-| --- | --- | --- | --- | --- | --- |
+| PR | Repo | Isi | Kriteria | Mulai setelah | Gabung setelah | Sakelar |
+| --- | --- | --- | --- | --- | --- | --- |
+| BE-1 | <nama repo> |  | KP-1 | - | - | - |
+
+<Jelaskan di sini cara memastikan setiap PR aman bila ikut rilis besok.>
 
 ## Keputusan
 

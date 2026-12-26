@@ -9,6 +9,7 @@ export const FILE_TRACKER = "TRACKER.md";
 export const FILE_PERSETUJUAN = "persetujuan.json";
 export const FOLDER_MOCKUP = "mockup";
 export const FILE_SUMBER = "sumber.json";
+export const FILE_STATUS = "status.md";
 export const FILE_PROFIL = ".claude/dev-kit.json";
 
 const DOKUMEN_GERBANG = {
@@ -136,6 +137,15 @@ export function dasarBranch(akar, profil) {
 
 export function berkasDokumen(rel) {
   return rel === FILE_TRACKER || rel.startsWith(`${FOLDER_FITUR}/`);
+}
+
+// Mengabaikan file di clone ini saja, tanpa mengubah .gitignore milik tim.
+export function abaikanDiGit(akar, pola) {
+  const file = path.resolve(akar, git(["rev-parse", "--git-path", "info/exclude"], akar).trim());
+  const lama = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (lama.split(/\r?\n/).includes(pola)) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${lama}${lama && !lama.endsWith("\n") ? "\n" : ""}${pola}\n`);
 }
 
 // Lingkup ditulis di kebutuhan.md, misalnya "Lingkup: bersama". Tanpa baris itu, fitur dianggap terpisah.

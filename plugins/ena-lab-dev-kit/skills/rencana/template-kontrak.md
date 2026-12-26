@@ -1,6 +1,6 @@
 # Kontrak: <judul fitur>
 
-Kesepakatan antara repo yang mengerjakan fitur ini. Setelah gerbang 2, perubahan di sini harus disetujui ulang di repo induk.
+Kesepakatan antara repo yang mengerjakan fitur ini. Setelah gerbang 2, perubahan di sini harus disetujui ulang di project inti.
 
 ## Ringkasan
 

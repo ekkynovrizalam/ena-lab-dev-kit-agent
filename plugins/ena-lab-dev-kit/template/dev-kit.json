@@ -14,7 +14,7 @@
     "khusus": { "test/**": 500 },
     "kecuali": []
   },
-  "repoTerkait": [{ "nama": "frontend", "jalur": "../nama-repo-frontend" }],
+  "repoTerkait": [{ "nama": "frontend", "peran": "frontend", "jalur": "../nama-repo-frontend" }],
   "kontrakApi": "openapi.json",
   "penyetuju": {
     "1": ["pemilik.proses@contoh.id"],

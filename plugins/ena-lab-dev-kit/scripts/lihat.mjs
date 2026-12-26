@@ -6,8 +6,10 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dokumenMd, isiPihakKetiga, periksaGambar } from "./gambar.mjs";
 import {
-  FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, git, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
+  FILE_STATUS, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, git, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
 } from "./lib.mjs";
+import { ambilTerbaru, catatanGagalAmbil } from "./pr-aktif.mjs";
+import { bacaUrutan, petaRepo, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 const HALAMAN = path.join(path.dirname(fileURLToPath(import.meta.url)), "halaman");
 const URUTAN = ["gambaran.md", "kebutuhan.md", "analisis.md", "rencana.md", "kontrak.md", "hasil-uji.md", "hasil-review.md"];
@@ -38,13 +40,33 @@ function buka(file) {
   spawn(alat, arg, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
 }
 
+// Urutan PR digambar dari tabel di rencana.md, satu kotak besar per repo.
+function gambarUrutan(akar, profil, fitur) {
+  const urutan = bacaUrutan(akar, fitur);
+  if (!urutan || salahUrutan(urutan, [...new Set(urutan.map((p) => p.repo))]).length) return null;
+  const { pr } = statusUrutan(akar, profil, fitur, urutan);
+  const teks = (t) => t.replace(/["`<>#;]/g, " ").trim();
+  const baris = ["flowchart LR"];
+  [...new Set(pr.map((p) => p.repo))].forEach((repo, i) => {
+    baris.push(`subgraph R${i}["${teks(repo)}"]`);
+    for (const p of pr.filter((x) => x.repo === repo)) baris.push(`${p.id}["<b>${p.id}</b> ${teks(p.isi)}<br/><i>${teks(tulisStatus(p))}</i>"]:::${p.status.replace(/ .*/, "")}`);
+    baris.push("end");
+  });
+  for (const p of pr) {
+    for (const d of p.mulai) baris.push(`${d} --> ${p.id}`);
+    for (const d of p.gabung.filter((x) => !p.mulai.includes(x))) baris.push(`${d} -.-> ${p.id}`);
+  }
+  baris.push("classDef digabung fill:#0b5d57,color:#fff", "classDef menunggu fill:#fff,stroke-dasharray:5 4", "classDef dikerjakan stroke-width:4px", "classDef siap stroke-width:2px");
+  return baris.join("\n");
+}
+
 jalankan(async () => {
   const fitur = periksaNamaFitur(process.argv[2]);
   const akar = akarRepo();
-  wajibProfil(akar);
+  const profil = wajibProfil(akar);
   const folder = path.join(akar, FOLDER_FITUR, fitur);
   if (!fs.existsSync(folder)) throw new Tolak(`Fitur "${fitur}" belum ada di ${FOLDER_FITUR}.`);
-  const dokumen = dokumenMd(folder).sort((a, b) => urutan(a) - urutan(b) || a.localeCompare(b)).map((nama) => {
+  const dokumen = dokumenMd(folder).filter((f) => f !== FILE_STATUS).sort((a, b) => urutan(a) - urutan(b) || a.localeCompare(b)).map((nama) => {
     const isi = fs.readFileSync(path.join(folder, nama), "utf8");
     return { nama, judul: judulFile(nama), isi, gambar: gambarDokumen(folder, isi) };
   });
@@ -58,8 +80,9 @@ jalankan(async () => {
     return { nama: `${g}. ${NAMA_GERBANG[g]}`, status: s.ok ? "Disetujui" : catatan[g] ? "Perlu disetujui ulang" : "Belum disetujui", keterangan: s.alasan };
   });
   const salah = await periksaGambar(akar, fitur);
+  const gagal = bacaUrutan(akar, fitur) ? catatanGagalAmbil(await ambilTerbaru(petaRepo(akar, profil, fitur).jalur)) : "";
 
-  const data = JSON.stringify({ fitur, dokumen, mockup, gerbang }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ fitur, dokumen, mockup, gerbang, urutan: gambarUrutan(akar, profil, fitur) }).replace(/</g, "\\u003c");
   const bagian = {
     JUDUL: fitur,
     GAYA: fs.readFileSync(path.join(HALAMAN, "halaman.css"), "utf8"),
@@ -79,5 +102,6 @@ jalankan(async () => {
   if (process.argv.includes("--buka")) buka(file);
   console.log(`Halaman tinjau: ${pathToFileURL(file).href}`);
   console.log(`Isinya: ${dokumen.map((d) => d.judul).join(", ")}, dan ${mockup.length} mockup layar.`);
+  if (gagal) console.log(gagal);
   if (salah.length) console.log(`Gambar yang bermasalah:\n${salah.map((s) => `- ${s}`).join("\n")}`);
 });

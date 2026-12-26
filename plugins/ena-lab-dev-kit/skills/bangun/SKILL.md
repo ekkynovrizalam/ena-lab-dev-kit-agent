@@ -2,7 +2,7 @@
 name: bangun
 description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
 disable-model-invocation: true
-argument-hint: "<nama-fitur> [bagian yang dikerjakan]"
+argument-hint: "<nama-fitur>"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
 ---
 
@@ -11,6 +11,10 @@ allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
 Hasil pemeriksaan gerbang ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-kit:bangun]`. Bila judul itu tidak ada, gerbangnya belum diperiksa: berhenti, katakan bahwa hook plugin tidak berjalan, dan minta pengguna memperbarui plugin lalu membuka ulang Claude. Jangan menjalankan skripnya sendiri sebagai pengganti.
 
 Permintaan lengkap: $ARGUMENTS
+
+Skrip sudah memilih PR yang dikerjakan, membuat branch-nya bila perlu, dan menulis status semua PR ke `status.md` di setiap repo. Buka jawaban dengan satu kalimat: PR mana yang dikerjakan dan di branch mana, serta PR apa yang harus digabung lebih dulu bila ada. Kerjakan hanya PR itu, dan jangan meminta pengguna menyebut nama PR. Bila hasil skrip berkata PR ini sudah lolos gerbang 3, jangan menulis kode: minta pengguna menggabungkannya di GitHub, atau tanyakan apa yang masih perlu diperbaiki.
+
+Untuk PR berikutnya, minta pengguna mengetik `/ena-lab-dev-kit:bangun <nama-fitur>` lagi, supaya prasyaratnya diperiksa; "lanjut" hanya berlaku untuk potongan di dalam PR yang sama.
 
 Baca `rencana.md`, `kebutuhan.md`, file di folder `mockup/` bila ada, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila branch sekarang termasuk `branchUtama`, minta pengguna pindah ke branch fitur dan berhenti.
 
@@ -26,14 +30,15 @@ Lanjut ke potongan berikutnya setelah pengguna memintanya.
 
 ## Bila lingkupnya bersama
 
+- Dokumennya diambil otomatis dari project inti saat perintah diketik. Bila hasil skrip menyebut "Yang berubah sejak salinan sebelumnya", bandingkan perubahannya dengan kode yang sudah ditulis di sini, lalu sampaikan apa yang perlu disesuaikan sebelum melanjutkan.
 - Kerjakan hanya PR milik repo ini. Repo lain dibaca saja, dan hook menolak perubahan di sana.
 - `kontrak.md` adalah acuannya, bukan kode repo sebelah yang mungkin belum jadi. Contoh permintaan dan jawaban di sana dipakai sebagai data test di kedua sisi.
 - Sisi yang memanggil bekerja dengan tiruan yang mengikuti kontrak sampai server aslinya siap. Tiruan itu hanya ada di test atau mode pengembangan.
-- Bila kontraknya ternyata salah atau kurang, berhenti. Kontrak diperbaiki di repo induk, disetujui ulang dengan `setujui 2`, lalu disambungkan lagi. Jangan menyesuaikan satu sisi diam-diam.
+- Bila kontraknya ternyata salah atau kurang, berhenti. Kontrak diperbaiki di project inti, disetujui ulang dengan `setujui 2`, dan repo ini mengambilnya saat `bangun` diketik lagi. Jangan menyesuaikan satu sisi diam-diam.
 
 ## Bila fitur dipecah menjadi beberapa PR
 
-Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Minta pengguna membuat branch baru dari branch utama terbaru, misalnya `fitur/<nama-fitur>-2`. Gerbang 1 dan 2 tetap berlaku selama dokumennya tidak berubah, sedangkan `uji`, `review`, dan `setujui 3` diulang untuk setiap PR.
+Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Setelah merge, perintah `bangun` yang sama membuat branch untuk PR berikutnya. Gerbang 1 dan 2 tetap berlaku selama dokumennya tidak berubah, sedangkan `uji`, `review`, dan `setujui 3 <nama-fitur>` diulang untuk setiap PR.
 
 ## Batas
 

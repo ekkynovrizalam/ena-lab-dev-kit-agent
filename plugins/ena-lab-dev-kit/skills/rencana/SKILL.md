@@ -49,7 +49,7 @@ Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di 
 1. Jalankan `planner` sekali untuk setiap repo, dengan jalur repo itu.
 2. Tulis `kontrak.md` sesuai [template](template-kontrak.md). Isinya harus cukup lengkap supaya kedua sisi bisa bekerja tanpa saling menunggu: contoh permintaan dan jawaban, kolom yang boleh kosong, dan setiap kode kesalahan. File ini wajib untuk gerbang 2.
 3. Di `rencana.md`, pisahkan "Struktur file", "Daftar test", dan "Urutan kerja" menurut repo.
-4. Tandai PR yang bisa berjalan bersamaan dan yang harus menunggu. Setiap kriteria punya repo yang menanggung test-nya; kriteria yang baru terbukti setelah keduanya tersambung masuk ke uji gabungan di staging.
+4. Buat PR dengan irisan yang sama di kedua repo bila bisa, supaya satu kemampuan selesai di BE dan FE berdekatan. Isi prasyaratnya di tabel "Urutan kerja". Setiap kriteria punya repo yang menanggung test-nya; kriteria yang baru terbukti setelah keduanya tersambung masuk ke uji gabungan di staging.
 5. Tulis urutan rilisnya. Pengguna bisa memakai aplikasi versi lama setelah server diperbarui, jadi perubahan server harus tetap cocok dengan versi lama sampai aplikasinya selesai diperbarui.
 
 ## Yang harus terjawab
@@ -62,6 +62,11 @@ Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di 
 - **Jejak audit:** perubahan mana yang dicatat, beserta pelaku dan waktunya.
 - **Test:** setiap `KP-n` punya minimal satu test. Setiap larangan di tabel hak punya test penolakan.
 - **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama. Kelompokkan menjadi beberapa PR.
+- **Prasyarat antar-PR:** isi kolom tabel "Urutan kerja" dengan tepat, karena `bangun` dan `setujui 3` memeriksanya di semua repo dan berhenti bila prasyaratnya belum digabung.
+  - Nama PR memakai singkatan repo dan nomor, misalnya `BE-1` dan `FE-1`. Kolom "Repo" berisi `nama` di profil repo ini atau nama di `repoTerkait`.
+  - "Mulai setelah" hanya untuk yang benar-benar tidak bisa dikerjakan tanpa PR itu, misalnya memakai tabel atau komponen yang belum ada. Kontrak yang belum dibuat server bukan alasan menunggu, karena sisi pemanggil bisa memakai tiruan.
+  - "Gabung setelah" untuk yang boleh dikerjakan sekarang tetapi rusak bila dirilis lebih dulu, misalnya layar yang memanggil API baru tanpa sakelar.
+  - Tulis `-` bila tidak menunggu apa pun. Prasyarat di luar kode, misalnya cron atau akun bot, ditulis di bagian rilis.
 - **Rilis:** untuk setiap PR, apakah aman bila ikut rilis ke production besok? Branch utama bisa dirilis kapan saja oleh fitur lain. Yang harus menunggu aplikasi atau tim lain diberi sakelar fitur yang bawaannya mati, memakai cara yang sudah ada di project. Perbaikan celah keamanan yang sedang terbuka menjadi PR pertama dan tidak menunggu bagian lain.
 - **Test penting di CI:** test untuk pengiriman ganda, transaksi, hak akses, dan migrasi harus berjalan di CI. Bila butuh database, rencanakan database sementara di CI. Test yang hanya dijalankan di laptop tidak menjaga perubahan berikutnya.
 - **Pembatas permintaan:** dihitung per siapa. Bila semua permintaan datang dari satu perantara, misalnya webhook, batas per alamat pengirim bisa dihabiskan satu orang.

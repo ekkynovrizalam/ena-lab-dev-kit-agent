@@ -26,14 +26,14 @@ jalankan(() => {
   const disalin = fs.existsSync(path.join(folder, FILE_SUMBER));
   const layar = profil.adaLayar || (lingkup === "bersama" && !disalin && adaLayarBersama(akar, profil));
   console.log(`Punya layar: ${layar ? "ya" : "tidak"}`);
-  console.log(`Lingkup: ${lingkup}${disalin ? ", dokumennya disalin dari repo induk dan tidak diubah di sini" : ""}`);
+  console.log(`Lingkup: ${lingkup}${disalin ? ", dokumennya disalin dari project inti dan tidak diubah di sini" : ""}`);
   for (const r of repoTerkait(akar, profil)) {
-    console.log(`Repo terkait: ${r.nama}${r.induk ? " (induk)" : ""} di ${r.jalur}${r.ada ? "" : " (TIDAK DITEMUKAN di komputer ini)"}`);
+    console.log(`Repo terkait: ${r.nama}${r.peran ? `, ${r.peran}` : ""}${r.induk ? " (project inti)" : ""} di ${r.jalur}${r.ada ? "" : " (TIDAK DITEMUKAN di komputer ini)"}`);
   }
   for (let g = 1; g <= batas; g++) {
     const s = statusGerbang(akar, fitur, g);
     const lanjut = disalin && g < 3
-      ? `Dokumen salinan tidak diubah di sini. Ketik /ena-lab-dev-kit:sambungkan ${fitur} untuk mengambil versi yang disetujui.`
+      ? `Dokumen salinan tidak diubah di sini. Ketik /ena-lab-dev-kit:sambungkan ${fitur} untuk mengembalikan versi yang disetujui.`
       : `Tinjau dokumennya, lalu ketik /ena-lab-dev-kit:setujui ${g} ${fitur}`;
     if (!s.ok) throw new Tolak(`${s.alasan} ${lanjut}`);
     console.log(s.alasan);

@@ -111,6 +111,13 @@
 
   const semuaGambar = tambahTab("gambar", "Semua gambar", () => semuaGambar.querySelectorAll("iframe").forEach(sesuaikan));
   const tugas = [];
+  if (data.urutan) {
+    const wadah = el("div", { className: "gambar" });
+    semuaGambar.append(el("figure", {}, el("h2", { textContent: "Urutan kerja dan statusnya" }),
+      el("p", { textContent: "Panah penuh berarti harus digabung sebelum yang berikutnya dimulai. Panah putus-putus berarti boleh dikerjakan bersamaan, tetapi digabung belakangan. Status dibaca saat halaman ini dibuat." }),
+      wadah, el("div", { className: "alat" }, el("button", { textContent: "Perbesar", onclick: () => perbesar(wadah) }))));
+    tugas.push(() => gambarkan(wadah, data.urutan));
+  }
   for (const d of data.dokumen) {
     const id = `dok-${d.nama.replace(/\W+/g, "-")}`;
     const bagian = tambahTab(id, d.judul);

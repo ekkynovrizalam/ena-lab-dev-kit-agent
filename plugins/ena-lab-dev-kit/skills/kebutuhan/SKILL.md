@@ -17,12 +17,12 @@ Hasil: `docs/fitur/<nama-fitur>/kebutuhan.md` sesuai [template](template-kebutuh
 
 Bila `repoTerkait` di `.claude/dev-kit.json` terisi, tanyakan ini sebelum hal lain, dengan bahasa sehari-hari:
 
-- **Bersama:** fitur ini mengubah lebih dari satu repo, misalnya server dan tampilan aplikasi. Kebutuhan, analisis, dan rencananya dibuat sekali di repo induk, lalu disambungkan ke repo lain.
+- **Bersama:** fitur ini mengubah lebih dari satu repo, misalnya server dan tampilan aplikasi. Kebutuhan, analisis, dan rencananya dibuat sekali di project inti, dan repo lain mengambilnya otomatis.
 - **Terpisah:** fitur ini hanya mengubah repo yang sedang dibuka.
 
 Sarankan salah satu berdasarkan permintaannya. Bila layar dan data sama-sama berubah, sarankan bersama. Tulis hasilnya di baris `Lingkup:` di atas dokumen, tepat dengan kata `bersama` atau `terpisah`. Baris itu dibaca skrip.
 
-Bila jawabannya bersama tetapi repo ini bukan induk (ada entri dengan `"induk": true` di `repoTerkait`), minta pengguna menjalankan perintah ini di repo induk dan berhenti. Bila `repoTerkait` kosong tetapi permintaannya jelas menyentuh aplikasi atau server di repo lain, tanyakan apakah repo itu ada di komputer ini dan di folder mana, lalu sarankan mendaftarkannya lewat `siapkan`. Jangan mencarinya sendiri. Selain itu, tulis `terpisah` tanpa bertanya.
+Bila jawabannya bersama tetapi repo ini bukan induk (ada entri dengan `"induk": true` di `repoTerkait`), minta pengguna menjalankan perintah ini di project inti dan berhenti. Bila `repoTerkait` kosong tetapi permintaannya jelas menyentuh aplikasi atau server di repo lain, tanyakan apakah repo itu ada di komputer ini dan di folder mana, lalu sarankan mendaftarkannya lewat `siapkan`. Jangan mencarinya sendiri. Selain itu, tulis `terpisah` tanpa bertanya.
 
 Untuk fitur bersama, setiap kriteria ditulis dari sisi pengguna, bukan dipisah menurut repo.
 

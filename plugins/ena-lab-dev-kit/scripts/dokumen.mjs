@@ -73,6 +73,12 @@ export function periksaFolder(folder) {
   if (asing.length) throw new Tolak(`Folder fitur berisi file yang bukan dokumen: ${asing.map((f) => path.basename(f)).join(", ")}`);
 }
 
+function buatBranch(akar, tujuan) {
+  git(["switch", "-c", tujuan], akar);
+  console.log(`Branch baru dibuat: ${tujuan}`);
+  return tujuan;
+}
+
 // Dokumen tidak pernah masuk langsung ke branch utama.
 export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
   const branch = gitAtauNull(["branch", "--show-current"], akar);
@@ -80,12 +86,17 @@ export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
   if (!(profil.branchUtama ?? ["main", "master"]).includes(branch)) return branch;
   if (!bolehBuat) throw new Tolak(`Gerbang 3 disetujui di branch fitur, bukan di ${branch}.`);
   const tujuan = `fitur/${fitur}`;
-  if (gitAtauNull(["rev-parse", "--verify", `refs/heads/${tujuan}`], akar) !== null) {
+  const ada = (b) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null;
+  if (ada(tujuan)) {
+    // Dokumen yang sudah ada di branch utama berarti branch lamanya pernah digabung, jadi dipakai branch bernomor.
+    if (fs.existsSync(path.join(akar, FOLDER_FITUR, fitur, FILE_SUMBER))) {
+      let n = 2;
+      while (ada(`${tujuan}-${n}`)) n++;
+      return buatBranch(akar, `${tujuan}-${n}`);
+    }
     throw new Tolak(`Kamu di ${branch}, padahal branch ${tujuan} sudah ada. Pindah ke branch itu dulu.`);
   }
-  git(["switch", "-c", tujuan], akar);
-  console.log(`Branch baru dibuat: ${tujuan}`);
-  return tujuan;
+  return buatBranch(akar, tujuan);
 }
 
 // Menjalankan tulis(), lalu meng-commit dokumennya. Bila gagal, semua file dikembalikan.

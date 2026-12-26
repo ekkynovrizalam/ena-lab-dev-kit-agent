@@ -7,15 +7,17 @@ import { fileURLToPath } from "node:url";
 import { masukanHook } from "./lib.mjs";
 
 const FOLDER = path.dirname(fileURLToPath(import.meta.url));
+// sinkron.mjs mengambil dokumen terbaru dari project inti. setujui tidak memakainya, karena dokumen yang baru berubah
+// perlu dicocokkan dulu dengan kodenya.
 // Setiap perintah dipasangkan dengan skrip yang harus berhasil sebelum tahapnya boleh dimulai.
 const PERINTAH = {
   setujui: (arg) => [["setujui.mjs", ...arg]],
   sambungkan: ([fitur = ""]) => [["sambungkan.mjs", fitur]],
   rencana: ([fitur = ""]) => [["cek-gerbang.mjs", "1", fitur]],
-  bangun: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur]],
-  uji: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur]],
-  lihat: ([fitur = ""]) => [["lihat.mjs", fitur, "--buka"]],
-  review: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur], ["siapkan-diff.mjs", fitur]],
+  bangun: ([fitur = "", pr = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr]],
+  uji: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur]],
+  lihat: ([fitur = ""]) => [["sinkron.mjs", fitur], ["lihat.mjs", fitur, "--buka"]],
+  review: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["siapkan-diff.mjs", fitur]],
 };
 
 function keluar(isi) {
@@ -28,14 +30,24 @@ try {
   const nama = perintah.replace(/^ena-lab-dev-kit:/, "");
   if (Object.hasOwn(PERINTAH, nama)) {
     const arg = teks.trim().split(/\s+/).filter(Boolean).map((a) => a.replace(/^(["'])(.*)\1$/, "$2"));
+    // Status di semua repo ikut diperbarui, juga bila perintahnya ditolak. Kegagalannya tidak menahan perintah.
+    const fitur = nama === "setujui" ? arg[1] : arg[0];
+    const perbaruiStatus = () => {
+      const r = spawnSync(process.execPath, [path.join(FOLDER, "perbarui-status.mjs"), fitur ?? ""], { cwd, encoding: "utf8" });
+      return r.status === 0 ? r.stdout.trim() : "";
+    };
     const hasil = [];
     for (const [skrip, ...sisa] of PERINTAH[nama](arg)) {
       const r = spawnSync(process.execPath, [path.join(FOLDER, skrip), ...sisa], { cwd, encoding: "utf8" });
       const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
-      if (r.status !== 0) keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
+      if (r.status !== 0) {
+        perbaruiStatus();
+        keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
+      }
       hasil.push(keluaran);
     }
-    const ringkas = hasil.join("\n\n");
+    hasil.push(perbaruiStatus());
+    const ringkas = hasil.filter(Boolean).join("\n\n");
     keluar({
       ...(["setujui", "sambungkan"].includes(nama) ? { systemMessage: ringkas } : {}),
       hookSpecificOutput: {

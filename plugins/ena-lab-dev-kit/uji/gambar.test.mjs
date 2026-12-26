@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { ANALISIS, FITUR, PROFIL, SKRIP, g, isiGerbang1, isiGerbang2, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { ANALISIS, FITUR, PROFIL, RENCANA, SKRIP, g, isiGerbang1, isiGerbang2, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
 const BERLAYAR = { ...PROFIL, adaLayar: true };
@@ -36,7 +36,7 @@ test("gerbang 2 meminta mockup bila ada layar, lalu menguncinya", () => {
   wajibBerhasil(setujui(akar, 1));
   isiGerbang2(akar);
   assert.match(setujui(akar, 2).stdout, /folder mockup masih kosong/);
-  tulis(akar, `${D}/rencana.md`, "# Rencana\nMockup: tidak perlu, tampilannya tetap\n");
+  tulis(akar, `${D}/rencana.md`, `${RENCANA}Mockup: tidak perlu, tampilannya tetap\n`);
   wajibBerhasil(setujui(akar, 2));
   tulis(akar, `${D}/mockup/01-daftar.html`, MOCKUP);
   assert.match(cek(akar, 2).stdout, /01-daftar\.html berubah/);
@@ -52,7 +52,7 @@ test("fitur yang sudah disetujui sebelum aturan gambar tidak ditahan", () => {
   isiGerbang1(akar);
   isiGerbang2(akar);
   wajibBerhasil(setujui(akar, 1));
-  tulis(akar, `${D}/rencana.md`, "Mockup: tidak perlu, uji\n");
+  tulis(akar, `${D}/rencana.md`, `${RENCANA}\nMockup: tidak perlu, uji\n`);
   wajibBerhasil(setujui(akar, 2));
   tulis(akar, `${D}/rencana.md`, "# Rencana lama tanpa mockup\n");
   wajibBerhasil(setujui(akar, 2));

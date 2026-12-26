@@ -3,34 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { FITUR, PROFIL, baca, g, hook, isiGerbang1, isiGerbang2, perintah, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { FITUR, baca, g, hook, isiGerbang1, isiGerbang2, pasangan, perintah, repo, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
 const sambungkan = (akar) => skrip(akar, "sambungkan.mjs", FITUR);
 const cek = (akar, n = 2) => skrip(akar, "cek-gerbang.mjs", String(n), FITUR);
-
-function pasangan() {
-  const be = repo();
-  const fe = repo({ remote: true });
-  const profil = (akar, isi) => {
-    tulis(akar, ".claude/dev-kit.json", JSON.stringify({ ...PROFIL, ...isi }));
-    g(akar, "commit", "-qam", "profil");
-  };
-  profil(be, { repoTerkait: [{ nama: "frontend", jalur: path.relative(be, fe) }] });
-  profil(fe, { adaLayar: true, repoTerkait: [{ nama: "backend", jalur: path.relative(fe, be), induk: true }] });
-  g(fe, "push", "-q", "origin", "main");
-  return { be, fe };
-}
-
-function siapDiInduk(be) {
-  isiGerbang1(be);
-  tulis(be, `${D}/kebutuhan.md`, "# Kebutuhan\n\nLingkup: bersama\n");
-  wajibBerhasil(setujui(be, 1));
-  isiGerbang2(be);
-  tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
-  tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
-  wajibBerhasil(setujui(be, 2));
-}
 
 test("fitur bersama wajib punya kontrak di gerbang 2", () => {
   const { be } = pasangan();
@@ -42,7 +19,7 @@ test("fitur bersama wajib punya kontrak di gerbang 2", () => {
   tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
   assert.match(setujui(be, 2).stdout, /folder mockup masih kosong/);
   tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
-  assert.match(setujui(be, 2).stdout, /sambungkan pengingat-tugas/);
+  assert.match(setujui(be, 2).stdout, /terbawa otomatis/);
   assert.match(cek(be).stdout, /Punya layar: ya[\s\S]*Lingkup: bersama[\s\S]*Repo terkait: frontend/);
   tulis(be, `${D}/kontrak.md`, "# Kontrak lain\n");
   assert.match(cek(be).stdout, /kontrak\.md berubah/);
@@ -76,7 +53,7 @@ test("salinan yang diubah ditolak, dan gerbang 1 dan 2 hanya disetujui di induk"
   const { be, fe } = pasangan();
   siapDiInduk(be);
   wajibBerhasil(sambungkan(fe));
-  assert.match(setujui(fe, 2).stdout, /berasal dari repo induk/);
+  assert.match(setujui(fe, 2).stdout, /berasal dari project inti/);
   tulis(fe, `${D}/rencana.md`, "diubah\n");
   assert.match(cek(fe).stdout, /rencana\.md berubah[\s\S]*sambungkan/);
   wajibBerhasil(sambungkan(fe));
@@ -92,13 +69,13 @@ test("rencana yang disetujui ulang di induk menghentikan pasangan sampai disambu
   tulis(fe, `${D}/hasil-review.md`, "ok");
   g(fe, "add", "src");
   g(fe, "commit", "-qm", "kode");
-  wajibBerhasil(setujui(fe, 3));
+  wajibBerhasil(setujui(fe, 3, "FE-1"));
   wajibBerhasil(cek(fe, 3));
   tulis(be, `${D}/kontrak.md`, "# Kontrak 2\n");
   assert.match(sambungkan(fe).stdout, /Di backend: Gerbang 2 .*kontrak\.md berubah/);
   wajibBerhasil(setujui(be, 2));
   assert.match(cek(fe).stdout, /disetujui ulang setelah disalin/);
-  assert.match(setujui(fe, 3).stdout, /disetujui ulang setelah disalin/);
+  assert.match(setujui(fe, 3, "FE-1").stdout, /disetujui ulang setelah disalin/);
   assert.match(sambungkan(fe).stdout, /Gerbang 3 di repo ini perlu disetujui ulang/);
   assert.equal(baca(fe, `${D}/kontrak.md`), "# Kontrak 2\n");
   assert.equal(baca(fe, `${D}/hasil-uji.md`), "ok");
@@ -114,7 +91,7 @@ test("fitur terpisah di repo pasangan tidak ditimpa", () => {
   assert.equal(baca(fe, `${D}/kebutuhan.md`), "# Kebutuhan\n");
 });
 
-test("repo induk yang tidak ada di komputer dilaporkan, dan letaknya bisa diganti", () => {
+test("project inti yang tidak ada di komputer dilaporkan, dan letaknya bisa diganti", () => {
   const { be, fe } = pasangan();
   siapDiInduk(be);
   const pindah = `${be}-pindah`;
@@ -149,7 +126,7 @@ test("file otomatis dari Finder dan Explorer tidak menahan gerbang dan tidak iku
   assert.match(skrip(fe, "siapkan-diff.mjs", FITUR).stdout, /Semua kode sudah di-commit/);
   tulis(fe, `${D}/hasil-uji.md`, "ok");
   tulis(fe, `${D}/hasil-review.md`, "ok");
-  wajibBerhasil(setujui(fe, 3));
+  wajibBerhasil(setujui(fe, 3, "FE-1"));
   wajibBerhasil(cek(fe, 3));
   for (const r of [be, fe]) assert.doesNotMatch(g(r, "ls-files"), /DS_Store|Thumbs|\._/);
 });

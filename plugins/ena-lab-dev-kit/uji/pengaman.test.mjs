@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { SKRIP, FITUR, PROFIL, g, tulis, baca, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
+import { SKRIP, FITUR, PROFIL, RENCANA, g, tulis, baca, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
 
 test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", () => {
   for (const c of [
@@ -159,24 +159,24 @@ test("fitur yang dipecah: PR kedua di branch baru memakai gerbang 1 dan 2 yang s
   const akar = repo({ remote: true });
   isiGerbang1(akar);
   wajibBerhasil(setujui(akar, 1));
-  isiGerbang2(akar);
+  tulis(akar, `docs/fitur/${FITUR}/rencana.md`, `${RENCANA}| BE-2 | contoh | Lanjutan | KP-2 | BE-1 | - | - |\n`);
   wajibBerhasil(setujui(akar, 2));
-  const kerjakan = (file) => {
+  const kerjakan = (file, pr) => {
     tulis(akar, file, "x\n");
     tulis(akar, `docs/fitur/${FITUR}/hasil-uji.md`, file);
     tulis(akar, `docs/fitur/${FITUR}/hasil-review.md`, file);
     g(akar, "add", "src");
     g(akar, "commit", "-qm", file);
-    wajibBerhasil(setujui(akar, 3));
+    wajibBerhasil(setujui(akar, 3, pr));
   };
-  kerjakan("src/satu.js");
+  kerjakan("src/satu.js", "BE-1");
   g(akar, "switch", "-q", "main");
   g(akar, "merge", "-q", "--squash", `fitur/${FITUR}`);
   g(akar, "commit", "-qm", "PR 1");
   g(akar, "push", "-q", "origin", "main");
   g(akar, "switch", "-qc", `fitur/${FITUR}-2`);
   wajibBerhasil(skrip(akar, "cek-gerbang.mjs", "2", FITUR));
-  kerjakan("src/dua.js");
+  kerjakan("src/dua.js", "BE-2");
   const d = skrip(akar, "siapkan-diff.mjs", FITUR).stdout;
   assert.match(d, /src\/dua\.js/);
   assert.doesNotMatch(d, /src\/satu\.js/);

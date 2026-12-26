@@ -51,20 +51,39 @@ Di awal `kebutuhan`, Claude bertanya apakah fiturnya dikerjakan **bersama** atau
 
 **Terpisah** berarti semua tahap dikerjakan di satu repo, seperti tabel di atas.
 
-**Bersama** berarti kebutuhan, analisis, dan rencana dibuat sekali di repo induk, misalnya backend:
+**Bersama** berarti kebutuhan, analisis, dan rencana dibuat sekali di project inti, misalnya backend:
 
-1. Di repo induk: `kebutuhan`, `analisis`, `setujui 1`, `rencana`, `setujui 2`. Rencananya mencakup kedua repo dan menghasilkan `kontrak.md`.
-2. Di repo pasangan: `/ena-lab-dev-kit:sambungkan pengingat-tugas`. Dokumen yang sudah disetujui disalin, dan gerbang 1 dan 2 langsung berlaku.
-3. Di kedua repo, boleh bersamaan: `bangun`, `uji`, `review`, dan `setujui 3`. Gerbang 3 terpisah karena kodenya terpisah.
-4. Uji gabungan di staging sebelum rilis.
+1. Di project inti: `kebutuhan`, `analisis`, `setujui 1`, `rencana`, `setujui 2`. Rencananya mencakup kedua repo dan menghasilkan `kontrak.md`.
+2. Di kedua repo, boleh bersamaan: `bangun`, `uji`, `review`, dan `setujui 3`. Repo pasangan mengambil dokumen yang sudah disetujui dari project inti secara otomatis. Dev-kit menjaga urutannya, lihat bagian berikutnya.
+3. Uji gabungan di staging sebelum rilis.
 
-Dokumen salinan tidak diubah di repo pasangan. Bila rencana atau kontrak berubah, setujui ulang di repo induk, lalu ketik `sambungkan` lagi. Selama belum disambungkan, `bangun` di repo pasangan berhenti.
+Bila rencana atau kontrak berubah, setujui ulang di project inti, lalu ketik `bangun` lagi di repo pasangan. Dokumennya diperbarui sendiri, dan Claude menyebutkan apa yang perlu disesuaikan. Salinan di repo pasangan tidak diubah dengan tangan. Bila telanjur berubah, `/ena-lab-dev-kit:sambungkan pengingat-tugas` mengembalikannya.
 
-Kedua repo perlu di-clone di komputer yang sama. Jalankan `siapkan` di masing-masing repo sekali. Claude menanyakan letak repo pasangannya, lalu kamu mengetik `/add-dir <folder>` dan memilih supaya diingat. Tanpa itu, Claude tidak boleh membukanya.
+Dokumennya tetap disalin dan di-commit di repo pasangan, supaya anggota tim yang hanya punya repo itu juga bisa membacanya.
+
+**Pengaturan sekali di awal.** Clone kedua repo di komputer yang sama, lalu jalankan `siapkan` di project inti dulu. Claude menanyakan apakah ada folder project lain, apa perannya, dan mana yang jadi project inti. Setelah itu jalankan `siapkan` di repo pasangan. Letak project intinya sudah diketahui, jadi tidak ditanyakan lagi.
 
 ## Fitur yang dipecah menjadi beberapa PR
 
-Kerjakan satu PR sampai `setujui 3` dan merge. Untuk PR berikutnya, buat branch baru dari branch utama terbaru, misalnya `fitur/pengingat-tugas-2`, lalu ulangi `bangun`, `uji`, `review`, dan `setujui 3`. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
+Setiap PR punya nama di tabel "Urutan kerja" di `rencana.md`, misalnya `BE-1` dan `FE-1`. Tabel itu juga mencatat apa yang ditunggu:
+
+- **Mulai setelah:** `bangun` berhenti sampai PR itu digabung ke branch utama.
+- **Gabung setelah:** boleh dibangun sekarang, tetapi `setujui 3` berhenti sampai PR itu digabung.
+
+Kamu tidak perlu menyebut nama PR. Perintahnya selalu sama:
+
+```
+/ena-lab-dev-kit:bangun pengingat-tugas
+/ena-lab-dev-kit:setujui 3 pengingat-tugas
+```
+
+`bangun` melanjutkan PR di branch yang sedang dibuka. Setelah PR itu digabung di GitHub, ketik `bangun` lagi: dev-kit memeriksa GitHub, memilih PR berikutnya yang prasyaratnya sudah lengkap, dan membuat branch barunya. Bila belum ada yang bisa dimulai, dev-kit berhenti dan menyebutkan apa yang ditunggu. Untuk mendahulukan PR lain, tambahkan namanya di akhir, misalnya `bangun pengingat-tugas FE-4`.
+
+Status semua PR ada di `docs/fitur/<fitur>/status.md`, dengan isi yang sama di setiap repo. Dev-kit memperbaruinya di semua repo setiap kali perintahnya diketik, di repo mana pun. File ini tidak ikut di-commit, jadi jangan diubah dengan tangan. `/ena-lab-dev-kit:lihat pengingat-tugas` menampilkannya sebagai gambar.
+
+Yang diperiksa adalah penggabungan kode. Apakah server sudah dipasang di staging atau produksi tetap diperiksa orang yang merilis.
+
+Kerjakan satu PR sampai `setujui 3` dan merge, baru lanjut ke berikutnya. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
 
 ## Yang sering terjadi
 

@@ -15,4 +15,4 @@ Sampaikan hasilnya dalam satu sampai tiga kalimat dengan bahasa sederhana. Bila 
 
 - setelah gerbang 1: `/ena-lab-dev-kit:rencana <nama-fitur>`
 - setelah gerbang 2: `/ena-lab-dev-kit:bangun <nama-fitur>`
-- setelah gerbang 3: manusia membuat pull request dan melakukan merge di GitHub
+- setelah gerbang 3: manusia membuat pull request dan melakukan merge di GitHub. Setelah digabung, ketik `/ena-lab-dev-kit:bangun <nama-fitur>` untuk PR berikutnya. Sebutkan juga PR yang menunggunya

@@ -3,7 +3,7 @@ name: siapkan
 description: Menyiapkan project agar memakai alur ena-lab-dev-kit. Membaca repo lalu mengusulkan profil, atau membantu memilih stack bila project masih kosong. Dijalankan sekali per repo.
 disable-model-invocation: true
 argument-hint: "[catatan singkat tentang project]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/kenalkan.mjs")
 ---
 
 # Siapkan project
@@ -20,6 +20,12 @@ Baca hanya repo yang sedang dibuka. Jangan mencari repo lain, plugin, atau file 
 
 Bila profil sudah ada, pertahankan isinya dan kerjakan hanya yang diminta pengguna atau yang dilaporkan `cek-profil.mjs`.
 
+Lalu selesaikan bagian ini sebelum hal lain, karena semua fitur nanti bergantung padanya:
+
+1. Baca `.claude/dev-kit.local.json` bila ada. Bila isinya memuat `induk`, repo ini sudah dikenalkan oleh project intinya. Jangan bertanya lagi: salin entri itu ke `repoTerkait` di profil dengan `"induk": true`, sebutkan ke pengguna, lalu lanjut.
+2. Bila tidak ada, tanyakan satu kali: "Apakah aplikasi ini punya folder project lain yang terpisah, misalnya frontend atau aplikasi HP? Bila ada, sebutkan foldernya dan perannya, serta mana yang jadi project inti." Usulkan backend sebagai project inti. Di sanalah kebutuhan, analisis, dan rencana dibuat.
+3. Tulis jawabannya di `repoTerkait`: `nama`, `peran`, dan `jalur` relatif. Bila project intinya adalah folder yang lain, beri entri itu `"induk": true`.
+
 - **Sudah ada kode:** lanjut ke langkah 2.
 - **Masih kosong:** kerjakan bagian "Project baru" dulu.
 
@@ -31,7 +37,7 @@ Isi `dev-kit.json` dari bukti di repo. Untuk setiap isian, sebutkan file yang me
 - data apa yang tidak boleh masuk ke sesi Claude;
 - level ASVS. Usulkan 2, dan 3 untuk bagian yang sangat sensitif seperti login dan hak akses admin;
 - plugin dan konektor yang diizinkan;
-- apakah ada repo pasangan, misalnya frontend untuk backend ini, dan **di folder mana letaknya**. Tunggu pengguna menyebutkan foldernya. Setelah itu minta pengguna mengetik `/add-dir <folder>` dan memilih supaya diingat; itulah izin membacanya. Tanyakan juga repo mana yang menjadi induk dokumen, dan usulkan backend. Tulis di `repoTerkait` dengan jalur relatif. Di repo pasangan, entri untuk repo induknya diberi `"induk": true`. Letak yang berbeda di satu komputer ditulis di `.claude/dev-kit.local.json` dengan bentuk `{"repoTerkait": {"<nama>": "<jalur>"}}`, dan file itu dimasukkan ke `.gitignore`. Bila tidak ada pasangan, isi daftar kosong.
+- folder project lain dari langkah 1. Bila tidak ada, isi `repoTerkait` dengan daftar kosong. Bila ada dan repo ini project intinya, minta pengguna mengetik `/add-dir <folder>` dan memilih supaya diingat, karena rencana nanti perlu membaca kode di sana. Letak yang berbeda di satu komputer ditulis di `.claude/dev-kit.local.json` dengan bentuk `{"repoTerkait": {"<nama>": "<jalur>"}}`, dan file itu dimasukkan ke `.gitignore`.
 
 Untuk `ukuranFile`, mulai dari 300 baris berisi. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua` untuk melihat file yang sudah melewatinya, lalu usulkan angka lain hanya bila kebiasaan stack-nya memang berbeda. Pakai `khusus` untuk folder tertentu dan `kecuali` untuk file buatan mesin. File lama yang besar tidak perlu didaftarkan, karena pemeriksanya membandingkan dengan branch utama. Bila lint project bisa membatasi kerumitan dan panjang fungsi, usulkan aturannya juga.
 
@@ -48,7 +54,7 @@ Jangan menimpa file yang sudah ada tanpa menunjukkan perubahannya dulu.
 
 ## 4. Periksa dan serahkan
 
-Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs"` dan perbaiki sampai benar. Lalu laporkan:
+Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs"` dan perbaiki sampai benar. Bila `repoTerkait` terisi, jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/kenalkan.mjs"`. Skrip itu menulis satu file yang tidak ikut di-commit di repo pasangan, supaya repo itu tahu project intinya; sebutkan ini ke pengguna sebelum menjalankannya. Lalu laporkan:
 
 1. isi profil dalam bahasa sederhana;
 2. hasil test dan lint saat ini, serta file terbesar yang perlu dicicil pemisahannya;

@@ -1,5 +1,26 @@
 # Catatan perubahan
 
+## 0.7.0
+
+- Repo pasangan mengambil dokumen yang disetujui dari project inti secara otomatis saat `bangun`, `uji`, `review`, atau `lihat` diketik. `sambungkan` hanya dipakai untuk memulihkan salinan yang telanjur diubah
+- `siapkan` menanyakan folder project lain, perannya, dan project intinya sekali saja, lalu mengenalkannya ke repo pasangan
+- Dokumen yang masih ditulis di project inti, misalnya hasil uji, tidak lagi menahan repo pasangan
+
+## 0.6.0
+
+- `bangun` dan `setujui 3` mengenali PR-nya sendiri. Nama PR hanya ditulis bila ingin mendahulukan PR lain
+- Setelah sebuah PR digabung, `bangun` memilih PR berikutnya dan membuat branch-nya
+- `status.md` berisi status semua PR, dengan isi yang sama di setiap repo, dan diperbarui setiap kali perintah dev-kit diketik
+- PR yang digabung di GitHub terbaca sendiri, tanpa `git fetch` manual
+
+## 0.5.0
+
+- Urutan PR dijaga di semua repo: `bangun` berhenti bila prasyaratnya belum digabung, dan `setujui 3` berhenti bila PR belum boleh digabung
+- Tabel "Urutan kerja" di `rencana.md` punya kolom "Mulai setelah" dan "Gabung setelah", dan diperiksa di gerbang 2
+- `bangun` dan `setujui 3` memakai nama PR, misalnya `BE-1`
+- `lihat` menampilkan urutan dan status PR di semua repo
+- Rencana yang disetujui sebelum versi ini tetap jalan, dengan peringatan bahwa urutannya tidak diperiksa
+
 ## 0.4.0
 
 - Perintah `lihat` membuka semua diagram, mockup, dan dokumen fitur sebagai satu halaman di browser, tanpa internet
