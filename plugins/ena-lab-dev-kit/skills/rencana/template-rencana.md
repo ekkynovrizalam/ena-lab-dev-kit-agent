@@ -6,6 +6,10 @@
 
 ## Pendekatan dan alternatif
 
+## Diagram teknis
+
+<Pilih dari panduan diagram. Beri satu kalimat penjelasan tepat di atas setiap gambar. Hapus bagian ini hanya bila tidak ada interaksi, komponen, atau data yang berubah.>
+
 ## Kontrak
 
 | Antarmuka | Masukan | Keluaran | Kesalahan | Yang boleh memanggil |
@@ -23,7 +27,10 @@
 
 ## Layar
 
-<Untuk setiap layar: pemakai, tugas utama, jumlah langkah, dan semua keadaannya. Hapus bagian ini bila tidak ada layar.>
+| Layar | Mockup | Pemakai dan tugas utama | Jumlah langkah | Kriteria |
+| --- | --- | --- | --- | --- |
+
+<Bila tampilan tidak berubah, ganti tabel ini dengan baris "Mockup: tidak perlu, " diikuti alasannya.>
 
 ## Keamanan dan data pribadi
 

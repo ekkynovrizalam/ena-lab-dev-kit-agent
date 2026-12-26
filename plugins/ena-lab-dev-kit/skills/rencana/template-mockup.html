@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Nama layar</title>
+<style>
+/* Ganti semua nilai di :root dengan token dari DESIGN.md. Nilai di bawah sengaja netral. */
+:root { --lebar: 390px; --tinggi: 720px; --latar: #fff; --teks: #222; --redup: #666; --garis: #ccc; --utama: #333; --di-utama: #fff; --sudut: 4px; --huruf: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #f1f4f3; font: 16px/1.5 system-ui, sans-serif; color: #222; }
+.papan { display: flex; flex-wrap: wrap; gap: 32px 28px; align-items: flex-start; }
+.keadaan { width: var(--lebar); max-width: 100%; margin: 0; }
+.keadaan figcaption { margin-bottom: 8px; }
+.keadaan figcaption span { display: block; color: #555; font-size: .875rem; }
+.layar { display: flex; flex-direction: column; min-height: var(--tinggi); border: 1px solid #999; background: var(--latar); color: var(--teks); font-family: var(--huruf); }
+.bar { padding: 14px 16px; border-bottom: 1px solid var(--garis); font-weight: 600; }
+.isi { flex: 1; padding: 16px; }
+.tombol { display: block; width: 100%; min-height: 48px; border: 1px solid var(--utama); border-radius: var(--sudut); background: var(--utama); color: var(--di-utama); font: inherit; }
+</style>
+</head>
+<body>
+<div class="papan">
+  <figure class="keadaan">
+    <figcaption><b>Berisi</b><span>KP-1. Keadaan yang paling sering dilihat.</span></figcaption>
+    <div class="layar">
+      <div class="bar">Judul layar</div>
+      <div class="isi">Isi layar memakai contoh data yang wajar.</div>
+    </div>
+  </figure>
+  <!-- Ulangi <figure> untuk keadaan kosong, memuat, gagal, dan tanpa izin yang memang bisa terjadi. -->
+</div>
+</body>
+</html>

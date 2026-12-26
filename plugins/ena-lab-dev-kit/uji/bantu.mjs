@@ -13,6 +13,9 @@ export const PROFIL = {
   perintah: { test: "npm test", lint: "npm run lint" }, keamanan: { asvs: 2 },
 };
 
+export const ANALISIS = [
+  "# Analisis", "```mermaid", "usecase", "actor Laboran", 'Laboran --> Lihat("Melihat tugas")', "```", "", "```mermaid", "swimlane LR", "subgraph a [Laboran]", "A[Mulai]", "end", "```", "",
+].join("\n");
 export const g = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 export const tulis = (akar, f, isi) => {
   const p = path.join(akar, f);
@@ -23,7 +26,7 @@ export const baca = (akar, f) => fs.readFileSync(path.join(akar, f), "utf8");
 export const skrip = (cwd, nama, ...a) => spawnSync("node", [path.join(SKRIP, nama), ...a], { cwd, encoding: "utf8" });
 export const hook = (nama, masukan, env = {}) => {
   const r = spawnSync("node", [path.join(SKRIP, nama)], {
-    input: JSON.stringify(masukan), encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: "", CLAUDE_CONFIG_DIR: "", ...env },
+    input: JSON.stringify(masukan), encoding: "utf8", env: { ...process.env, DEV_KIT_TANPA_BROWSER: "1", CLAUDE_PROJECT_DIR: "", CLAUDE_CONFIG_DIR: "", ...env },
   });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput.permissionDecision : "lolos";
@@ -50,7 +53,7 @@ export function repo({ profil = PROFIL, remote = false } = {}) {
 }
 export const isiGerbang1 = (akar) => {
   tulis(akar, `docs/fitur/${FITUR}/kebutuhan.md`, "# Kebutuhan\n");
-  tulis(akar, `docs/fitur/${FITUR}/analisis.md`, "# Analisis\n");
+  tulis(akar, `docs/fitur/${FITUR}/analisis.md`, ANALISIS);
 };
 export const isiGerbang2 = (akar) => tulis(akar, `docs/fitur/${FITUR}/rencana.md`, "# Rencana\n");
 export const setujui = (akar, n) => skrip(akar, "setujui.mjs", String(n), FITUR);

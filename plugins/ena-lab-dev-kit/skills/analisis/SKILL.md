@@ -3,6 +3,7 @@ name: analisis
 description: Memodelkan alur proses, peran, status, dan data dari kebutuhan sebuah fitur dengan diagram Mermaid, lalu memeriksa kelengkapannya sebelum gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *)
 ---
 
 # Tahap 1: Analisis
@@ -19,15 +20,24 @@ Analisis boleh dilewati hanya kalau perubahan tidak menyentuh alur kerja, peran,
 
 ## Model yang dibuat
 
-Buat hanya model yang menjawab pertanyaan nyata, masing-masing diberi penjelasan satu atau dua kalimat:
+Pakai [template](template-analisis.md). Gambar dibaca lebih dulu daripada teks, jadi setiap gambar harus bisa dipahami pemilik proses tanpa penjelasan lisan. Letakkan satu kalimat penjelasan tepat di atasnya.
 
-1. **Alur sekarang dan alur usulan** (`flowchart`). Tandai perbedaannya. Setiap langkah punya satu pemilik.
-2. **Peran dan hak** (tabel). Baris adalah tindakan, kolom adalah peran, isinya boleh, tidak, atau hanya miliknya sendiri.
-3. **Perubahan status** (`stateDiagram-v2`) bila ada data yang berpindah status. Sebutkan siapa yang boleh memindahkan, syaratnya, dan apakah bisa kembali.
-4. **Data utama dan hubungannya** (`erDiagram`) memakai istilah bisnis.
-5. **Keadaan khusus** (tabel): batal, terlambat, bersamaan, orangnya berhalangan, sistem lain mati.
+Dua yang pertama wajib, dan gerbang 1 memeriksanya:
 
-Satu diagram paling banyak sekitar 15 kotak. Bila lebih, pecah per bagian. BPMN formal dibuat hanya kalau diminta untuk dokumen resmi.
+1. **Use case** (`usecase`). Semua pelaku, termasuk jadwal otomatis dan sistem lain, dan apa yang mereka lakukan di dalam batas fitur. Nama use case memakai kata kerja dari sisi pelaku. `include` untuk langkah yang selalu ikut, `extend` untuk yang hanya kadang terjadi. Jangan memecahnya menjadi tombol atau langkah kecil. Setiap use case punya kriteria penerimaan.
+2. **Proses bisnis** (`swimlane`, satu lajur per pelaku). Gambarkan alur sekarang dan alur usulan, lalu tandai perbedaannya. Setiap langkah punya satu pemilik. Bila hanya ada satu pelaku, pakai `flowchart`.
+
+Yang lain dibuat bila menjawab pertanyaan nyata:
+
+3. **Peran dan hak** (tabel, selalu ada). Baris adalah tindakan, kolom adalah peran, isinya boleh, tidak, atau hanya miliknya sendiri.
+4. **Perubahan status** (`stateDiagram-v2`) bila ada data yang berpindah status. Sebutkan siapa yang boleh memindahkan, syaratnya, dan apakah bisa kembali.
+5. **Data utama dan hubungannya** (`erDiagram`) memakai istilah bisnis.
+6. **Alur layar** (`flowchart LR`) bila ada layar. Kotaknya layar, panahnya tindakan pengguna. Tampilannya sendiri dirancang di tahap rencana.
+7. **Keadaan khusus** (tabel, selalu ada): batal, terlambat, bersamaan, orangnya berhalangan, sistem lain mati.
+
+Satu diagram paling banyak sekitar 15 kotak. Bila lebih, pecah per bagian. Tulisan yang memuat tanda kurung atau titik dua diberi tanda kutip ganda, misalnya `A["Kirim (ulang)"]`. BPMN formal dibuat hanya kalau diminta untuk dokumen resmi.
+
+Setelah menulis, jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
 
 ## Pemeriksaan
 
@@ -40,4 +50,4 @@ Di chat biasa agent tidak tersedia. Kerjakan pemeriksaannya sendiri dan katakan 
 
 ## Selesai
 
-Laporkan temuan yang diperbaiki dan keputusan yang masih ditunggu. Minta pemilik proses membaca `kebutuhan.md` dan `analisis.md`, terutama tabel hak dan keadaan khusus. Bila benar, mereka mengetik `/ena-lab-dev-kit:setujui 1 <nama-fitur>`. Lalu berhenti.
+Laporkan temuan yang diperbaiki dan keputusan yang masih ditunggu. Minta pemilik proses mengetik `/ena-lab-dev-kit:lihat <nama-fitur>`. Diagramnya tampil sebagai gambar di browser. Yang paling perlu diperiksa adalah use case, alur usulan, tabel hak, dan keadaan khusus. Bila benar, mereka mengetik `/ena-lab-dev-kit:setujui 1 <nama-fitur>`. Lalu berhenti.

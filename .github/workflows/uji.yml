@@ -17,5 +17,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs
+      - run: node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs uji/gambar.test.mjs
         working-directory: plugins/ena-lab-dev-kit

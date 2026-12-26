@@ -28,6 +28,7 @@ function siapDiInduk(be) {
   wajibBerhasil(setujui(be, 1));
   isiGerbang2(be);
   tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
+  tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
   wajibBerhasil(setujui(be, 2));
 }
 
@@ -39,6 +40,8 @@ test("fitur bersama wajib punya kontrak di gerbang 2", () => {
   isiGerbang2(be);
   assert.match(setujui(be, 2).stdout, /kontrak\.md belum ada/);
   tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
+  assert.match(setujui(be, 2).stdout, /folder mockup masih kosong/);
+  tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
   assert.match(setujui(be, 2).stdout, /sambungkan pengingat-tugas/);
   assert.match(cek(be).stdout, /Punya layar: ya[\s\S]*Lingkup: bersama[\s\S]*Repo terkait: frontend/);
   tulis(be, `${D}/kontrak.md`, "# Kontrak lain\n");
@@ -59,9 +62,10 @@ test("sambungkan menunggu gerbang 2, lalu menyalin dan meng-commit dokumen saja"
   const r = sambungkan(fe);
   wajibBerhasil(r);
   assert.match(r.stdout, /sudah dikirim/);
+  assert.match(g(fe, "ls-tree", "-r", "--name-only", "HEAD"), /mockup\/01-daftar\.html/);
   assert.equal(g(fe, "branch", "--show-current"), `fitur/${FITUR}`);
   assert.deepEqual(g(fe, "show", "--format=", "--name-only", "HEAD").split("\n").sort(), [
-    "TRACKER.md", `${D}/analisis.md`, `${D}/kebutuhan.md`, `${D}/kontrak.md`, `${D}/persetujuan.json`, `${D}/rencana.md`, `${D}/sumber.json`,
+    "TRACKER.md", `${D}/analisis.md`, `${D}/kebutuhan.md`, `${D}/kontrak.md`, `${D}/mockup/01-daftar.html`, `${D}/persetujuan.json`, `${D}/rencana.md`, `${D}/sumber.json`,
   ]);
   wajibBerhasil(cek(fe));
   assert.match(baca(fe, "TRACKER.md"), /\(di backend\)/);

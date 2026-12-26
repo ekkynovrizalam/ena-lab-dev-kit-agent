@@ -18,7 +18,7 @@ Hasil: `hasil-review.md` di folder fitur, sesuai [template](template-hasil-revie
 ## Langkah
 
 1. Jalankan agent `ena-lab-dev-kit:reviewer` dan `ena-lab-dev-kit:security-reviewer` bersamaan. Beri nama fitur, jalur file diff, dan daftar file baru di atas. Jangan beri pendapatmu tentang kodenya, supaya pemeriksaannya tidak terpengaruh.
-2. Bila ada layar, periksa sendiri dengan skill `ux-layar` dan `desain-ui` memakai tangkapan layar hasil jadi. Tanpa tangkapan layar, tulis bahwa tampilannya belum diperiksa.
+2. Bila ada layar, periksa sendiri dengan skill `ux-layar` dan `desain-ui` memakai tangkapan layar hasil jadi, lalu bandingkan dengan mockup yang disetujui. Keadaan layar yang hilang atau susunan yang berbeda ditulis sebagai temuan. Tanpa tangkapan layar, tulis bahwa tampilannya belum diperiksa.
 3. Periksa ulang setiap temuan kritis dan tinggi di kodenya. Buang yang tidak terbukti dan catat alasannya.
 4. File yang disebut terlalu besar di atas ditulis sebagai temuan tinggi, karena gerbang 3 menolaknya. Perubahan pada `ukuranFile` di profil juga ditulis sebagai temuan, supaya manusia tahu batasnya dilonggarkan.
 5. Cocokkan perubahan dengan `rencana.md`, dan dengan `kontrak.md` bila ada. Beda dari kontrak adalah temuan tinggi. Yang dikerjakan tetapi tidak direncanakan, dan sebaliknya, ditulis sebagai temuan.

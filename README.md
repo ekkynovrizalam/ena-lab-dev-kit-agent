@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.3.4 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.4.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -57,6 +57,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
 | Skrip `sambungkan` | Repo pasangan memakai dokumen yang belum disetujui atau sudah ketinggalan |
 | Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md` |
+| Pemeriksa gambar | Gerbang 1 tanpa diagram use case dan proses bisnis, gerbang 2 tanpa mockup untuk fitur yang punya layar, diagram yang tidak bisa digambar, dan mockup yang berisi skrip atau isi dari internet |
 | Pemeriksa ukuran | File baru yang melewati batas, dan file lama yang besar tetapi terus bertambah, di gerbang 3 |
 
 Batas ukuran diatur di `ukuranFile` pada `.claude/dev-kit.json`. Bawaannya 300 baris berisi per file, dan baris kosong tidak dihitung.
@@ -74,7 +75,7 @@ Hook tidak bisa mengenali semua cara. Skrip yang membuka file sendiri bisa memba
 ```bash
 claude plugin validate . --strict
 cd plugins/ena-lab-dev-kit
-node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs
+node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs uji/gambar.test.mjs
 claude plugin eval .
 ```
 

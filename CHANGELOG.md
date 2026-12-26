@@ -1,5 +1,15 @@
 # Catatan perubahan
 
+## 0.4.0
+
+- Perintah `lihat` membuka semua diagram, mockup, dan dokumen fitur sebagai satu halaman di browser, tanpa internet
+- `analisis` wajib punya diagram use case dan proses bisnis dengan satu lajur per pelaku
+- `rencana` memilih diagram teknis sesuai kebutuhan fitur: urutan, komponen, data, status, atau kelas
+- `rencana` membuat mockup layar dan menunggu tanggapan sebelum rencana diselesaikan. Mockup dikunci di gerbang 2 dan ikut tersalin oleh `sambungkan`
+- Diagram yang rusak dan mockup yang berisi skrip ditolak sebelum disetujui
+- Dokumen yang dihapus setelah disetujui sekarang ketahuan
+- Fitur yang gerbangnya sudah disetujui tidak terpengaruh
+
 ## 0.3.4
 
 - File otomatis dari Finder dan Windows Explorer, misalnya `.DS_Store`, tidak lagi menahan gerbang dan tidak ikut di-commit

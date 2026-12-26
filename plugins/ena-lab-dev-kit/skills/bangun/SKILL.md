@@ -12,13 +12,13 @@ Hasil pemeriksaan gerbang ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-
 
 Permintaan lengkap: $ARGUMENTS
 
-Baca `rencana.md`, `kebutuhan.md`, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila branch sekarang termasuk `branchUtama`, minta pengguna pindah ke branch fitur dan berhenti.
+Baca `rencana.md`, `kebutuhan.md`, file di folder `mockup/` bila ada, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila branch sekarang termasuk `branchUtama`, minta pengguna pindah ke branch fitur dan berhenti.
 
 ## Per potongan di "Urutan kerja"
 
 1. **Test dulu.** Jalankan agent `ena-lab-dev-kit:test-writer` dengan nama fitur, potongan yang dikerjakan, dan daftar kriterianya. Agent ini hanya bisa menulis di folder test.
 2. **Pastikan test gagal karena alasan yang benar.** Jalankan test barunya. Gagal karena salah ketik atau impor berarti test-nya belum benar. Test yang langsung lulus belum menguji hal baru.
-3. **Tulis kode secukupnya** sampai test lulus. Ikuti pola di sekitarnya. Pakai skill `keamanan` dan `struktur-kode`, serta `desain-ui` dan `ux-layar` saat mengerjakan layar.
+3. **Tulis kode secukupnya** sampai test lulus. Ikuti pola di sekitarnya. Pakai skill `keamanan` dan `struktur-kode`, serta `desain-ui` dan `ux-layar` saat mengerjakan layar. Susunan, isi, dan tulisan layar mengikuti mockup, dibuat dengan komponen asli project.
 4. **Jalankan lint, test yang terkait, dan pemeriksa ukuran:** `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs"`. File yang terlalu besar dipisah sekarang, bukan di akhir.
 5. **Berhenti dan serahkan potongan itu.** Sebutkan file yang berubah, hasil test yang sebenarnya, dan usulan pesan commit. Manusia membaca, lalu commit sendiri.
 

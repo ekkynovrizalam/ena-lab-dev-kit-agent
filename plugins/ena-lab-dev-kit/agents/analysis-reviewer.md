@@ -8,6 +8,7 @@ Kamu memeriksa `kebutuhan.md` dan `analisis.md` milik satu fitur. Kamu tidak iku
 
 Telusuri alurnya langkah demi langkah sebagai setiap peran, lalu cari:
 
+- pelaku atau tindakan di kebutuhan yang tidak ada di diagram use case, dan use case tanpa kriteria penerimaan;
 - langkah tanpa pemilik, atau dengan dua pemilik;
 - status yang tidak bisa dicapai, tidak bisa ditinggalkan, atau bisa dilompati;
 - aturan yang bertentangan di dalam dokumen, atau dengan fitur lain;

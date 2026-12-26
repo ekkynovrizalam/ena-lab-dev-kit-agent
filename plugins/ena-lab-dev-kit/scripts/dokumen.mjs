@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
+  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, FOLDER_MOCKUP, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
 } from "./lib.mjs";
 
 const AKHIRAN_DOKUMEN = new Set([".md", ".mmd", ".png", ".jpg", ".jpeg", ".webp", ".pdf"]);
@@ -68,7 +68,8 @@ export function periksaRepo(akar, fitur) {
 
 export function periksaFolder(folder) {
   const milikSkrip = [FILE_PERSETUJUAN, FILE_SUMBER];
-  const asing = semuaFile(folder).filter((f) => !milikSkrip.includes(path.basename(f)) && !AKHIRAN_DOKUMEN.has(path.extname(f).toLowerCase()));
+  const mockup = (f) => path.dirname(f) === path.join(folder, FOLDER_MOCKUP) && f.endsWith(".html");
+  const asing = semuaFile(folder).filter((f) => !milikSkrip.includes(path.basename(f)) && !AKHIRAN_DOKUMEN.has(path.extname(f).toLowerCase()) && !mockup(f));
   if (asing.length) throw new Tolak(`Folder fitur berisi file yang bukan dokumen: ${asing.map((f) => path.basename(f)).join(", ")}`);
 }
 

@@ -14,6 +14,7 @@ const PERINTAH = {
   rencana: ([fitur = ""]) => [["cek-gerbang.mjs", "1", fitur]],
   bangun: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur]],
   uji: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur]],
+  lihat: ([fitur = ""]) => [["lihat.mjs", fitur, "--buka"]],
   review: ([fitur = ""]) => [["cek-gerbang.mjs", "2", fitur], ["siapkan-diff.mjs", fitur]],
 };
 

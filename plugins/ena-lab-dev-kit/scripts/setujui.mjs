@@ -8,10 +8,11 @@ import {
   FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, berkasDokumen, dasarBranch,
   dokumenGerbang, fileBerisi, filePerubahan, git, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
 } from "./lib.mjs";
-import { bedaDenganInduk } from "./pasangan.mjs";
+import { gambarKurang, periksaGambar } from "./gambar.mjs";
+import { adaLayarBersama, bedaDenganInduk } from "./pasangan.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 
-jalankan(() => {
+jalankan(async () => {
   const [g, fitur, ...lebih] = process.argv.slice(2);
   if (!/^[1-4]$/.test(g ?? "") || !fitur || lebih.length) {
     throw new Tolak("Tulis nomor gerbang lalu nama fitur, misalnya: /ena-lab-dev-kit:setujui 1 pengingat-tugas");
@@ -52,6 +53,15 @@ jalankan(() => {
     if (fs.readFileSync(file, "utf8").includes("[PERLU DIJAWAB")) {
       throw new Tolak(`${nama} masih punya pertanyaan terbuka bertanda [PERLU DIJAWAB]. Selesaikan dulu.`);
     }
+  }
+
+  const salah = await periksaGambar(akar, fitur, dokumen);
+  if (salah.length) throw new Tolak(`Ada gambar yang tidak bisa ditampilkan:\n${salah.map((s) => `- ${s}`).join("\n")}`);
+  // Fitur yang gerbangnya pernah disetujui sebelum aturan gambar ada tidak ditahan.
+  if (!bacaPersetujuan(akar, fitur).gerbang[g]) {
+    const layar = profil.adaLayar || (lingkup === "bersama" && adaLayarBersama(akar, profil));
+    const kurang = gambarKurang(akar, fitur, gerbang, layar);
+    if (kurang.length) throw new Tolak(kurang.join(" "));
   }
 
   // 3. Keadaan repo.

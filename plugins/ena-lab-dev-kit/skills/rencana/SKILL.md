@@ -3,6 +3,7 @@ name: rencana
 description: Menyusun rencana teknis sebuah fitur, yaitu kontrak API, data, layar, keamanan, dan daftar test, setelah kebutuhannya disetujui di gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *)
 ---
 
 # Tahap 2: Rencana
@@ -21,7 +22,25 @@ Baca hanya repo ini dan folder yang sudah diizinkan pengguna. Bila rencana berga
 2. Jalankan agent `ena-lab-dev-kit:planner` untuk mencari kode yang terkait, pola yang sudah dipakai, dan dampak perubahannya.
 3. Periksa sendiri jalur file dan nama fungsi yang disebut planner sebelum memakainya.
 4. Pakai skill `keamanan` dan `struktur-kode`. Bila project punya layar, pakai juga `ux-layar` dan `desain-ui`.
-5. Tulis `rencana.md`.
+5. Bila fitur mengubah layar, buat mockup dulu, seperti di bawah, dan tunggu tanggapan pengguna.
+6. Tulis `rencana.md` beserta diagram teknis yang dibutuhkan, sesuai [panduan diagram](panduan-diagram.md).
+7. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
+
+## Mockup layar
+
+Tampilan lebih murah diubah di mockup daripada di kode. Gerbang 2 menolak fitur yang punya layar tetapi tidak punya mockup.
+
+1. Buat satu file per layar di `docs/fitur/<nama-fitur>/mockup/`, misalnya `01-daftar-tugas.html`, dari [template](template-mockup.html). Isi `<title>` dengan nama layarnya.
+2. Ambil warna, huruf, jarak, dan sudut dari `DESIGN.md`, lalu tiru susunan layar serupa yang sudah ada di kode. Untuk fitur bersama, pakai milik repo yang punya layar. Bila `DESIGN.md` belum ada, pakai tema di kode dan katakan.
+3. Tampilkan setiap keadaan yang memang bisa terjadi berdampingan: berisi, kosong, memuat, gagal, dan tanpa izin. Di atas tiap keadaan, tulis namanya dan nomor kriteria yang dijawabnya.
+4. Pakai contoh data yang wajar dan bukan data orang sungguhan. Sertakan nama yang panjang.
+5. File hanya berisi HTML dan CSS: tanpa skrip, tautan keluar, atau gambar dari luar. Gambar memakai SVG.
+6. Bila susunannya masih bisa diperdebatkan, buat dua pilihan yang benar-benar berbeda, sebutkan untung ruginya, dan rekomendasikan satu. Pilihan yang tidak dipakai dihapus.
+7. Minta pengguna mengetik `/ena-lab-dev-kit:lihat <nama-fitur>`, lalu **berhenti dan tunggu tanggapannya**. Sarankan menunjukkannya ke calon pemakai. Setelah disepakati, baru lanjutkan rencananya.
+
+Mockup menunjukkan susunan, isi, dan tulisan. Hasil akhirnya mengikuti komponen asli di kode, jadi beda kecil pada huruf dan jarak itu wajar.
+
+Bila fitur tidak mengubah tampilan apa pun, tulis `Mockup: tidak perlu, <alasan>` di bagian "Layar".
 
 ## Bila lingkupnya bersama
 
@@ -55,4 +74,4 @@ Pertanyaan bisnis yang muncul di tahap ini tidak dijawab sendiri. Tandai `[PERLU
 
 ## Selesai
 
-Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Untuk fitur bersama, setelah itu ketik `/ena-lab-dev-kit:sambungkan <nama-fitur>` di repo pasangannya. Lalu berhenti, jangan mulai menulis kode.
+Minta pengguna mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` untuk meninjau diagram dan mockupnya. Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Untuk fitur bersama, setelah itu ketik `/ena-lab-dev-kit:sambungkan <nama-fitur>` di repo pasangannya. Lalu berhenti, jangan mulai menulis kode.

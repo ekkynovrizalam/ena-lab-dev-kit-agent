@@ -11,4 +11,4 @@ Skripnya sudah dijalankan saat pengguna mengetik perintah ini, dan hasilnya ada 
 
 Jangan menjalankan perintah Git atau skrip lain, dan jangan mengubah dokumen salinannya.
 
-Sampaikan hasilnya dalam satu sampai tiga kalimat. Bila berhasil, baca bagian repo ini di `rencana.md` dan sebutkan PR mana yang bisa dikerjakan sekarang, serta mana yang masih menunggu repo lain. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:bangun <nama-fitur>`.
+Sampaikan hasilnya dalam satu sampai tiga kalimat. Bila berhasil, baca bagian repo ini di `rencana.md`, sebutkan mockup yang ikut disalin, dan sebutkan PR mana yang bisa dikerjakan sekarang, serta mana yang masih menunggu repo lain. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:bangun <nama-fitur>`.

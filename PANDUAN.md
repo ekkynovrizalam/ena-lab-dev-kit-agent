@@ -7,7 +7,7 @@ Setiap fitur melewati lima tahap. Kamu mengetik perintahnya, Claude mengerjakan,
 | 1 | `/ena-lab-dev-kit:kebutuhan pengingat-tugas` | Pemilik proses | `kebutuhan.md` |
 | 2 | `/ena-lab-dev-kit:analisis pengingat-tugas` | Pemilik proses | `analisis.md` |
 | Gerbang 1 | `/ena-lab-dev-kit:setujui 1 pengingat-tugas` | Pemilik proses | Dokumen tersimpan di Git |
-| 3 | `/ena-lab-dev-kit:rencana pengingat-tugas` | Tim teknis | `rencana.md` |
+| 3 | `/ena-lab-dev-kit:rencana pengingat-tugas` | Tim teknis | `rencana.md` dan mockup layar |
 | Gerbang 2 | `/ena-lab-dev-kit:setujui 2 pengingat-tugas` | Penanggung jawab teknis | Dokumen tersimpan di Git |
 | 4 | `/ena-lab-dev-kit:bangun pengingat-tugas` | Tim teknis | Test dan kode, di-commit manusia |
 | 5 | `/ena-lab-dev-kit:uji pengingat-tugas` | Tim teknis | `hasil-uji.md` |
@@ -18,15 +18,23 @@ Tahap rilis dan gerbang 4 menyusul di versi berikutnya.
 
 Nama fitur memakai huruf kecil dan tanda hubung. Dokumennya ada di `docs/fitur/<nama-fitur>/`, dan status semua fitur ada di `TRACKER.md`.
 
+## Melihat diagram dan mockup
+
+Ketik `/ena-lab-dev-kit:lihat pengingat-tugas` kapan saja. Browser membuka satu halaman berisi semua diagram, mockup layar, dokumen, dan status gerbangnya. Halaman itu jalan tanpa internet, tidak ikut di-commit, dan bisa disimpan lalu dikirim ke orang yang tidak memakai Claude. Isinya dokumen internal, jadi kirim hanya ke yang berhak.
+
+Untuk fitur yang gerbangnya sudah disetujui, diagram tambahan bisa ditulis di `gambaran.md` di folder fiturnya. File itu tidak dikunci, jadi tidak membuka ulang gerbang.
+
 ## Yang diperiksa sebelum menyetujui
 
 **Gerbang 1, kebutuhan.** Tidak perlu paham coding.
+- Apakah semua pelaku dan tindakannya ada di diagram use case?
 - Apakah alurnya sama dengan yang terjadi di lapangan?
 - Apakah tabel hak benar, terutama siapa yang tidak boleh melihat?
 - Bagaimana bila batal, terlambat, atau orangnya berhalangan?
 - Apakah setiap kriteria bisa dijawab lulus atau tidak?
 
 **Gerbang 2, rencana.** Ini keputusan yang paling mahal bila salah.
+- Apakah mockup layarnya sudah dilihat calon pemakai?
 - Apakah ada cara yang lebih sederhana?
 - Apa nasib data lama, dan bagaimana mundurnya?
 - Apakah setiap kriteria dan larangan punya test?

@@ -7,6 +7,7 @@ import path from "node:path";
 export const FOLDER_FITUR = "docs/fitur";
 export const FILE_TRACKER = "TRACKER.md";
 export const FILE_PERSETUJUAN = "persetujuan.json";
+export const FOLDER_MOCKUP = "mockup";
 export const FILE_SUMBER = "sumber.json";
 export const FILE_PROFIL = ".claude/dev-kit.json";
 
@@ -144,12 +145,20 @@ export function lingkupFitur(akar, fitur) {
   return m ? m[1].toLowerCase() : "terpisah";
 }
 
+// Mockup layar, satu file HTML per layar, sebagai jalur relatif dari folder fitur.
+export function daftarMockup(akar, fitur) {
+  const folder = path.join(akar, FOLDER_FITUR, fitur, FOLDER_MOCKUP);
+  if (!fs.existsSync(folder)) return [];
+  return fs.readdirSync(folder).filter((f) => f.endsWith(".html") && !fileSistem(f)).sort().map((f) => `${FOLDER_MOCKUP}/${f}`);
+}
+
 // Dokumen yang wajib ada dan ikut dikunci saat gerbang disetujui. Kontrak wajib untuk fitur bersama,
 // dan ikut dikunci bila ada di fitur terpisah.
 export function dokumenGerbang(akar, fitur, gerbang) {
   const wajib = [...(DOKUMEN_GERBANG[gerbang] ?? [])];
   const adaKontrak = fs.existsSync(path.join(akar, FOLDER_FITUR, fitur, FILE_KONTRAK));
   if (Number(gerbang) === 2 && (adaKontrak || lingkupFitur(akar, fitur) === "bersama")) wajib.push(FILE_KONTRAK);
+  if (Number(gerbang) === 2) wajib.push(...daftarMockup(akar, fitur));
   return wajib;
 }
 
@@ -158,7 +167,8 @@ export function statusGerbang(akar, fitur, gerbang) {
   const catatan = bacaPersetujuan(akar, fitur).gerbang[String(gerbang)];
   const judul = `Gerbang ${gerbang} (${NAMA_GERBANG[gerbang]})`;
   if (!catatan) return { ok: false, alasan: `${judul} belum disetujui.` };
-  const wajib = dokumenGerbang(akar, fitur, gerbang);
+  // Yang tercatat saat disetujui ikut diperiksa, supaya dokumen yang dihapus juga ketahuan.
+  const wajib = new Set([...dokumenGerbang(akar, fitur, gerbang), ...Object.keys(catatan.dokumen ?? {})]);
   for (const nama of wajib) {
     const sidikLama = catatan.dokumen?.[nama];
     const file = path.join(akar, FOLDER_FITUR, fitur, nama);
@@ -178,9 +188,9 @@ export function statusGerbang(akar, fitur, gerbang) {
   return { ok: true, alasan: `${judul} disetujui ${catatan.oleh} pada ${catatan.pada}.` };
 }
 
-export function jalankan(fungsi) {
+export async function jalankan(fungsi) {
   try {
-    fungsi();
+    await fungsi();
   } catch (e) {
     const pesan = e instanceof Tolak ? `DITOLAK: ${e.message}` : `GAGAL: ${e.stderr || e.message}`;
     console.log(pesan);
