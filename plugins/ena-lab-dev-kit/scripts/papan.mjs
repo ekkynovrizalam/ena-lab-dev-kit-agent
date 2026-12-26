@@ -1,0 +1,117 @@
+// Menyusun papan Antre, Diproses, dan Selesai dari semua repo yang terkait.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
+import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
+import { repoTerkait } from "./pasangan.mjs";
+import { branchUtama } from "./pr-aktif.mjs";
+import { bacaUrutan, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
+
+export const FILE_PAPAN = "pantau.html";
+export const KOLOM = { antre: "Antre", proses: "Diproses", selesai: "Selesai" };
+
+// Dibuat di latar belakang, supaya Claude dan pengguna tidak menunggu.
+export function segarkanPapan(akar, fitur) {
+  if (process.env.DEV_KIT_TANPA_LATAR) return;
+  const skrip = path.join(path.dirname(fileURLToPath(import.meta.url)), "perbarui-status.mjs");
+  spawn(process.execPath, [skrip, fitur], { cwd: akar, detached: true, stdio: "ignore" }).on("error", () => {}).unref();
+}
+
+// Repo yang dipantau, dengan nama menurut project inti. Papannya sama dari repo mana pun dibuka.
+export function repoPantauan(akar, profil) {
+  const inti = repoTerkait(akar, profil).find((r) => r.induk && r.ada);
+  const pusat = inti ? { jalur: inti.jalur, profil: bacaProfil(inti.jalur) ?? { nama: inti.nama } } : { jalur: akar, profil };
+  const jalur = new Map([[pusat.profil.nama, pusat.jalur], ...repoTerkait(pusat.jalur, pusat.profil).filter((r) => r.ada).map((r) => [r.nama, r.jalur])]);
+  const sama = (p) => fs.realpathSync(p) === fs.realpathSync(akar);
+  if (![...jalur.values()].some(sama)) jalur.set(profil.nama, akar);
+  return { pusat, jalur };
+}
+
+function daftarFitur(letak) {
+  const folder = path.join(letak, FOLDER_FITUR);
+  const dariFolder = fs.existsSync(folder) ? fs.readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : [];
+  return [...new Set([...dariFolder, ...Object.keys(bacaKemajuan(letak))])];
+}
+
+function rincian(letak, fitur, pr) {
+  const { tahap, langkah = [] } = bacaKemajuan(letak)[fitur]?.[pr] ?? {};
+  const sesi = sesiTerakhir(letak).get(`${fitur} ${pr}`) ?? null;
+  return { tahap, langkah, sesi };
+}
+
+function keteranganSesi(sesi) {
+  if (!sesi) return "";
+  if (terputus(sesi)) return sebabTerputus(sesi);
+  if (sesi.keadaan === "bekerja") return `Claude sedang bekerja, terakhir ${jam(sesi.terakhir)}`;
+  return sesi.keadaan === "menunggu" ? `Menunggu kamu sejak ${jam(sesi.terakhir)}` : `Sesi ditutup ${jam(sesi.terakhir)}`;
+}
+
+const kartu = (isi, r) => {
+  const berjalan = isi.kolom === "proses" && !isi.tanpaSesi;
+  return { ...isi, langkah: r.langkah, sesi: berjalan ? r.sesi : null, terputus: berjalan && terputus(r.sesi), kabar: berjalan ? keteranganSesi(r.sesi) : "" };
+};
+
+function kartuPr(fitur, p, letak) {
+  const r = letak ? rincian(letak, fitur, p.id) : { langkah: [], sesi: null };
+  const kolom = { digabung: "selesai", disetujui: "proses", dikerjakan: "proses" }[p.status] ?? "antre";
+  const status = p.status === "dikerjakan" ? `Tahap ${r.tahap ?? "bangun"}` : tulisStatus(p).replace(/^./, (h) => h.toUpperCase());
+  return kartu({ kolom, repo: p.repo, fitur, id: p.id, isi: p.isi, status, tanpaSesi: p.status === "disetujui" }, r);
+}
+
+// Tahap perencanaan, dan fitur yang rencananya belum memakai tabel urutan PR.
+function kartuFitur(fitur, repo, letak, sampai) {
+  const catatan = bacaPersetujuan(letak, fitur).gerbang;
+  const r = rincian(letak, fitur, TANPA_PR);
+  const belum = [1, 2, 3].filter((g) => g <= sampai).map((g) => ({ g, ...statusGerbang(letak, fitur, g) })).find((s) => !s.ok);
+  const utama = branchUtama(bacaProfil(letak));
+  const digabung = [`origin/${utama}`, utama].some((ref) => {
+    const isi = gitAtauNull(["show", `${ref}:${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`], letak);
+    return isi && JSON.parse(isi).gerbang?.[sampai];
+  });
+  const kolom = belum ? "proses" : digabung || sampai < 3 ? "selesai" : "proses";
+  const status = belum
+    ? catatan[belum.g] ? belum.alasan : `Tahap ${r.tahap ?? NAMA_GERBANG[belum.g].toLowerCase()}. Gerbang ${belum.g} belum disetujui`
+    : sampai < 3 ? "Kebutuhan dan rencana disetujui" : digabung ? "Selesai, sudah digabung" : "Lolos gerbang 3, menunggu digabung";
+  return kartu({ kolom, repo, fitur, id: sampai < 3 ? "Rencana" : "Fitur", isi: "", status, tanpaSesi: !belum || (sampai === 3 && lolosGerbang3(letak, fitur, TANPA_PR)) }, r);
+}
+
+export function susunPapan(akar, profil) {
+  const { pusat, jalur } = repoPantauan(akar, profil);
+  const namaPusat = pusat.profil.nama;
+  const semua = [];
+  const selesaiDibaca = new Set();
+  for (const [nama, letak] of jalur) {
+    for (const fitur of daftarFitur(letak)) {
+      const disalin = fs.existsSync(path.join(letak, FOLDER_FITUR, fitur, "sumber.json"));
+      const urutan = bacaUrutan(letak, fitur);
+      const pakaiUrutan = urutan?.length && !salahUrutan(urutan, [...jalur.keys()]).length;
+      if (pakaiUrutan) {
+        if (selesaiDibaca.has(fitur)) continue;
+        selesaiDibaca.add(fitur);
+        if (!disalin) semua.push(kartuFitur(fitur, nama, letak, 2));
+        const { pr } = statusUrutan(letak, bacaProfil(letak), fitur, urutan);
+        semua.push(...pr.map((p) => kartuPr(fitur, p, jalur.get(p.repo))));
+      } else if (!selesaiDibaca.has(fitur)) semua.push(kartuFitur(fitur, nama, letak, 3));
+    }
+  }
+  const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
+  return { inti: namaPusat, jalur, kartu: semua, riwayat };
+}
+
+const tandaKartu = (k) => (k.id === "Fitur" ? k.fitur : `${k.fitur} ${k.id}`);
+
+// Bentuk teks untuk terminal.
+export function papanTeks({ kartu: semua }) {
+  const baris = [];
+  for (const [kolom, judul] of Object.entries(KOLOM)) {
+    const isi = semua.filter((k) => k.kolom === kolom);
+    baris.push(`${judul} (${isi.length})`, ...isi.map((k) => {
+      const selesai = k.langkah.filter((l) => l.status === "selesai").length;
+      const langkah = k.langkah.length && kolom === "proses" ? `, langkah selesai ${selesai} dari ${k.langkah.length}` : "";
+      return `- ${tandaKartu(k)} (${k.repo})${k.isi ? ` ${k.isi}` : ""}: ${k.status}${langkah}${k.kabar ? `. ${k.terputus ? "TERPUTUS: " : ""}${k.kabar}` : ""}`;
+    }));
+  }
+  return baris.join("\n");
+}

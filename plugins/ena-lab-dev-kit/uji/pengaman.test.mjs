@@ -279,3 +279,16 @@ test("cek-profil menemukan isian yang salah", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /terlalu luas[\s\S]*perintah\.test/);
 });
+
+test("menghapus atau memindahkan dokumen fitur harus ditanyakan dulu", () => {
+  const akar = repo();
+  isiGerbang1(akar);
+  const D = `docs/fitur/${FITUR}`;
+  for (const c of [
+    `rm ${D}/analisis.md`, `rm -rf docs`, `mv ${D}/analisis.md /tmp/x`, `git rm ${D}/analisis.md`, `cd ${D} && rm -f analisis.md`, `rm ${D}/*.md`,
+    `find docs -name "*.md" -delete`, `bash -c "rm ${D}/analisis.md"`,
+  ]) assert.equal(perintah(c, akar), "ask", c);
+  for (const c of ["rm src/a.js", "rm -rf build", `cat ${D}/analisis.md`, `git restore ${D}/analisis.md`, `echo "rm ${D}/analisis.md"`, `mv /tmp/baru.md ${D}/catatan.md`]) {
+    assert.equal(perintah(c, akar), "lolos", c);
+  }
+});

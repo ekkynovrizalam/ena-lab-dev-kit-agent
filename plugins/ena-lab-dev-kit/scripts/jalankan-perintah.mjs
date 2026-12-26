@@ -4,7 +4,8 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { masukanHook } from "./lib.mjs";
+import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { catatRiwayat, mulaiTahap, prAktif } from "./kemajuan.mjs";
 
 const FOLDER = path.dirname(fileURLToPath(import.meta.url));
 // sinkron.mjs mengambil dokumen terbaru dari project inti. setujui tidak memakainya, karena dokumen yang baru berubah
@@ -13,6 +14,9 @@ const FOLDER = path.dirname(fileURLToPath(import.meta.url));
 const PERINTAH = {
   setujui: (arg) => [["setujui.mjs", ...arg]],
   sambungkan: ([fitur = ""]) => [["sambungkan.mjs", fitur]],
+  kebutuhan: () => [],
+  analisis: () => [],
+  pantau: () => [["pantau.mjs", "--buka"]],
   rencana: ([fitur = ""]) => [["cek-gerbang.mjs", "1", fitur]],
   bangun: ([fitur = "", pr = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr]],
   uji: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur]],
@@ -26,27 +30,41 @@ function keluar(isi) {
 }
 
 try {
-  const { command_name: perintah = "", command_args: teks = "", cwd } = masukanHook();
+  const { command_name: perintah = "", command_args: teks = "", cwd, session_id: sesi } = masukanHook();
   const nama = perintah.replace(/^ena-lab-dev-kit:/, "");
   if (Object.hasOwn(PERINTAH, nama)) {
     const arg = teks.trim().split(/\s+/).filter(Boolean).map((a) => a.replace(/^(["'])(.*)\1$/, "$2"));
     // Status di semua repo ikut diperbarui, juga bila perintahnya ditolak. Kegagalannya tidak menahan perintah.
-    const fitur = nama === "setujui" ? arg[1] : arg[0];
+    const fitur = nama === "setujui" ? arg.find((a) => !/^\d$/.test(a)) : arg[0];
     const perbaruiStatus = () => {
       const r = spawnSync(process.execPath, [path.join(FOLDER, "perbarui-status.mjs"), fitur ?? ""], { cwd, encoding: "utf8" });
       return r.status === 0 ? r.stdout.trim() : "";
     };
+    const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
+    const dicatat = akar && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && nama !== "lihat";
+    // Dicatat sebelum Claude mulai, supaya tahapnya tetap diketahui bila sesinya mati di tengah jalan.
+    const catat = (fungsi) => {
+      try {
+        return dicatat ? fungsi() : "";
+      } catch {
+        return ""; // Pencatatan tidak boleh menahan perintah.
+      }
+    };
+    const kejadian = (akhir) => catatRiwayat(akar, { fitur, pr: prAktif(akar, fitur), teks: `${nama}${nama === "setujui" ? ` ${arg.find((a) => /^\d$/.test(a)) ?? ""}` : ""} ${akhir}` });
     const hasil = [];
     for (const [skrip, ...sisa] of PERINTAH[nama](arg)) {
       const r = spawnSync(process.execPath, [path.join(FOLDER, skrip), ...sisa], { cwd, encoding: "utf8" });
       const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
       if (r.status !== 0) {
-        perbaruiStatus();
+        catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL): /, "").slice(0, 200)}`));
+        if (nama !== "pantau") perbaruiStatus();
         keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
       }
       hasil.push(keluaran);
     }
-    hasil.push(perbaruiStatus());
+    hasil.push(catat(() => mulaiTahap(akar, sesi, nama, fitur)));
+    catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
+    if (nama !== "pantau") hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");
     keluar({
       ...(["setujui", "sambungkan"].includes(nama) ? { systemMessage: ringkas } : {}),

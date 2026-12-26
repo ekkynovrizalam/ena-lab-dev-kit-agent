@@ -85,6 +85,16 @@ Yang diperiksa adalah penggabungan kode. Apakah server sudah dipasang di staging
 
 Kerjakan satu PR sampai `setujui 3` dan merge, baru lanjut ke berikutnya. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
 
+## Memantau proses
+
+Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi tiga kolom: **Antre**, **Diproses**, dan **Selesai**, untuk semua fitur di semua repo yang terkait. Biarkan halamannya terbuka, karena isinya memuat ulang sendiri. Setiap pekerjaan yang diproses menampilkan tahap, langkah, dan apakah Claude sedang bekerja, menunggu kamu, atau terputus.
+
+**Bila terjadi crash,** buka Claude lagi di repo itu dan ketik perintah tahap yang sama, misalnya `/ena-lab-dev-kit:bangun pengingat-tugas`. Dev-kit memberi tahu Claude langkah terakhir, file terakhir yang diubah, dan perubahan yang belum di-commit. Claude memeriksa itu dulu sebelum melanjutkan.
+
+- Sesi yang ditutup di tengah kerja atau gagal langsung ditandai terputus. Bila komputernya mati mendadak, tandanya muncul saat `pantau` diketik lagi, atau setelah 10 menit di halaman yang terbuka.
+- Catatannya ada di `.git/dev-kit` di komputermu dan tidak ikut di-commit. Rekan di komputer lain melihat status PR, tetapi tidak melihat langkah dan sesi di komputermu.
+- Isi percakapan dan perintah yang dijalankan Claude tidak disimpan.
+
 ## Yang sering terjadi
 
 **"Unknown skill" atau perintahnya tidak muncul.** Plugin tidak aktif di sesi itu, jadi pengamannya juga mati. Hentikan sesinya, lalu pasang plugin supaya selalu aktif seperti di README.

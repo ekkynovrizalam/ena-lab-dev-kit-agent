@@ -39,7 +39,7 @@ test("tahap dihentikan bila gerbangnya belum disetujui atau namanya kurang", () 
   assert.match(ketik(akar, "review", FITUR).reason, /Belum ada perubahan kode/);
   tulis(akar, "src/b.js", "x\n");
   assert.match(ketik(akar, "review", FITUR).hookSpecificOutput.additionalContext, /File diff: /);
-  assert.equal(ketik(akar, "kebutuhan", FITUR), null);
+  assert.doesNotMatch(ketik(akar, "kebutuhan", FITUR).hookSpecificOutput.additionalContext, /DITOLAK/);
 });
 
 test("agent tidak bisa memanggil hook persetujuan sendiri", () => {

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="{{DETIK}}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Pantau {{INTI}}</title>
+<style>{{GAYA}}</style>
+</head>
+<body>
+<header>
+  <h1>Pantau {{INTI}}</h1>
+  <p class="redup">Dicatat {{WAKTU}}. Halaman ini memuat ulang sendiri setiap {{DETIK}} detik.</p>
+  {{PUTUS}}
+</header>
+<main>
+<div id="papan">{{KOLOM}}</div>
+<h2>Riwayat terakhir</h2>
+<div class="tabel"><table><thead><tr><th>Waktu</th><th>Repo</th><th>Fitur</th><th>Kejadian</th></tr></thead><tbody>{{RIWAYAT}}</tbody></table></div>
+</main>
+<script>
+// Claude yang mati mendadak tidak sempat memperbarui halaman, jadi lamanya diam dihitung di sini.
+for (const k of document.querySelectorAll("[data-terakhir]")) {
+  if (Date.now() - Date.parse(k.dataset.terakhir) < {{MENIT}} * 60000) continue;
+  k.dataset.terputus = "ya";
+  k.querySelector(".kabar").textContent = "Tidak ada kabar lebih dari {{MENIT}} menit. Mungkin terputus, atau sedang menunggu perintah yang lama.";
+  const p = document.createElement("p");
+  p.textContent = k.dataset.lanjut;
+  k.append(p);
+  const putus = document.getElementById("putus");
+  putus.hidden = false;
+  putus.textContent = "Ada pekerjaan yang mungkin terputus. Lihat kolom Diproses.";
+}
+</script>
+</body>
+</html>

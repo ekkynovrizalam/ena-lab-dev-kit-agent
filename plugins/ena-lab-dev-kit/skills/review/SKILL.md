@@ -11,6 +11,8 @@ Hasil pemeriksaan gerbang dan file diff ada di konteks dengan judul `[HASIL SKRI
 
 Permintaan lengkap: $ARGUMENTS
 
+Bila hasil skrip berkata "PEKERJAAN SEBELUMNYA TERPUTUS", sampaikan itu ke pengguna dan ulangi pemeriksaan dari awal. Hasil yang setengah jadi tidak dipakai.
+
 Bila `hasil-uji.md` belum ada di folder fitur, minta pengguna menjalankan `/ena-lab-dev-kit:uji` dulu dan berhenti.
 
 Hasil: `hasil-review.md` di folder fitur, sesuai [template](template-hasil-review.md).

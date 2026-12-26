@@ -1,0 +1,33 @@
+// Hook PostToolUse, UserPromptSubmit, Stop, StopFailure, dan SessionEnd.
+// Mencatat apakah sesi yang memakai dev-kit masih bekerja, menunggu pengguna, atau terputus.
+// Isi percakapan dan isi perintah tidak pernah disimpan.
+import fs from "node:fs";
+import path from "node:path";
+import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { bacaSesi, catatRiwayat, folderCatatan, tulisSesi } from "./kemajuan.mjs";
+import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
+
+const KEADAAN = { PostToolUse: "bekerja", UserPromptSubmit: "bekerja", Stop: "menunggu", StopFailure: "gagal" };
+const JEDA_PAPAN = 60000;
+
+try {
+  const { hook_event_name: kejadian, session_id: id, cwd, tool_input: masukan = {} } = masukanHook();
+  const akar = gitAtauNull(["rev-parse", "--show-toplevel"], process.env.CLAUDE_PROJECT_DIR || cwd);
+  const lama = akar && bacaSesi(akar, id);
+  if (lama) {
+    const keadaan = kejadian === "SessionEnd" ? { bekerja: "terputus", menunggu: "ditutup" }[lama.keadaan] ?? lama.keadaan : KEADAAN[kejadian];
+    const file = masukan.file_path ? path.relative(akar, path.resolve(cwd, masukan.file_path)) : lama.file;
+    // Waktu sesi yang sudah gagal tidak digeser oleh penutupannya.
+    const terakhir = kejadian === "SessionEnd" ? lama.terakhir : new Date().toISOString();
+    tulisSesi(akar, id, { ...lama, keadaan, terakhir, proses: process.ppid, prosesPasti: lama.proses === process.ppid, ...(file ? { file } : {}) });
+    const berubah = keadaan !== lama.keadaan;
+    if (berubah && ["gagal", "terputus"].includes(keadaan)) {
+      catatRiwayat(akar, { fitur: lama.fitur, pr: lama.pr, teks: keadaan === "gagal" ? `Claude berhenti karena kesalahan di tahap ${lama.tahap}` : `Sesi ditutup di tengah tahap ${lama.tahap}` });
+    }
+    const papan = path.join(folderCatatan(akar), FILE_PAPAN);
+    const basi = !fs.existsSync(papan) || Date.now() - fs.statSync(papan).mtimeMs > JEDA_PAPAN;
+    if (berubah || basi) segarkanPapan(akar, lama.fitur);
+  }
+} catch {
+  // Pencatatan tidak boleh mengganggu pekerjaan.
+}

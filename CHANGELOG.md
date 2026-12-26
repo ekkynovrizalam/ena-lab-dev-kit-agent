@@ -1,5 +1,18 @@
 # Catatan perubahan
 
+## 0.8.0
+
+- Perintah `pantau` membuka papan Antre, Diproses, dan Selesai untuk semua fitur dan repo. Halamannya memuat ulang sendiri
+- Langkah di dalam setiap PR dicatat selama `bangun`, dan tampil di papan serta `status.md`
+- Sesi yang terputus ditandai. Perintah tahap berikutnya memberi tahu Claude langkah terakhir, file terakhir, dan perubahan yang belum di-commit
+
+## 0.7.1
+
+- `setujui` menerima nomor gerbang sebelum atau sesudah nama fitur
+- Bila `setujui 1` atau `setujui 2` diketik di repo pasangan, pesannya menyebut folder project inti tempat perintah itu harus diketik
+- Skill menyebutkan bentuk perintah `setujui` yang tepat dan tempat mengetiknya
+- Agent harus meminta izin sebelum menghapus atau memindahkan dokumen fitur, juga di mode otomatis
+
 ## 0.7.0
 
 - Repo pasangan mengambil dokumen yang disetujui dari project inti secara otomatis saat `bangun`, `uji`, `review`, atau `lihat` diketik. `sambungkan` hanya dipakai untuk memulihkan salinan yang telanjur diubah

@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.7.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.8.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 

@@ -3,7 +3,7 @@ name: bangun
 description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs")
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *)
 ---
 
 # Tahap 3: Bangun
@@ -17,6 +17,15 @@ Skrip sudah memilih PR yang dikerjakan, membuat branch-nya bila perlu, dan menul
 Untuk PR berikutnya, minta pengguna mengetik `/ena-lab-dev-kit:bangun <nama-fitur>` lagi, supaya prasyaratnya diperiksa; "lanjut" hanya berlaku untuk potongan di dalam PR yang sama.
 
 Baca `rencana.md`, `kebutuhan.md`, file di folder `mockup/` bila ada, `.claude/dev-kit.json`, dan `AGENTS.md`. Bila branch sekarang termasuk `branchUtama`, minta pengguna pindah ke branch fitur dan berhenti.
+
+## Catat langkahnya
+
+Pengguna memantau pekerjaan lewat papan, dan catatan ini yang dipakai untuk melanjutkan setelah crash.
+
+- Sebelum menulis kode, daftarkan semua langkah PR ini sekali, dengan nama singkat dari "Urutan kerja": `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" <nama-fitur> daftar "<langkah 1>" "<langkah 2>"`. Bila hasil skrip sudah memuat "Langkah PR ini", pakai daftar itu dan jangan membuat yang baru.
+- Tepat sebelum mengerjakan langkah: `... <nama-fitur> mulai <nomor>`. Setelah test-nya benar-benar lulus: `... <nama-fitur> selesai <nomor>`. Langkah yang test-nya gagal tidak ditandai selesai.
+
+**Bila hasil skrip berkata "PEKERJAAN SEBELUMNYA TERPUTUS":** jangan langsung menulis kode. Baca perubahan yang belum di-commit, jalankan test yang terkait, lalu sampaikan ke pengguna apa yang sudah jadi, apa yang setengah jadi, dan dari langkah mana kamu melanjutkan. Jangan membuang perubahan itu. Langkah yang bertanda diproses dianggap belum selesai.
 
 ## Per potongan di "Urutan kerja"
 
@@ -34,7 +43,7 @@ Lanjut ke potongan berikutnya setelah pengguna memintanya.
 - Kerjakan hanya PR milik repo ini. Repo lain dibaca saja, dan hook menolak perubahan di sana.
 - `kontrak.md` adalah acuannya, bukan kode repo sebelah yang mungkin belum jadi. Contoh permintaan dan jawaban di sana dipakai sebagai data test di kedua sisi.
 - Sisi yang memanggil bekerja dengan tiruan yang mengikuti kontrak sampai server aslinya siap. Tiruan itu hanya ada di test atau mode pengembangan.
-- Bila kontraknya ternyata salah atau kurang, berhenti. Kontrak diperbaiki di project inti, disetujui ulang dengan `setujui 2`, dan repo ini mengambilnya saat `bangun` diketik lagi. Jangan menyesuaikan satu sisi diam-diam.
+- Bila kontraknya ternyata salah atau kurang, berhenti. Kontrak diperbaiki di project inti, disetujui ulang dengan `setujui 2`, dan repo ini mengambilnya saat `bangun` diketik lagi. Jangan menyesuaikan satu sisi diam-diam. Saat meminta pengguna mengetik `setujui 1` atau `setujui 2`, sebutkan bahwa perintahnya diketik di Claude yang dibuka di folder project inti.
 
 ## Bila fitur dipecah menjadi beberapa PR
 

@@ -86,3 +86,10 @@ test("folder dan peran cukup didaftarkan di project inti", () => {
   assert.match(skrip(lain, "kenalkan.mjs").stdout, /sudah punya project inti lain, yaitu contoh/);
   assert.equal(perintah('node "/x/scripts/sinkron.mjs" a'), "deny");
 });
+
+test("nomor gerbang boleh ditulis sesudah nama fitur", () => {
+  const akar = repo();
+  isiGerbang1(akar);
+  assert.match(ketik(akar, "setujui", `${FITUR} 1`), /BERHASIL: Gerbang 1/);
+  assert.match(ketik(akar, "setujui", `${FITUR} satu`), /Tulis nomor gerbang/);
+});

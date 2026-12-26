@@ -1,0 +1,19 @@
+.redup { color: var(--redup); font-size: .9rem; }
+header .redup { margin: 0; }
+#putus { margin: 14px 0 0; padding: 10px 14px; background: #ffe2a8; font-weight: 600; }
+#papan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+#papan section h2 { margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--teks); font-size: 1.1rem; }
+#papan h2 span { color: var(--redup); font-weight: 400; }
+#papan ul { margin: 0; padding: 0; list-style: none; }
+#papan ul > li { padding: 14px 0; border-bottom: 1px solid var(--garis); overflow-wrap: anywhere; }
+.kartu h3 { margin: 0; font-size: 1rem; }
+.kartu p { margin: 4px 0 0; font-size: .94rem; }
+.kartu p.redup { font-size: .85rem; }
+.langkah { margin: 8px 0; padding: 0; list-style: none; font-size: .9rem; }
+.langkah li { padding: 2px 0 2px 1.5em; text-indent: -1.5em; }
+.langkah li > span:first-child { display: inline-block; width: 1.5em; text-indent: 0; }
+.langkah [data-status="diproses"] { font-weight: 600; }
+.langkah [data-status="antre"] { color: var(--redup); }
+[data-terputus] .kabar { color: var(--peringatan); font-weight: 600; }
+.baca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) { #papan { grid-template-columns: 1fr; } }

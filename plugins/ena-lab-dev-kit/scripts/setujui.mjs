@@ -9,13 +9,16 @@ import {
   dokumenGerbang, fileBerisi, filePerubahan, git, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
 } from "./lib.mjs";
 import { gambarKurang, periksaGambar } from "./gambar.mjs";
-import { adaLayarBersama, bedaDenganInduk } from "./pasangan.mjs";
+import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
 import { ambilTerbaru, prBranchIni } from "./pr-aktif.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { CONTOH_KOLOM, bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, salahUrutan, statusUrutan } from "./urutan.mjs";
 
 jalankan(async () => {
-  const [g, fitur, namaPr, ...lebih] = process.argv.slice(2);
+  // Nomor gerbang boleh ditulis sebelum atau sesudah nama fitur.
+  const arg = process.argv.slice(2);
+  if (!/^\d$/.test(arg[0] ?? "") && /^\d$/.test(arg[1] ?? "")) arg.unshift(...arg.splice(1, 1));
+  const [g, fitur, namaPr, ...lebih] = arg;
   if (!/^[1-4]$/.test(g ?? "") || !fitur || lebih.length || (namaPr && g !== "3")) {
     throw new Tolak("Tulis nomor gerbang lalu nama fitur, misalnya: /ena-lab-dev-kit:setujui 1 pengingat-tugas");
   }
@@ -28,7 +31,8 @@ jalankan(async () => {
   if (!fs.existsSync(folder)) throw new Tolak(`Folder ${FOLDER_FITUR}/${fitur} tidak ada.`);
 
   if (gerbang < 3 && fs.existsSync(path.join(folder, FILE_SUMBER))) {
-    throw new Tolak(`Dokumen fitur ini berasal dari project inti. Setujui gerbang ${g} di sana, lalu lanjutkan di sini dengan /ena-lab-dev-kit:bangun ${fitur}.`);
+    const inti = repoTerkait(akar, profil).find((r) => r.induk);
+    throw new Tolak(`Gerbang ${g} disetujui di project inti${inti ? ` ${inti.nama}, di folder ${inti.jalur}` : ""}. Buka Claude di sana dan ketik /ena-lab-dev-kit:setujui ${g} ${fitur}. Setelah itu, kembali ke sini dan ketik /ena-lab-dev-kit:bangun ${fitur}.`);
   }
 
   const lingkup = lingkupFitur(akar, fitur);

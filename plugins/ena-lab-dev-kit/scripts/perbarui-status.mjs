@@ -1,18 +1,25 @@
-// Menulis status semua PR ke status.md di setiap repo yang memuat fitur ini, dengan isi yang sama.
+// Memperbarui halaman papan, dan menulis status semua PR ke status.md di setiap repo yang memuat fitur ini, dengan isi yang sama.
 // Filenya tidak ikut di-commit: isinya selalu dihitung ulang, dan bila di-commit akan bentrok di setiap merge.
 // Pemakaian: node perbarui-status.mjs <fitur>
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_STATUS, FOLDER_FITUR, abaikanDiGit, akarRepo, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
 import { sel } from "./dokumen.mjs";
+import { tulisLangkah } from "./kemajuan.mjs";
+import { KOLOM, susunPapan } from "./papan.mjs";
 import { prBranchIni } from "./pr-aktif.mjs";
+import { tulisPapan } from "./tulis-papan.mjs";
 import { bacaUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 const TANDA = "<!-- Dibuat otomatis oleh ena-lab-dev-kit. Perubahan manual akan tertimpa. -->";
 
-function isiStatus(fitur, pr, dari) {
-  const kelompok = [["Sedang dikerjakan", "dikerjakan"], ["Menunggu digabung di GitHub", "disetujui"], ["Bisa dimulai", "siap"]]
-    .map(([judul, status]) => `- **${judul}:** ${pr.filter((p) => p.status === status).map((p) => `${p.id} ${p.isi}`).join("; ") || "tidak ada"}`);
+function isiStatus(fitur, kartu, pr, dari) {
+  const kelompok = Object.entries(KOLOM).map(([kunci, judul]) => {
+    const isi = kartu.filter((k) => k.kolom === kunci && k.id !== "Rencana");
+    return `- **${judul} (${isi.length}):** ${isi.map((k) => `${k.id} ${k.isi}`).join("; ") || "tidak ada"}`;
+  });
+  const putus = kartu.filter((k) => k.terputus).map((k) => `- **Terputus:** ${k.id} ${k.isi}. ${k.kabar}.`);
+  const berjalan = kartu.filter((k) => k.kolom === "proses" && k.langkah.length).flatMap((k) => ["", `## Langkah ${k.id}`, "", ...tulisLangkah(k.langkah).split("\n").map((l) => `- ${l}`)]);
   const baris = pr.map((p) => {
     const gabung = p.status === "digabung" ? [] : p.tungguGabung;
     return `| ${p.id} | ${sel(p.repo)} | ${sel(p.isi)} | ${tulisStatus(p)} | ${gabung.join(", ") || "-"} |`;
@@ -20,7 +27,7 @@ function isiStatus(fitur, pr, dari) {
   const waktu = new Date().toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short" });
   return [
     TANDA, `# Status ${fitur}`, "", `Diperbarui ${waktu} dari repo ${dari}. Selesai ${pr.filter((p) => p.status === "digabung").length} dari ${pr.length} PR.`, "",
-    ...kelompok, "", "| PR | Repo | Isi | Status | Belum boleh digabung sebelum |", "| --- | --- | --- | --- | --- |", ...baris, "",
+    ...putus, ...kelompok, "", "| PR | Repo | Isi | Status | Belum boleh digabung sebelum |", "| --- | --- | --- | --- | --- |", ...baris, ...berjalan, "",
   ].join("\n");
 }
 
@@ -28,10 +35,12 @@ jalankan(() => {
   const fitur = periksaNamaFitur(process.argv[2]);
   const akar = akarRepo();
   const profil = wajibProfil(akar);
+  const papan = susunPapan(akar, profil);
+  tulisPapan(papan);
   const urutan = bacaUrutan(akar, fitur);
   if (!urutan?.length) return;
   const { sendiri, jalur, pr, milikSendiri } = statusUrutan(akar, profil, fitur, urutan);
-  const isi = isiStatus(fitur, pr, sendiri);
+  const isi = isiStatus(fitur, papan.kartu.filter((k) => k.fitur === fitur), pr, sendiri);
   const ditulis = [];
   for (const [nama, letak] of jalur) {
     const folder = path.join(letak, FOLDER_FITUR, fitur);

@@ -1,9 +1,9 @@
 // Membuat satu halaman HTML berisi dokumen, diagram, dan mockup sebuah fitur, supaya bisa ditinjau di browser.
 // Pemakaian: node lihat.mjs <fitur> [--buka]
-import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bukaDiBrowser } from "./buka.mjs";
 import { dokumenMd, isiPihakKetiga, periksaGambar } from "./gambar.mjs";
 import {
   FILE_STATUS, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, git, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
@@ -29,15 +29,6 @@ function gambarDokumen(folder, teks) {
     }
   }
   return hasil;
-}
-
-function buka(file) {
-  if (process.env.DEV_KIT_TANPA_BROWSER) return;
-  const [alat, arg] = process.platform === "darwin" ? ["open", [file]]
-    : process.platform === "win32" ? ["explorer.exe", [file]]
-      : ["xdg-open", [file]];
-  // Bila browser tidak bisa dibuka, pengguna masih bisa memakai alamat yang ditampilkan.
-  spawn(alat, arg, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
 }
 
 // Urutan PR digambar dari tabel di rencana.md, satu kotak besar per repo.
@@ -99,7 +90,7 @@ jalankan(async () => {
   fs.mkdirSync(tujuan, { recursive: true });
   const file = path.join(tujuan, `tinjau-${fitur}.html`);
   fs.writeFileSync(file, html);
-  if (process.argv.includes("--buka")) buka(file);
+  if (process.argv.includes("--buka")) bukaDiBrowser(file);
   console.log(`Halaman tinjau: ${pathToFileURL(file).href}`);
   console.log(`Isinya: ${dokumen.map((d) => d.judul).join(", ")}, dan ${mockup.length} mockup layar.`);
   if (gagal) console.log(gagal);

@@ -53,7 +53,7 @@ test("salinan yang diubah ditolak, dan gerbang 1 dan 2 hanya disetujui di induk"
   const { be, fe } = pasangan();
   siapDiInduk(be);
   wajibBerhasil(sambungkan(fe));
-  assert.match(setujui(fe, 2).stdout, /berasal dari project inti/);
+  assert.match(setujui(fe, 2).stdout, /Gerbang 2 disetujui di project inti backend, di folder .*Buka Claude di sana/);
   tulis(fe, `${D}/rencana.md`, "diubah\n");
   assert.match(cek(fe).stdout, /rencana\.md berubah[\s\S]*sambungkan/);
   wajibBerhasil(sambungkan(fe));

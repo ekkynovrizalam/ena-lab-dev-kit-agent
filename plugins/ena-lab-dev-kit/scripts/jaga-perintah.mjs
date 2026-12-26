@@ -4,8 +4,8 @@
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { FILE_PERSETUJUAN, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
-import { buatPemeriksa, bukaTilde, pesanIzin } from "./wilayah.mjs";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { buatPemeriksa, bukaTilde, jalurAsli, pesanIzin } from "./wilayah.mjs";
 
 const GIT_TERLARANG = new Set([
   "commit", "push", "merge", "rebase", "cherry-pick", "revert", "am",
@@ -264,6 +264,32 @@ function cariLuar(teks, periksa, awal, tingkat = 0) {
   return null;
 }
 
+const PENGHAPUS = new Set(["rm", "rmdir", "unlink", "trash", "mv", "del", "erase", "rd", "remove-item", "move-item", "ri", "mi"]);
+
+// Mengembalikan jalur dokumen fitur yang akan dihapus atau dipindahkan, termasuk lewat folder di atasnya.
+function cariHapusDokumen(teks, akar, awal, tingkat = 0) {
+  if (tingkat > 5 || !akar) return null;
+  const dokumen = path.join(jalurAsli(akar), FOLDER_FITUR);
+  let dasar = awal;
+  const { segmen, dalam } = pecah(buangHeredoc(teks));
+  for (const seg of [...dalam.map((d) => ["sh", d]), ...segmen]) {
+    const teksDalam = seg.find((t) => /\s/.test(t));
+    const h = teksDalam && SHELL.has(nama(seg[0])) && cariHapusDokumen(teksDalam, akar, dasar, tingkat + 1);
+    if (h) return h;
+    if (nama(seg[0]) === "cd" && seg[1]) dasar = path.resolve(dasar, bukaTilde(seg[1]));
+    const letak = seg.findIndex((t, i) => PENGHAPUS.has(nama(t)) && (i === 0 || ["git", "sudo", "xargs", "command"].includes(nama(seg[0]))));
+    const hapusLewatFind = nama(seg[0]) === "find" && seg.some((t) => t === "-delete" || nama(t) === "rm");
+    if (letak === -1 && !hapusLewatFind) continue;
+    const target = seg.slice(hapusLewatFind ? 1 : letak + 1).filter((t) => !t.startsWith("-"));
+    if (letak !== -1 && ["mv", "move-item", "mi"].includes(nama(seg[letak]))) target.pop();
+    for (const t of target) {
+      const file = jalurAsli(path.resolve(dasar, bukaTilde(t.split(/[*?[]/)[0])));
+      if (file === dokumen || file.startsWith(dokumen + path.sep) || dokumen.startsWith(file + path.sep)) return t;
+    }
+  }
+  return null;
+}
+
 const { tool_input: masukan = {}, cwd = process.cwd() } = masukanHook();
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
@@ -272,6 +298,9 @@ if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
 if (hasil) {
   tolakHook(`${hasil} diblokir. Commit, push, tag, dan merge untuk kode dikerjakan manusia. Siapkan pesan commit dan perintahnya sebagai teks, lalu minta pengguna menjalankannya. Jangan cari jalan lain.`);
 }
+
+const hapus = cariHapusDokumen(String(masukan.command ?? ""), gitAtauNull(["rev-parse", "--show-toplevel"], cwd), cwd);
+if (hapus) tanyaHook(`Claude ingin menghapus atau memindahkan ${hapus}, yang memuat dokumen fitur. Izinkan hanya bila kamu memang memintanya.`);
 
 const periksa = buatPemeriksa(cwd);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
