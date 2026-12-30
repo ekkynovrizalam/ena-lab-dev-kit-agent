@@ -26,6 +26,14 @@ export function catatAktif(akar, fitur, branch, id) {
   fs.writeFileSync(file, `${JSON.stringify(isi, null, 2)}\n`);
 }
 
+// Branch utama yang paling baru: milik server, kecuali yang lokal sudah memuatnya.
+export function asalBranchUtama(akar, profil) {
+  const utama = branchUtama(profil);
+  const adaRef = (r) => gitAtauNull(["rev-parse", "--verify", r], akar) !== null;
+  const lokalLebihBaru = adaRef(`refs/heads/${utama}`) && gitAtauNull(["merge-base", "--is-ancestor", `origin/${utama}`, utama], akar) !== null;
+  return adaRef(`refs/remotes/origin/${utama}`) && !lokalLebihBaru ? `origin/${utama}` : utama;
+}
+
 export function adaKodeBaru(akar, profil) {
   const dasar = dasarBranch(akar, profil);
   return dasar !== null && filePerubahan(akar, dasar).some((f) => !berkasDokumen(f) && !f.startsWith(".claude/"));
@@ -42,12 +50,12 @@ export function prBranchIni(akar, fitur, milikSendiri) {
   return adaKodeBaru(akar, profil) ? milikSendiri.filter(dariBranchIni).at(-1) ?? null : null;
 }
 
-// Mengambil branch utama terbaru dari server, supaya PR yang digabung di GitHub langsung terbaca.
+// Mengambil semua branch terbaru dari server, supaya PR yang digabung dan dokumen yang dikirim rekan langsung terbaca.
 // Hanya memperbarui catatan origin, bukan branch atau file pengguna. Mengembalikan nama repo yang gagal dihubungi.
 export async function ambilTerbaru(jalur) {
   const hasil = await Promise.all([...jalur].map(([nama, letak]) => new Promise((selesai) => {
     if (gitAtauNull(["remote", "get-url", "origin"], letak) === null) return selesai(null);
-    execFile("git", ["fetch", "--quiet", "--no-tags", "origin", branchUtama(bacaProfil(letak))], {
+    execFile("git", ["fetch", "--quiet", "--no-tags", "origin"], {
       cwd: letak, timeout: BATAS_AMBIL, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
     }, (e) => selesai(e ? nama : null)).stdin?.end();
   })));

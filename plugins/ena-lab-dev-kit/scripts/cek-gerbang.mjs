@@ -4,6 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, gitAtauNull, jalankan, lingkupFitur, periksaNamaFitur, statusGerbang, wajibProfil } from "./lib.mjs";
+import { temuanBranchIni } from "./cabang-temuan.mjs";
+import { perubahanDokumen } from "./perubahan-dokumen.mjs";
+import { branchMemuat } from "./sumber.mjs";
 import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
 
 jalankan(() => {
@@ -13,12 +16,17 @@ jalankan(() => {
   periksaNamaFitur(fitur);
   const folder = path.join(akar, FOLDER_FITUR, fitur);
   const batas = Number(gerbang);
+  const temuan = batas === 2 && temuanBranchIni(akar, fitur);
+  if (temuan) throw new Tolak(`Branch ini khusus untuk temuan ${temuan}. Test dan pemeriksaannya sudah bagian dari bangun. Ketik /ena-lab-dev-kit:bangun ${fitur} untuk melanjutkan atau melihat cara menggabungkannya.`);
   if (batas > 0 && !fs.existsSync(folder)) {
+    const branch = branchMemuat(akar, fitur);
+    if (branch) throw new Tolak(`Dokumen ${fitur} ada di branch ${branch}, sedangkan kamu di branch lain. Pindah dulu dengan: git switch ${branch}`);
     const ada = fs.existsSync(path.dirname(folder))
       ? fs.readdirSync(path.dirname(folder), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
       : [];
     throw new Tolak(`Fitur "${fitur}" belum ada. ${ada.length ? `Yang ada: ${ada.join(", ")}. ` : ""}Mulai dengan /ena-lab-dev-kit:kebutuhan ${fitur}`);
   }
+  console.log(`Repo: ${profil.nama}. Kerjakan hanya di repo ini; repo lain hanya dibaca.`);
   console.log(`Fitur: ${fitur}`);
   console.log(`Folder: ${FOLDER_FITUR}/${fitur}`);
   console.log(`Branch: ${gitAtauNull(["branch", "--show-current"], akar) || "(tidak di branch)"}`);
@@ -35,7 +43,12 @@ jalankan(() => {
     const lanjut = disalin && g < 3
       ? `Dokumen salinan tidak diubah di sini. Ketik /ena-lab-dev-kit:sambungkan ${fitur} untuk mengembalikan versi yang disetujui.`
       : `Tinjau dokumennya, lalu ketik /ena-lab-dev-kit:setujui ${g} ${fitur}`;
-    if (!s.ok) throw new Tolak(`${s.alasan} ${lanjut}`);
+    if (!s.ok) {
+      const berubah = !disalin && g < 3 ? perubahanDokumen(akar, fitur, g) : null;
+      if (!berubah?.teks) throw new Tolak(`${s.alasan} ${lanjut}`);
+      berubah.tandai();
+      throw new Tolak(`${s.alasan} Tanda - adalah isi lama, tanda + isi baru.\n\n${berubah.teks}\n\nBila sudah dibaca dan benar, ketik /ena-lab-dev-kit:setujui ${g} ${fitur}`);
+    }
     console.log(s.alasan);
   }
   const beda = batas > 0 && bedaDenganInduk(akar, profil, fitur);

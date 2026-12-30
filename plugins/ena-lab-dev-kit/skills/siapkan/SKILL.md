@@ -41,6 +41,8 @@ Isi `dev-kit.json` dari bukti di repo. Untuk setiap isian, sebutkan file yang me
 
 Untuk `ukuranFile`, mulai dari 300 baris berisi. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua` untuk melihat file yang sudah melewatinya, lalu usulkan angka lain hanya bila kebiasaan stack-nya memang berbeda. Pakai `khusus` untuk folder tertentu dan `kecuali` untuk file buatan mesin. File lama yang besar tidak perlu didaftarkan, karena pemeriksanya membandingkan dengan branch utama. Bila lint project bisa membatasi kerumitan dan panjang fungsi, usulkan aturannya juga.
 
+Untuk `versi`, isi hanya versi alat yang tidak tertulis di file project atau CI, misalnya `{"flutter": "3.38.2"}`. File seperti `.fvmrc`, `.nvmrc`, dan alur kerja CI dibaca otomatis saat `uji`.
+
 Jalankan perintah test dan lint yang kamu usulkan. Catat hasil sebenarnya, termasuk bila gagal. Kegagalan lama bukan untuk diperbaiki sekarang; laporkan saja.
 
 ## 3. Tulis aturan project

@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const FOLDER_FITUR = "docs/fitur";
+export const FOLDER_TEMUAN = "docs/temuan";
 export const FILE_TRACKER = "TRACKER.md";
 export const FILE_PERSETUJUAN = "persetujuan.json";
 export const FOLDER_MOCKUP = "mockup";
@@ -22,6 +23,8 @@ export const NAMA_GERBANG = { 1: "Kebutuhan", 2: "Rencana", 3: "Review", 4: "Ril
 const FILE_KONTRAK = "kontrak.md";
 
 export class Tolak extends Error {}
+// Bukan kesalahan: pengguna perlu membaca pesannya dulu, lalu mengetik perintah yang sama lagi.
+export class BacaDulu extends Tolak {}
 
 export function git(args, cwd, opsi = {}) {
   return execFileSync("git", args, {
@@ -136,7 +139,7 @@ export function dasarBranch(akar, profil) {
 }
 
 export function berkasDokumen(rel) {
-  return rel === FILE_TRACKER || rel.startsWith(`${FOLDER_FITUR}/`);
+  return rel === FILE_TRACKER || rel.startsWith(`${FOLDER_FITUR}/`) || rel.startsWith(`${FOLDER_TEMUAN}/`);
 }
 
 // Mengabaikan file di clone ini saja, tanpa mengubah .gitignore milik tim.
@@ -151,9 +154,9 @@ export function abaikanDiGit(akar, pola) {
 // Lingkup ditulis di kebutuhan.md, misalnya "Lingkup: bersama". Tanpa baris itu, fitur dianggap terpisah.
 export function lingkupFitur(akar, fitur) {
   const file = path.join(akar, FOLDER_FITUR, fitur, "kebutuhan.md");
-  const m = fs.existsSync(file) && fs.readFileSync(file, "utf8").match(/^\s*\**Lingkup\**:\**\s*([a-z]+)/im);
-  return m ? m[1].toLowerCase() : "terpisah";
+  return fs.existsSync(file) ? lingkupDariTeks(fs.readFileSync(file, "utf8")) : "terpisah";
 }
+export const lingkupDariTeks = (teks) => teks.match(/^\s*\**Lingkup\**:\**\s*([a-z]+)/im)?.[1].toLowerCase() ?? "terpisah";
 
 // Mockup layar, satu file HTML per layar, sebagai jalur relatif dari folder fitur.
 export function daftarMockup(akar, fitur) {
@@ -202,7 +205,7 @@ export async function jalankan(fungsi) {
   try {
     await fungsi();
   } catch (e) {
-    const pesan = e instanceof Tolak ? `DITOLAK: ${e.message}` : `GAGAL: ${e.stderr || e.message}`;
+    const pesan = e instanceof BacaDulu ? `BELUM DICATAT: ${e.message}` : e instanceof Tolak ? `DITOLAK: ${e.message}` : `GAGAL: ${e.stderr || e.message}`;
     console.log(pesan);
     process.exit(1);
   }

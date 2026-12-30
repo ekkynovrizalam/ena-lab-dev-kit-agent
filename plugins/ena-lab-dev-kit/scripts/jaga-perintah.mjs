@@ -4,7 +4,9 @@
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { FILE_PERSETUJUAN, FOLDER_FITUR, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
+import { salahNamaBranch } from "./nama-branch.mjs";
 import { buatPemeriksa, bukaTilde, jalurAsli, pesanIzin } from "./wilayah.mjs";
 
 const GIT_TERLARANG = new Set([
@@ -20,6 +22,9 @@ const PEMBACA = new Set([
   "echo", "printf", "grep", "egrep", "rg", "cat", "head", "tail", "less", "more", "ls", "wc", "jq", "diff",
   "man", "which", "type", "test", "[", "write-output", "write-host", "select-string", "get-content", "gc",
 ]);
+
+// Pembuatan PR yang ditemukan, juga di dalam perintah bersarang. Diperiksa di akhir, setelah larangan lain.
+const buatPr = [];
 
 const nama = (t) => t.replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, "");
 
@@ -166,14 +171,16 @@ function periksaGit(args, cwd, tingkat) {
 }
 
 function periksaGh(args) {
-  const [a, b] = args.filter((s) => !s.startsWith("-"));
+  const [a, b] = args.filter((s, i) => !s.startsWith("-") && !["-R", "--repo"].includes(args[i - 1]));
   if (a === "pr" && b === "merge") return "gh pr merge";
+  if (a === "pr" && ["create", "new"].includes(b)) buatPr.push(args);
   if (a === "release" && ["create", "edit", "delete", "upload"].includes(b)) return `gh release ${b}`;
   if (a === "repo" && b === "sync") return "gh repo sync";
   if (a === "api") {
     const teks = args.join(" ");
     const menulis = /(-X|--method)[ =]?(PUT|POST|PATCH|DELETE)/i.test(teks) || args.some((s) => /^(-f|-F|--field|--raw-field|--input)/.test(s));
     if (menulis && /(\/merges?\b|\/contents\/|\/git\/|mergePullRequest|createCommitOnBranch)/.test(teks)) return "gh api yang mengubah isi repo";
+    if (menulis && (/\/pulls(?=$|[\s"'?])/.test(teks) || /createPullRequest/.test(teks))) buatPr.push(args);
   }
   return null;
 }
@@ -290,7 +297,7 @@ function cariHapusDokumen(teks, akar, awal, tingkat = 0) {
   return null;
 }
 
-const { tool_input: masukan = {}, cwd = process.cwd() } = masukanHook();
+const { tool_input: masukan = {}, cwd = process.cwd(), session_id: sesi } = masukanHook();
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
   tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
@@ -302,6 +309,44 @@ if (hasil) {
 const hapus = cariHapusDokumen(String(masukan.command ?? ""), gitAtauNull(["rev-parse", "--show-toplevel"], cwd), cwd);
 if (hapus) tanyaHook(`Claude ingin menghapus atau memindahkan ${hapus}, yang memuat dokumen fitur. Izinkan hanya bila kamu memang memintanya.`);
 
+// Branch yang dibuat agent mengikuti aturan nama yang sama dengan yang dibuat dev-kit.
+function branchSalahAwalan(teks) {
+  const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
+  const profil = akar && bacaProfil(akar);
+  if (!profil) return null;
+  for (const seg of pecah(buangHeredoc(teks)).segmen) {
+    if (nama(seg[0]) !== "git") continue;
+    let i = 1;
+    while (seg[i]?.startsWith("-")) i += GIT_OPSI_BERNILAI.has(seg[i]) ? 2 : 1;
+    const sub = seg[i];
+    const sisa = seg.slice(i + 1);
+    const setelah = (...opsi) => {
+      const letak = sisa.findIndex((t) => opsi.includes(t));
+      return letak === -1 ? null : sisa.slice(letak + 1).filter((t) => !t.startsWith("-"));
+    };
+    const baru = sub === "switch" ? setelah("-c", "-C", "--create")?.[0]
+      : sub === "checkout" ? setelah("-b", "-B")?.[0]
+        : sub === "branch" ? (setelah("-m", "-M")?.at(-1) ?? (sisa[0]?.startsWith("-") ? null : sisa[0])) : null;
+    if (baru && !/^\d*[<>]/.test(baru) && !baru.startsWith("-")) {
+      const salah = salahNamaBranch(akar, profil, baru);
+      if (salah) return salah;
+    }
+  }
+  return null;
+}
+const seharusnya = branchSalahAwalan(String(masukan.command ?? ""));
+if (seharusnya) tolakHook(seharusnya);
+
 const periksa = buatPemeriksa(cwd);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
 if (luar) tanyaHook(pesanIzin(luar));
+
+// PR boleh dibuat Claude bila diminta. Commit, push, dan merge di perintah yang sama sudah ditolak di atas.
+for (const args of buatPr) {
+  const lewatPr = args.includes("pr");
+  const bidang = (n) => args.map((s) => s.match(new RegExp(`^${n}=(.*)$`))?.[1]).find(Boolean) ?? null;
+  periksaPembuatanPr(cwd, sesi, {
+    dasar: lewatPr ? nilaiOpsi(args, "--base", "-B") : bidang("base"),
+    branch: lewatPr ? nilaiOpsi(args, "--head", "-H") : bidang("head"),
+  });
+}

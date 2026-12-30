@@ -9,9 +9,11 @@ Tanggal:
 
 ## Temuan
 
-| Nomor | Tingkat | Temuan dan dampaknya | Tempat | Status |
-| --- | --- | --- | --- | --- |
-| R-1 |  |  | `file:baris` | terbuka / diperbaiki / diterima karena ... |
+Celah keamanan yang belum diperbaiki ditulis ringkasannya saja, dengan Tempat "disampaikan di chat".
+
+| Nomor | Jenis | Tingkat | Temuan dan dampaknya | Tempat | Status |
+| --- | --- | --- | --- | --- | --- |
+| R-1 | kebenaran / keamanan / struktur / layar / rencana |  |  | `file:baris` | terbuka / diperbaiki / diterima karena ... |
 
 ## Kesesuaian dengan rencana
 

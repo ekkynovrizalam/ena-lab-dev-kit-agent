@@ -1,25 +1,34 @@
 // Mencatat persetujuan satu gerbang, lalu meng-commit dokumennya saja.
 // Hanya dijalankan oleh skill setujui yang diketik manusia. Hook memblokir agent yang memanggil file ini.
-// Pemakaian: node setujui.mjs <gerbang> <fitur> [PR, khusus gerbang 3]
+// Pemakaian: node setujui.mjs <gerbang> <fitur> [PR] [sertakan <fitur lain>...], dua yang terakhir khusus gerbang 3
 import fs from "node:fs";
 import path from "node:path";
 import { identitas, kirimDokumen, perbaruiTracker, periksaFolder, periksaRepo, sel, siapkanBranch, simpanDokumen } from "./dokumen.mjs";
 import {
-  FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, berkasDokumen, dasarBranch,
-  dokumenGerbang, fileBerisi, filePerubahan, git, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
+  BacaDulu, FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, berkasDokumen,
+  dokumenGerbang, fileBerisi, filePerubahan, git, gitAtauNull, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
 } from "./lib.mjs";
+import { KUMPUL, branchPengumpul, caraAmbilUtama, ciMelewatkan, dasarPr, pakaiKumpul, pilihAlur, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
+import { pesanCelah, rincianCelah } from "./celah.mjs";
+import { caraKeluarkan, daftarFiturLain, dokumenFiturLain } from "./fitur-lain.mjs";
 import { gambarKurang, periksaGambar } from "./gambar.mjs";
 import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
-import { ambilTerbaru, prBranchIni } from "./pr-aktif.mjs";
+import { perubahanDokumen } from "./perubahan-dokumen.mjs";
+import { ambilTerbaru, branchSekarang, prBranchIni } from "./pr-aktif.mjs";
+import { siapkanPr } from "./siapkan-pr.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
+import { temuanBranchIni } from "./cabang-temuan.mjs";
+import { keadaan, semuaTemuan, temuanMenahan } from "./temuan.mjs";
 import { CONTOH_KOLOM, bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, salahUrutan, statusUrutan } from "./urutan.mjs";
 
 jalankan(async () => {
   // Nomor gerbang boleh ditulis sebelum atau sesudah nama fitur.
   const arg = process.argv.slice(2);
   if (!/^\d$/.test(arg[0] ?? "") && /^\d$/.test(arg[1] ?? "")) arg.unshift(...arg.splice(1, 1));
+  const letakSertakan = arg.indexOf("sertakan");
+  const sertakan = letakSertakan === -1 ? [] : arg.splice(letakSertakan).slice(1);
   const [g, fitur, namaPr, ...lebih] = arg;
-  if (!/^[1-4]$/.test(g ?? "") || !fitur || lebih.length || (namaPr && g !== "3")) {
+  if (!/^[1-4]$/.test(g ?? "") || !fitur || lebih.length || ((namaPr || letakSertakan !== -1) && g !== "3")) {
     throw new Tolak("Tulis nomor gerbang lalu nama fitur, misalnya: /ena-lab-dev-kit:setujui 1 pengingat-tugas");
   }
   if (g === "4") throw new Tolak("Gerbang 4 belum tersedia di versi ini. Tahap rilis menyusul di gelombang 2.");
@@ -43,6 +52,12 @@ jalankan(async () => {
   const boleh = profil.penyetuju?.[g] ?? [];
   if (boleh.length && !boleh.some((e) => e.toLowerCase() === email.toLowerCase())) {
     throw new Tolak(`${email} tidak terdaftar sebagai penyetuju gerbang ${g} di profil.`);
+  }
+
+  // Menyetujui ulang tanpa perubahan akan membuka gerbang sesudahnya tanpa alasan.
+  if (gerbang < 3 && statusGerbang(akar, fitur, gerbang).ok && Array.from({ length: gerbang - 1 }, (_, i) => i + 1).every((i) => statusGerbang(akar, fitur, i).ok)) {
+    console.log(`BERHASIL: ${statusGerbang(akar, fitur, gerbang).alasan} Dokumennya tidak berubah, jadi tidak ada yang perlu dicatat lagi.`);
+    return;
   }
 
   // 2. Gerbang sebelumnya dan dokumen.
@@ -77,6 +92,10 @@ jalankan(async () => {
     const salahnya = urutan ? salahUrutan(urutan, [...new Set([profil.nama, ...(profil.repoTerkait ?? []).map((r) => r.nama)])]) : [];
     if (salahnya.length) throw new Tolak(`Tabel "Urutan kerja" di rencana.md belum benar:\n${salahnya.map((s) => `- ${s}`).join("\n")}`);
   }
+  if (gerbang === 3 && temuanBranchIni(akar, fitur)) throw new Tolak(`Branch ini khusus untuk temuan ${temuanBranchIni(akar, fitur)}. Gerbang 3 disetujui di branch PR-nya, setelah perbaikan ini digabung ke sana.`);
+  if (gerbang === 2 && urutan?.length && pakaiKumpul(akar, fitur) && !pilihAlur(urutan).kumpul && urutan.length > new Set(urutan.map((p) => p.repo)).size) {
+    throw new Tolak("PR fitur ini sudah dikumpulkan di branch fitur, tetapi di rencana yang baru repo-reponya saling menunggu. Ubah prasyaratnya supaya satu repo bisa masuk branch utama lebih dulu.");
+  }
   let pr = null;
   if (gerbang === 3 && urutan) {
     await ambilTerbaru(petaRepo(akar, profil, fitur).jalur);
@@ -93,14 +112,53 @@ jalankan(async () => {
   periksaRepo(akar, fitur);
   periksaFolder(folder);
 
+  if (gerbang < 3 && pakaiKumpul(akar, fitur) && branchSekarang(akar) === branchPengumpul(akar, fitur)) {
+    await ambilTerbaru(new Map([[profil.nama, akar]]));
+    const b = branchPengumpul(akar, fitur);
+    if (versiTerbaru(akar, b) !== b && gitAtauNull(["merge", "--quiet", "--ff-only", `origin/${b}`], akar) === null) throw new Tolak(`Branch ${b} di server lebih baru. Jalankan git pull dulu, lalu ketik perintah ini lagi.`);
+  }
+
   let kode;
+  let dasar;
+  let tujuan;
+  let alurBaru = null;
+  let catatanDokumen = "";
+  let temuanDicatat = [];
+  if (gerbang < 3) {
+    const beda = perubahanDokumen(akar, fitur, gerbang);
+    if (beda.teks && !beda.sudahTampil) {
+      beda.tandai();
+      throw new BacaDulu(`Ini yang berubah sejak gerbang ${g} terakhir disetujui. Tanda - adalah isi lama, tanda + isi baru.\n\n${beda.teks}\n\nBila sudah dibaca dan benar, ketik perintah yang sama sekali lagi: /ena-lab-dev-kit:setujui ${g} ${fitur}`);
+    }
+    // Cara menggabungkan PR ditentukan sekali. Fitur yang rencananya sudah pernah disetujui tetap memakai caranya semula.
+    const lama = bacaPersetujuan(akar, fitur);
+    if (gerbang === 2 && urutan?.length && !beda.pernah && !lama.alur && !lama.pr) alurBaru = pilihAlur(urutan);
+    if (beda.pernah && !beda.teks) catatanDokumen = `Isi ${dokumen.join(", ")} sama dengan persetujuan sebelumnya. Persetujuan ini berlaku untuk dokumen gerbang sebelumnya yang baru.`;
+  }
   if (gerbang === 3) {
     const belum = filePerubahan(akar, "HEAD").filter((f) => !berkasDokumen(f));
     if (belum.length) throw new Tolak(`Kode belum di-commit: ${belum.slice(0, 5).join(", ")}. Manusia perlu commit kodenya dulu.`);
-    const dasar = dasarBranch(akar, profil);
+    ({ dasar, tujuan } = dasarPr(akar, profil, fitur) ?? {});
     if (!dasar) throw new Tolak("Branch utama di profil tidak ditemukan, jadi perubahan kode tidak bisa diperiksa.");
     const besar = periksaPerubahan(akar, profil, dasar, filePerubahan(akar, dasar));
     if (besar.length) throw new Tolak(`Ada file yang terlalu besar:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}\nPisahkan dulu, lalu uji dan review ulang.`);
+    const temuan = semuaTemuan(akar, profil).daftar;
+    const menahan = temuanMenahan(temuan, fitur, pr?.id);
+    if (menahan.length) throw new Tolak(`Masih ada temuan yang wajib diselesaikan dulu:\n${menahan.map((t) => `- ${t.id} (${t.repo}) ${t.judul}: ${keadaan(t)}`).join("\n")}\nKetik /ena-lab-dev-kit:bangun ${fitur} untuk mengerjakannya.`);
+    temuanDicatat = temuan.filter((t) => t.fitur === fitur && t.pr === (pr?.id ?? "-") && !t.beres);
+    const lain = dokumenFiturLain(akar, dasar, fitur);
+    const tidakAda = sertakan.filter((n) => !lain.has(n));
+    if (tidakAda.length) throw new Tolak(`Branch ini tidak membawa dokumen fitur ${tidakAda.join(", ")}, jadi tidak ada yang perlu disertakan.`);
+    const belumSetuju = new Map([...lain].filter(([n]) => !sertakan.includes(n)));
+    if (belumSetuju.size) {
+      throw new Tolak(`Branch ini juga membawa dokumen fitur lain:\n${daftarFiturLain(belumSetuju)}\n\nBila tidak sengaja, keluarkan dengan perintah ini di terminal. Filenya tetap ada di komputermu:\n${caraKeluarkan(belumSetuju, dasar, fitur)}\n\nBila memang harus ikut, ketik: /ena-lab-dev-kit:setujui 3 ${fitur}${namaPr ? ` ${namaPr}` : ""} sertakan ${[...lain.keys()].join(" ")}`);
+    }
+    for (const nama of dokumen) {
+      const { adaKolom, salah: rincian } = rincianCelah(fs.readFileSync(path.join(folder, nama), "utf8"));
+      if (rincian.length) throw new Tolak(pesanCelah(nama, rincian));
+      if (nama === "hasil-review.md" && !adaKolom) catatanDokumen = "PERHATIKAN: tabel temuan di hasil-review.md belum punya kolom Jenis, jadi dev-kit tidak bisa memeriksa apakah ada rincian celah yang ikut ter-commit. Periksa sendiri sebelum mengirimnya.";
+    }
+    if (pr?.akhir && tertinggalDariUtama(akar, profil, "HEAD")) catatanDokumen += `${catatanDokumen ? "\n" : ""}PERHATIKAN: branch utama berubah lagi setelah diuji. Ambil dulu perubahannya bila menyentuh bagian yang sama:\n${caraAmbilUtama(akar, profil, fitur)}`;
     kode = git(["rev-parse", "HEAD"], akar).trim();
   }
 
@@ -113,7 +171,8 @@ jalankan(async () => {
     dokumen: Object.fromEntries(dokumen.map((n) => [n, sidikFile(path.join(folder, n))])),
     ...(kode ? { kode } : {}),
   };
-  if (pr) data.pr = { ...data.pr, [pr.id]: { oleh, email, pada, kode } };
+  if (alurBaru?.kumpul) data.alur = KUMPUL;
+  if (pr) data.pr = { ...data.pr, [pr.id]: { oleh, email, pada, kode, ...(sertakan.length ? { dokumenLain: sertakan } : {}) } };
   // Gerbang sesudahnya dibuka ulang, karena dasarnya berubah.
   const dibuka = [];
   for (let i = gerbang + 1; i <= 4; i++) if (data.gerbang[i]) { delete data.gerbang[i]; dibuka.push(i); }
@@ -126,14 +185,22 @@ jalankan(async () => {
     });
   });
   console.log(`BERHASIL: Gerbang ${g} (${NAMA_GERBANG[g]}) untuk ${fitur}${pr ? ` ${pr.id}` : ""} disetujui oleh ${oleh}.`);
+  if (catatanDokumen) console.log(catatanDokumen);
   if (dibuka.length) console.log(`Gerbang ${dibuka.join(", ")} perlu disetujui ulang.`);
   console.log(`Commit dokumen: ${git(["rev-parse", "--short", "HEAD"], akar).trim()} di branch ${branch}`);
   kirimDokumen(akar, profil, branch);
-  if (pr) {
-    const lanjutan = urutan.filter((p) => [...p.mulai, ...p.gabung].includes(pr.id)).map((p) => `${p.id} (${p.repo})`);
-    if (lanjutan.length) console.log(`Yang menunggu ${pr.id} digabung: ${lanjutan.join(", ")}`);
+  if (alurBaru?.alasan) console.log(alurBaru.alasan);
+  const semuaPr = urutan ? statusUrutan(akar, profil, fitur, urutan) : null;
+  const lanjutan = pr ? semuaPr.pr.filter((p) => [...p.mulai, ...p.gabung].includes(pr.id)).map((p) => `${p.id} (${p.repo})`) : [];
+  if (lanjutan.length) console.log(`Yang menunggu ${pr.id} digabung: ${lanjutan.join(", ")}`);
+  if (temuanDicatat.length) console.log(`Temuan yang dicatat dan tidak menahan PR ini:\n${temuanDicatat.map((t) => `- ${t.id} (${t.repo}) ${t.judul}`).join("\n")}`);
+  if (gerbang === 3) {
+    const terakhir = pr !== null && semuaPr.milikSendiri.every((p) => p.id === pr.id || p.status === "digabung");
+    const lewat = pr && !pr.akhir && pakaiKumpul(akar, fitur) ? ciMelewatkan(akar, tujuan) : [];
+    if (lewat.length) console.log(`PERHATIKAN: CI di ${lewat.join(", ")} tidak berjalan untuk PR ke ${tujuan}, karena hanya diatur untuk branch lain. Tambahkan "${tujuan.split("/")[0]}/**" di pull_request.branches supaya PR kecil ikut diperiksa.`);
+    console.log(`\n${siapkanPr({ akar, dasar, utama: tujuan, branch, fitur, pr, menunggu: lanjutan, oleh, lain: sertakan, terakhir })}`);
   }
-  if (gerbang === 2 && urutan) console.log(`Status PR:\n${daftarStatus(statusUrutan(akar, profil, fitur, urutan).pr)}`);
+  if (gerbang === 2 && urutan) console.log(`Status PR:\n${daftarStatus(semuaPr.pr)}`);
   if (gerbang === 2 && lingkup === "bersama") {
     console.log(`Fitur ini dikerjakan bersama. Di sini dan di repo pasangannya, langsung ketik /ena-lab-dev-kit:bangun ${fitur}. Dokumennya terbawa otomatis.`);
   }

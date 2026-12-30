@@ -13,6 +13,10 @@ Lawan bicaramu bisa orang yang tidak paham coding. Pakai bahasa sehari-hari dan 
 
 Hasil: `docs/fitur/<nama-fitur>/kebutuhan.md` sesuai [template](template-kebutuhan.md). Nama fitur memakai huruf kecil dan tanda hubung, misalnya `pengingat-tugas`. Bila belum disebut, usulkan namanya. Di chat tanpa folder project, tampilkan dokumennya supaya bisa disalin.
 
+## Tempat menulisnya
+
+Hasil skrip `[HASIL SKRIP ena-lab-dev-kit:kebutuhan]` menyebut repo yang sedang dibuka dan project intinya. Dokumen fitur bersama hanya ditulis di project inti. Buka jawaban dengan satu kalimat yang menyebut repo ini, supaya pengguna tahu bila salah folder.
+
 ## Tentukan lingkupnya dulu
 
 Bila `repoTerkait` di `.claude/dev-kit.json` terisi, tanyakan ini sebelum hal lain, dengan bahasa sehari-hari:
@@ -22,7 +26,7 @@ Bila `repoTerkait` di `.claude/dev-kit.json` terisi, tanyakan ini sebelum hal la
 
 Sarankan salah satu berdasarkan permintaannya. Bila layar dan data sama-sama berubah, sarankan bersama. Tulis hasilnya di baris `Lingkup:` di atas dokumen, tepat dengan kata `bersama` atau `terpisah`. Baris itu dibaca skrip.
 
-Bila jawabannya bersama tetapi repo ini bukan induk (ada entri dengan `"induk": true` di `repoTerkait`), minta pengguna menjalankan perintah ini di project inti dan berhenti. Bila `repoTerkait` kosong tetapi permintaannya jelas menyentuh aplikasi atau server di repo lain, tanyakan apakah repo itu ada di komputer ini dan di folder mana, lalu sarankan mendaftarkannya lewat `siapkan`. Jangan mencarinya sendiri. Selain itu, tulis `terpisah` tanpa bertanya.
+Bila jawabannya bersama tetapi repo ini bukan induk (ada entri dengan `"induk": true` di `repoTerkait`), jangan menulis apa pun di sini. Sebutkan folder project intinya dan perintah yang diketik di sana, lalu berhenti. Bila `repoTerkait` kosong tetapi permintaannya jelas menyentuh aplikasi atau server di repo lain, tanyakan apakah repo itu ada di komputer ini dan di folder mana, lalu sarankan mendaftarkannya lewat `siapkan`. Jangan mencarinya sendiri. Selain itu, tulis `terpisah` tanpa bertanya.
 
 Untuk fitur bersama, setiap kriteria ditulis dari sisi pengguna, bukan dipisah menurut repo.
 

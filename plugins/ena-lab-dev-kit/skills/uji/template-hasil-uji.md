@@ -2,6 +2,7 @@
 
 Commit yang diuji: `<hash>`, dengan atau tanpa perubahan yang belum di-commit
 Tanggal:
+Versi alat: <misalnya Flutter 3.38.2, sama dengan CI>
 
 ## Hasil menjalankan
 

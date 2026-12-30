@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
 import { repoTerkait } from "./pasangan.mjs";
-import { branchUtama } from "./pr-aktif.mjs";
+import { bacaAktif, branchUtama } from "./pr-aktif.mjs";
+import { keadaan, semuaTemuan } from "./temuan.mjs";
 import { bacaUrutan, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 export const FILE_PAPAN = "pantau.html";
@@ -95,6 +96,13 @@ export function susunPapan(akar, profil) {
         semua.push(...pr.map((p) => kartuPr(fitur, p, jalur.get(p.repo))));
       } else if (!selesaiDibaca.has(fitur)) semua.push(kartuFitur(fitur, nama, letak, 3));
     }
+  }
+  for (const t of semuaTemuan(akar, profil).daftar) {
+    const letak = jalur.get(t.repo);
+    const r = letak ? rincian(letak, t.fitur, t.id) : { langkah: [], sesi: null };
+    const dikerjakan = letak && Object.values(bacaAktif(letak, t.fitur)).includes(t.id);
+    const kolom = t.beres ? "selesai" : dikerjakan ? "proses" : "antre";
+    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, status: `Temuan. ${keadaan(t)}`, tanpaSesi: t.status === "selesai" }, r));
   }
   const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
   return { inti: namaPusat, jalur, kartu: semua, riwayat };

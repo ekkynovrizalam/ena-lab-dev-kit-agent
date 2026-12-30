@@ -3,6 +3,7 @@ name: uji
 description: Menjalankan seluruh test, memasangkan kriteria penerimaan dengan hasilnya, dan mencari kasus yang belum teruji sebelum review.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 4a: Uji
@@ -15,11 +16,18 @@ Bila hasil skrip berkata "PEKERJAAN SEBELUMNYA TERPUTUS", sampaikan itu ke pengg
 
 Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-uji.md` di folder fitur, sesuai [template](template-hasil-uji.md).
 
+## Versi alat
+
+Hasil skrip memuat perbandingan versi alat yang terpasang dengan versi project dan CI.
+
+- **"VERSI BERBEDA":** sebelum menjalankan test apa pun, sebutkan kedua versinya dan tanyakan: pindah dulu ke versi project, atau tetap lanjut. Jangan memasang atau mengganti versi sendiri. Bila project punya `.fvmrc`, `.nvmrc`, atau sejenisnya, usulkan perintah yang memakai versi itu. Bila pengguna memilih lanjut, tulis di `hasil-uji.md` bahwa hasilnya belum membuktikan perilaku di versi project.
+- **"VERSI TIDAK TERBACA" atau "tidak bisa dibandingkan":** periksa sendiri versi alat yang menjalankan test, lalu catat apa adanya. Bila versi projectnya tidak tertulis di mana pun, usulkan mengisi `versi` di profil.
+
 ## Langkah
 
 1. Jalankan lint dan seluruh test dari profil, termasuk test fitur lama. Simpan perintah, jumlah lulus, gagal, dan dilewati apa adanya.
 2. Pasangkan setiap `KP-n` dengan test dan hasilnya. Buka isi test-nya; nama yang cocok belum berarti kriterianya benar-benar diperiksa.
-   Bila fitur dipecah menjadi beberapa PR, kriteria milik PR berikutnya ditulis "PR berikutnya", bukan lulus.
+   Bila fitur dipecah menjadi beberapa PR, kriteria milik PR berikutnya ditulis "PR berikutnya", bukan lulus. Untuk PR akhir (`-AKHIR`), semua kriteria di repo ini harus dipasangkan, dan alur yang melewati beberapa bagian dicoba dari awal sampai akhir.
 3. Cari kasus yang belum diuji:
    - peran yang salah, dan pengguna yang membuka data milik orang lain;
    - masukan kosong, terlalu panjang, di batas nilai, atau berformat aneh;
@@ -36,7 +44,8 @@ Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-u
 - Hanya hasil yang benar-benar dijalankan boleh ditulis lulus. Yang tidak dijalankan ditulis "belum dijalankan" beserta alasannya.
 - Test gagal tidak dihapus, dilewati, atau dilonggarkan.
 - Test yang kadang lulus kadang gagal dicatat sebagai masalah, bukan diulang sampai lulus.
-- Bug yang ditemukan tidak langsung diperbaiki. Catat cara mengulangnya, lalu tanyakan apakah mau diperbaiki sekarang.
+- Masalah keamanan yang belum diperbaiki ditulis ringkasannya saja di `hasil-uji.md`, tanpa tempat dan cara mengulangnya. Rinciannya disampaikan di chat, karena file ini masuk riwayat Git.
+- Bug yang ditemukan tidak langsung diperbaiki. Bila itu kesalahan kode PR ini, catat cara mengulangnya dan tanyakan apakah mau diperbaiki sekarang. Bila di luar rencana PR, tempatkan menurut skill `temuan`, dan di `hasil-uji.md` cukup sebut nomornya.
 
 ## Selesai
 

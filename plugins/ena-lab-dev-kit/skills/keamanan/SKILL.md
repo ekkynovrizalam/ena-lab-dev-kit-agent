@@ -43,6 +43,9 @@ Jawab empat hal untuk setiap antarmuka baru: siapa yang boleh memanggil, data mi
 - Bila menemukan rahasia di kode atau riwayat Git, laporkan tanpa menulis nilainya. Rahasia itu harus diganti, bukan hanya dihapus.
 - Library baru hanya bila ada di rencana. Periksa nama paketnya persis, supaya tidak terpasang paket tiruan.
 
+**Celah yang masih terbuka**
+- Letak, cara menyerang, dan buktinya hanya disampaikan di chat. File, pesan commit, dan deskripsi PR cukup memuat ringkasannya, karena riwayat Git tidak bisa ditarik kembali.
+
 **Kejadian dan kesalahan**
 - Kegagalan pemeriksaan izin berarti ditolak, bukan diteruskan.
 - Tindakan penting mencatat pelaku, waktu, objek, dan hasilnya.

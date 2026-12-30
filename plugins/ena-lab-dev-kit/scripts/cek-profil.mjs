@@ -23,6 +23,8 @@ jalankan(() => {
   }
   if (!p.penyetuju) peringatan.push("penyetuju belum diisi, jadi siapa pun boleh menyetujui setiap gerbang");
   if (![1, 2, 3].includes(p.keamanan?.asvs)) salah.push("keamanan.asvs harus 1, 2, atau 3");
+  if (p.versi !== undefined && (typeof p.versi !== "object" || p.versi === null || Array.isArray(p.versi) || Object.values(p.versi).some((v) => typeof v !== "string"))) salah.push('versi harus berisi nama alat dan versinya, misalnya {"flutter": "3.38.2"}');
+  if (p.awalanBranch !== undefined && !/^[a-z][a-z0-9-]*$/.test(p.awalanBranch)) salah.push('awalanBranch harus satu kata huruf kecil, misalnya "feat"');
   const uk = p.ukuranFile;
   const bulat = (n) => Number.isInteger(n) && n > 0;
   if (!uk) peringatan.push("ukuranFile belum diisi, jadi dipakai batas bawaan 300 baris");

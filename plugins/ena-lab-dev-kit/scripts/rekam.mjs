@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { catatIzinPr } from "./izin-pr.mjs";
 import { bacaSesi, catatRiwayat, folderCatatan, tulisSesi } from "./kemajuan.mjs";
 import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
 
@@ -11,8 +12,9 @@ const KEADAAN = { PostToolUse: "bekerja", UserPromptSubmit: "bekerja", Stop: "me
 const JEDA_PAPAN = 60000;
 
 try {
-  const { hook_event_name: kejadian, session_id: id, cwd, tool_input: masukan = {} } = masukanHook();
+  const { hook_event_name: kejadian, session_id: id, cwd, tool_input: masukan = {}, prompt } = masukanHook();
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], process.env.CLAUDE_PROJECT_DIR || cwd);
+  if (akar && kejadian === "UserPromptSubmit") catatIzinPr(akar, id, prompt);
   const lama = akar && bacaSesi(akar, id);
   if (lama) {
     const keadaan = kejadian === "SessionEnd" ? { bekerja: "terputus", menunggu: "ditutup" }[lama.keadaan] ?? lama.keadaan : KEADAAN[kejadian];

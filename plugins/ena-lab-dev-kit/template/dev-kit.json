@@ -2,6 +2,7 @@
   "nama": "nama-project",
   "adaLayar": true,
   "branchUtama": ["main"],
+  "awalanBranch": "feat",
   "perintah": {
     "test": "npm test",
     "testSatuFile": "npm test -- <file>",

@@ -1,0 +1,39 @@
+---
+name: temuan
+description: Aturan menempatkan hal yang ditemukan di tengah bangun, uji, review, analisis, atau rencana, misalnya bug, celah, atau usulan yang tidak ada di rencana PR. Pakai begitu ada temuan seperti itu, sebelum menulisnya di mana pun atau memperbaikinya.
+user-invocable: false
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+---
+
+# Menempatkan temuan
+
+Semua temuan di luar rencana PR dicatat di satu tempat, supaya tidak tercecer di dokumen dan branch yang berbeda. Daftar gabungannya ada di `TEMUAN.md`, dengan isi yang sama di setiap branch dan repo.
+
+## Tentukan tempatnya
+
+| Keadaan | Yang dilakukan |
+| --- | --- |
+| Kode PR ini sendiri yang salah atau belum memenuhi kriterianya | Bukan temuan. Diperbaiki di branch yang sama, dan ditulis di `hasil-uji.md` atau `hasil-review.md` |
+| Di luar rencana PR, dan PR ini tidak benar atau tidak aman tanpa itu | `--sifat wajib --asal branch-ini`. Dikerjakan di branch baru dari branch ini, lalu digabung kembali |
+| Masalah berbahaya yang sudah ada di branch utama sebelum PR ini | `--sifat wajib --asal branch-utama`. Dikerjakan di branch baru dari branch utama, supaya bisa dirilis tanpa menunggu fitur |
+| Berguna, tetapi PR ini bisa selesai tanpanya | `--sifat catat`. Dicatat saja, dan tidak menahan apa pun |
+| Menambah atau mengubah kebutuhan | `--sifat catat`, lalu usulkan sebagai fitur baru lewat `kebutuhan` |
+
+Usulkan tempatnya dengan satu kalimat alasan, dan biarkan pengguna mengoreksi. Bila ragu antara wajib dan catat, tanyakan sekali. Jangan mengerjakan temuan di branch PR.
+
+## Mencatat
+
+Periksa dulu daftarnya, supaya temuan yang sama tidak dicatat dua kali: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" daftar`
+
+```
+node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" catat <nama-fitur> --judul "<singkat>" --jenis <kebenaran|keamanan|struktur|layar|rencana|lain> --sifat <wajib|catat> --asal <branch-ini|branch-utama> --ringkasan "<masalah, akibat, dan arah perbaikan>"
+```
+
+- Bila perbaikannya di repo lain, tambahkan `--repo <nama repo>`. Jangan membuka atau mengubah repo itu.
+- Untuk mengubah: `... ubah <nomor> --sifat catat`, `--status selesai`, atau `--status batal`. Menurunkan temuan wajib menjadi catat atau batal hanya atas permintaan pengguna.
+- File di `docs/temuan/` dan `TEMUAN.md` tidak ditulis langsung.
+- Temuan keamanan yang masih terbuka ditulis ringkasannya saja. Rinciannya disampaikan di chat.
+
+Di dokumen lain cukup sebut nomornya, misalnya "dicatat sebagai T-1a2b". Jangan menyalin isinya.
+
+Setelah mencatat temuan wajib, minta pengguna meng-commit kode yang sudah ada, lalu mengetik `/ena-lab-dev-kit:bangun <nama-fitur>`. Dev-kit membuat branch-nya sendiri.

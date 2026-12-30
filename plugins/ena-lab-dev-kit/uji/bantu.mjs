@@ -58,7 +58,12 @@ export const isiGerbang1 = (akar) => {
   tulis(akar, `docs/fitur/${FITUR}/analisis.md`, ANALISIS);
 };
 export const isiGerbang2 = (akar) => tulis(akar, `docs/fitur/${FITUR}/rencana.md`, RENCANA);
-export const setujui = (akar, n, ...pr) => skrip(akar, "setujui.mjs", String(n), FITUR, ...pr);
+// Persetujuan ulang menampilkan perubahannya dulu, jadi perintahnya diketik sekali lagi.
+export const setujui = (akar, n, ...pr) => {
+  const ketik = () => skrip(akar, "setujui.mjs", String(n), FITUR, ...pr);
+  const r = ketik();
+  return r.stdout.startsWith("BELUM DICATAT") ? ketik() : r;
+};
 export const wajibBerhasil = (r) => assert.equal(r.status, 0, r.stdout + r.stderr);
 
 // BE sebagai induk dan FE sebagai pasangan.
@@ -85,4 +90,13 @@ export function siapDiInduk(be, rencana = BERSAMA) {
   tulis(be, `${D}/kontrak.md`, "# Kontrak\n");
   tulis(be, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
   wajibBerhasil(setujui(be, 2));
+}
+
+// Fitur yang rencananya disetujui sebelum ada branch pengumpul, jadi setiap PR langsung ke branch utama.
+export function caraLama(akar) {
+  const file = `${D}/persetujuan.json`;
+  const { alur, ...isi } = JSON.parse(baca(akar, file));
+  assert.equal(alur, "kumpul");
+  tulis(akar, file, `${JSON.stringify(isi, null, 2)}\n`);
+  g(akar, "commit", "-qm", "docs(tugas): cara lama", "--", file);
 }

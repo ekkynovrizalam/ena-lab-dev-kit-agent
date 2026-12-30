@@ -3,7 +3,7 @@ name: analisis
 description: Memodelkan alur proses, peran, status, dan data dari kebutuhan sebuah fitur dengan diagram Mermaid, lalu memeriksa kelengkapannya sebelum gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 1: Analisis
@@ -45,6 +45,8 @@ Setelah menulis, jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mj
 2. Jalankan agent `ena-lab-dev-kit:analysis-reviewer` dengan nama folder fiturnya. Beri dokumennya saja, bukan pendapatmu.
 3. Perbaiki temuan yang jawabannya sudah ada di kebutuhan. Temuan yang butuh keputusan ditanyakan ke pengguna. Yang belum terjawab ditandai `[PERLU DIJAWAB: ...]`.
 4. Bila jawabannya mengubah kebutuhan, perbarui `kebutuhan.md` juga supaya keduanya tidak bertentangan.
+
+Masalah di luar fitur ini yang ditemukan sambil menganalisis ditempatkan menurut skill `temuan`, bukan ditambahkan ke `analisis.md`.
 
 Di chat biasa agent tidak tersedia. Kerjakan pemeriksaannya sendiri dan katakan bahwa belum ada pemeriksa terpisah.
 

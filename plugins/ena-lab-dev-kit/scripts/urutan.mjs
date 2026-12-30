@@ -3,7 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, bacaJson, bacaPersetujuan, bacaProfil, gitAtauNull } from "./lib.mjs";
 import { repoTerkait } from "./pasangan.mjs";
+import { pakaiKumpul, refPengumpul, tambahAkhir } from "./alur.mjs";
 import { bacaAktif } from "./pr-aktif.mjs";
+import { catatanPr } from "./sumber.mjs";
 
 const KOLOM = { id: "pr", repo: "repo", isi: "isi", mulai: "mulai setelah", gabung: "gabung setelah" };
 const POLA_ID = /^[A-Z][A-Z0-9]{0,7}-\d+$/;
@@ -25,7 +27,7 @@ export function bacaUrutan(akar, fitur) {
     for (let j = i + 2; baris[j]?.trim().startsWith("|"); j++) {
       const isi = sel(baris[j]);
       const daftar = (k) => (isi[letak[k]] ?? "").split(/[,\s]+/).filter((s) => s && s !== "-");
-      if (isi.some(Boolean)) pr.push({ id: isi[letak.id] ?? "", repo: isi[letak.repo] ?? "", isi: isi[letak.isi] ?? "", mulai: daftar("mulai"), gabung: daftar("gabung") });
+      if (isi.some(Boolean)) pr.push({ id: isi[letak.id] ?? "", repo: isi[letak.repo] ?? "", isi: isi[letak.isi] ?? "", kriteria: isi[judul.indexOf("kriteria")] ?? "", mulai: daftar("mulai"), gabung: daftar("gabung") });
     }
     return pr;
   }
@@ -71,28 +73,32 @@ export function salahUrutan(pr, namaRepo) {
   return sisa.length ? [`${sisa.map((p) => p.id).join(", ")} saling menunggu, jadi tidak ada yang bisa selesai`] : [];
 }
 
-// PR dianggap digabung bila catatan persetujuannya sudah ada di branch utama. Cara ini juga berlaku untuk squash merge.
-function catatanDigabung(jalur, fitur) {
+// PR dianggap digabung bila catatan persetujuannya sudah ada di branch tujuannya, yaitu branch utama atau branch pengumpul. Cara ini juga berlaku untuk squash merge.
+function catatanDigabung(jalur, fitur, refTambahan = []) {
   const utama = bacaProfil(jalur)?.branchUtama?.[0] ?? "main";
   const file = `${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`;
-  return Object.assign({}, ...[utama, `origin/${utama}`].map((ref) => {
+  return Object.assign({}, ...[utama, `origin/${utama}`, ...refTambahan].map((ref) => {
     const isi = gitAtauNull(["show", `${ref}:${file}`], jalur);
     return isi ? JSON.parse(isi).pr ?? {} : {};
   }));
 }
 
 // Menambahkan status ke setiap PR: digabung, disetujui, dikerjakan, siap, menunggu, atau tidak diketahui.
-export function statusUrutan(akar, profil, fitur, pr = bacaUrutan(akar, fitur)) {
+export function statusUrutan(akar, profil, fitur, asli = bacaUrutan(akar, fitur)) {
+  const kumpul = pakaiKumpul(akar, fitur);
+  const pr = kumpul && asli.length ? tambahAkhir(asli) : asli;
   const { sendiri, jalur } = petaRepo(akar, profil, fitur);
   const digabung = new Map();
+  const diUtama = new Map();
   const disetujui = new Map();
   const dikerjakan = new Set();
   for (const [nama, letak] of jalur) {
-    digabung.set(nama, catatanDigabung(letak, fitur));
-    disetujui.set(nama, bacaPersetujuan(letak, fitur).pr ?? {});
+    diUtama.set(nama, catatanDigabung(letak, fitur));
+    digabung.set(nama, kumpul ? catatanDigabung(letak, fitur, refPengumpul(letak, fitur)) : diUtama.get(nama));
+    disetujui.set(nama, { ...catatanPr(letak, fitur), ...bacaPersetujuan(letak, fitur).pr });
     for (const id of Object.values(bacaAktif(letak, fitur))) dikerjakan.add(id);
   }
-  const dasar = new Map(pr.map((p) => [p.id, !jalur.has(p.repo) ? "tidak diketahui" : digabung.get(p.repo)[p.id] ? "digabung" : disetujui.get(p.repo)[p.id] ? "disetujui" : "belum"]));
+  const dasar = new Map(pr.map((p) => [p.id, !jalur.has(p.repo) ? "tidak diketahui" : (p.akhir ? diUtama : digabung).get(p.repo)[p.id] ? "digabung" : disetujui.get(p.repo)[p.id] ? "disetujui" : "belum"]));
   const belumDigabung = (daftar) => daftar.filter((d) => dasar.get(d) !== "digabung");
   const lengkap = pr.map((p) => {
     const tungguMulai = belumDigabung(p.mulai);

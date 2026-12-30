@@ -40,7 +40,7 @@ test("sambungkan menunggu gerbang 2, lalu menyalin dan meng-commit dokumen saja"
   wajibBerhasil(r);
   assert.match(r.stdout, /sudah dikirim/);
   assert.match(g(fe, "ls-tree", "-r", "--name-only", "HEAD"), /mockup\/01-daftar\.html/);
-  assert.equal(g(fe, "branch", "--show-current"), `fitur/${FITUR}`);
+  assert.equal(g(fe, "branch", "--show-current"), `feat/${FITUR}`);
   assert.deepEqual(g(fe, "show", "--format=", "--name-only", "HEAD").split("\n").sort(), [
     "TRACKER.md", `${D}/analisis.md`, `${D}/kebutuhan.md`, `${D}/kontrak.md`, `${D}/mockup/01-daftar.html`, `${D}/persetujuan.json`, `${D}/rencana.md`, `${D}/sumber.json`,
   ]);
@@ -72,7 +72,7 @@ test("rencana yang disetujui ulang di induk menghentikan pasangan sampai disambu
   wajibBerhasil(setujui(fe, 3, "FE-1"));
   wajibBerhasil(cek(fe, 3));
   tulis(be, `${D}/kontrak.md`, "# Kontrak 2\n");
-  assert.match(sambungkan(fe).stdout, /Di backend: Gerbang 2 .*kontrak\.md berubah/);
+  assert.match(sambungkan(fe).stdout, /sudah sama/); // revisi yang belum disetujui belum berlaku
   wajibBerhasil(setujui(be, 2));
   assert.match(cek(fe).stdout, /disetujui ulang setelah disalin/);
   assert.match(setujui(fe, 3, "FE-1").stdout, /disetujui ulang setelah disalin/);
@@ -80,6 +80,38 @@ test("rencana yang disetujui ulang di induk menghentikan pasangan sampai disambu
   assert.equal(baca(fe, `${D}/kontrak.md`), "# Kontrak 2\n");
   assert.equal(baca(fe, `${D}/hasil-uji.md`), "ok");
   assert.equal(cek(fe, 3).status, 1);
+});
+
+test("pasangan memakai versi yang disetujui, di branch mana pun project inti berada", () => {
+  const { be, fe } = pasangan();
+  siapDiInduk(be);
+  g(be, "switch", "-q", "main");
+  wajibBerhasil(skrip(fe, "sinkron.mjs", FITUR));
+  assert.equal(baca(fe, `${D}/kontrak.md`), "# Kontrak\n");
+  g(be, "switch", "-q", `feat/${FITUR}`);
+  tulis(be, `${D}/kontrak.md`, "# Belum disetujui\n");
+  assert.match(skrip(fe, "sinkron.mjs", FITUR).stdout, /kontrak\.md sedang direvisi di backend/);
+  wajibBerhasil(setujui(be, 2));
+  g(be, "switch", "-q", "main");
+  assert.match(cek(fe).stdout, /disetujui ulang setelah disalin/);
+  wajibBerhasil(skrip(fe, "sinkron.mjs", FITUR));
+  assert.equal(baca(fe, `${D}/kontrak.md`), "# Belum disetujui\n");
+  // Branch lama yang masih menyimpan versi sebelumnya tidak mengalahkan versi terbaru.
+  g(be, "branch", "lama", `feat/${FITUR}~1`);
+  assert.equal(skrip(fe, "sinkron.mjs", FITUR).stdout, "");
+});
+
+test("dokumen fitur yang sama tidak bisa dibuat di dua tempat", () => {
+  const { be, fe } = pasangan();
+  const cekSumber = (akar, nama, fitur = FITUR) => skrip(akar, "cek-sumber.mjs", nama, fitur).stdout;
+  siapDiInduk(be);
+  g(be, "switch", "-q", "main");
+  for (const p of ["kebutuhan", "analisis", "rencana"]) assert.match(cekSumber(fe, p), new RegExp(`hanya ditulis di project inti backend[\\s\\S]*dev-kit:${p} `));
+  assert.match(cekSumber(be, "kebutuhan"), /sudah ada di branch feat\/pengingat-tugas/);
+  assert.match(cek(be).stdout, /ada di branch feat\/pengingat-tugas[\s\S]*git switch/);
+  assert.match(cekSumber(fe, "kebutuhan", "fitur-baru"), /^Kamu di contoh/);
+  tulis(fe, "docs/fitur/khusus-fe/kebutuhan.md", "# FE\n");
+  assert.match(cekSumber(be, "kebutuhan", "khusus-fe"), /sudah dikerjakan terpisah di frontend/);
 });
 
 test("fitur terpisah di repo pasangan tidak ditimpa", () => {

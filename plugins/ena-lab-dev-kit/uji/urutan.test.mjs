@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { FITUR, RENCANA, SKRIP, URUTAN, baca, g, isiGerbang1, pasangan, perintah, repo, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { FITUR, RENCANA, SKRIP, URUTAN, baca, caraLama, g, isiGerbang1, pasangan, perintah, repo, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
 const sambungkan = (akar) => skrip(akar, "sambungkan.mjs", FITUR);
@@ -25,7 +25,7 @@ test("urutan PR dijaga di dua repo sampai prasyaratnya digabung", () => {
     tulis(akar, `${D}/hasil-uji.md`, file);
     tulis(akar, `${D}/hasil-review.md`, file);
     g(akar, "add", "src");
-    g(akar, "commit", "-qm", "kode");
+    g(akar, "commit", "-qm", "feat(tugas): kode");
   };
   const gabung = (akar) => {
     const b = g(akar, "branch", "--show-current");
@@ -99,6 +99,7 @@ test("PR dikenali sendiri, branch berikutnya dibuat, dan status.md sama di dua r
 | FE-1 | frontend | Tombol | KP-3 | - | BE-1 | - |
 | FE-2 | frontend | Layar | KP-4 | BE-2 | - | - |
 `);
+  caraLama(be);
   const ketik = (akar, nama, args) => {
     const r = spawnSync("node", [path.join(SKRIP, "jalankan-perintah.mjs")], {
       cwd: akar, encoding: "utf8", input: JSON.stringify({ command_name: `ena-lab-dev-kit:${nama}`, command_args: args, cwd: akar }),
@@ -112,7 +113,7 @@ test("PR dikenali sendiri, branch berikutnya dibuat, dan status.md sama di dua r
     tulis(akar, `${D}/hasil-uji.md`, file);
     tulis(akar, `${D}/hasil-review.md`, file);
     g(akar, "add", "src");
-    g(akar, "commit", "-qm", "kode");
+    g(akar, "commit", "-qm", "feat(tugas): kode");
   };
   ketik(fe, "sambungkan", FITUR);
   assert.match(ketik(be, "bangun", FITUR), /PR yang dikerjakan: BE-1[\s\S]*status\.md diperbarui di: contoh, frontend/);
@@ -149,7 +150,7 @@ test("PR dikenali sendiri, branch berikutnya dibuat, dan status.md sama di dua r
   assert.match(ketik(be, "bangun", FITUR), /BE-2 perlu branch baru, tetapi masih ada perubahan[\s\S]*src\/sisa\.js/);
   fs.rmSync(path.join(be, "src/sisa.js"));
   assert.match(ketik(be, "bangun", FITUR), /Branch baru dibuat untuk BE-2[\s\S]*PR yang dikerjakan: BE-2/);
-  assert.equal(g(be, "branch", "--show-current"), `fitur/${FITUR}-be-2`);
+  assert.equal(g(be, "branch", "--show-current"), `feat/${FITUR}-be-2`);
   assert.match(status(fe), /Selesai 1 dari 4 PR/);
   assert.equal(status(be), status(fe));
 

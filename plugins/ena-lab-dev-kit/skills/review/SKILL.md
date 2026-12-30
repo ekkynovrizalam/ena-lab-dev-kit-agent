@@ -3,6 +3,7 @@ name: review
 description: Memeriksa perubahan kode, layar, dan keamanan sebuah fitur dengan agent terpisah sebelum gerbang 3.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 4b: Review
@@ -24,7 +25,18 @@ Hasil: `hasil-review.md` di folder fitur, sesuai [template](template-hasil-revie
 3. Periksa ulang setiap temuan kritis dan tinggi di kodenya. Buang yang tidak terbukti dan catat alasannya.
 4. File yang disebut terlalu besar di atas ditulis sebagai temuan tinggi, karena gerbang 3 menolaknya. Perubahan pada `ukuranFile` di profil juga ditulis sebagai temuan, supaya manusia tahu batasnya dilonggarkan.
 5. Cocokkan perubahan dengan `rencana.md`, dan dengan `kontrak.md` bila ada. Beda dari kontrak adalah temuan tinggi. Yang dikerjakan tetapi tidak direncanakan, dan sebaliknya, ditulis sebagai temuan.
-6. Tulis `hasil-review.md`.
+6. Bila hasil skrip menyebut "DOKUMEN FITUR LAIN", sampaikan ke pengguna beserta perintahnya. Gerbang 3 menolaknya sampai diputuskan.
+7. Pisahkan temuan yang di luar rencana PR, termasuk celah lama dan masalah di repo lain, menurut skill `temuan`. Di `hasil-review.md` cukup sebut nomornya.
+8. Tulis `hasil-review.md`.
+
+## Celah keamanan yang masih terbuka
+
+Riwayat Git tidak bisa ditarik kembali. Jadi celah yang belum diperbaiki, termasuk celah lama dan celah di repo lain, ditulis berbeda:
+
+- **Di file:** isi kolom Jenis dengan `keamanan`, lalu tulis tingkatnya, jenis masalahnya secara umum, dan bagian aplikasinya. Contoh: "Pemeriksaan hak akses di backend perlu diperketat". Kolom Tempat berisi "disampaikan di chat". Jangan menulis nama file, nomor baris, endpoint, parameter, kode, atau langkah serangan di bagian mana pun dari file itu.
+- **Di chat:** sampaikan rincian lengkapnya dengan nomor temuan yang sama. Minta pengguna menyalinnya ke tempat tertutup milik tim sebelum percakapan dihapus, karena rinciannya tidak tersimpan di tempat lain.
+
+Aturan yang sama berlaku untuk pesan commit, judul dan deskripsi PR, serta dokumen lain di folder fitur. Setelah celahnya diperbaiki di perubahan ini, statusnya menjadi "diperbaiki" dan rinciannya boleh ditulis.
 
 ## Tingkat temuan
 
@@ -35,10 +47,10 @@ Hasil: `hasil-review.md` di folder fitur, sesuai [template](template-hasil-revie
 | Sedang | Salah pada keadaan jarang, atau menyulitkan perawatan | Diperbaiki atau dicatat dengan alasan |
 | Rendah | Perapian | Boleh diabaikan |
 
-Jangan memperbaiki kode di tahap ini. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan, jalankan `uji` dan `review` lagi, karena hasil lama tidak berlaku untuk kode baru.
+Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu, karena gerbang 3 menunggunya. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan, jalankan `uji` dan `review` lagi, karena hasil lama tidak berlaku untuk kode baru.
 
 ## Selesai
 
 Sebutkan jumlah temuan per tingkat, lalu jelaskan yang kritis dan tinggi dalam bahasa sederhana. Untuk fitur yang menyentuh login, peran, atau data pribadi, sarankan pengguna juga menjalankan `/security-review`.
 
-Bila tidak ada lagi yang menahan: manusia membaca diff, commit kodenya, lalu penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.
+Bila tidak ada lagi yang menahan: manusia membaca diff, commit kodenya dengan pesan yang kamu siapkan di blok tersendiri, lalu penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.

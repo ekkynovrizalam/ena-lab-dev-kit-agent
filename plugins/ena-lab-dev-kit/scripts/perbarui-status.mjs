@@ -8,6 +8,7 @@ import { sel } from "./dokumen.mjs";
 import { tulisLangkah } from "./kemajuan.mjs";
 import { KOLOM, susunPapan } from "./papan.mjs";
 import { prBranchIni } from "./pr-aktif.mjs";
+import { perbaruiDaftar } from "./temuan.mjs";
 import { tulisPapan } from "./tulis-papan.mjs";
 import { bacaUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
@@ -37,6 +38,7 @@ jalankan(() => {
   const profil = wajibProfil(akar);
   const papan = susunPapan(akar, profil);
   tulisPapan(papan);
+  perbaruiDaftar(akar, profil);
   const urutan = bacaUrutan(akar, fitur);
   if (!urutan?.length) return;
   const { sendiri, jalur, pr, milikSendiri } = statusUrutan(akar, profil, fitur, urutan);

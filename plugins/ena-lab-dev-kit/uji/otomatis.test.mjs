@@ -57,15 +57,15 @@ test("dokumen terbaru diambil di branch bernomor bila branch lamanya sudah digab
   const { be, fe } = pasangan();
   siapDiInduk(be);
   ketik(fe, "bangun");
-  g(fe, "push", "-q", "origin", `fitur/${FITUR}:main`);
+  g(fe, "push", "-q", "origin", `feat/${FITUR}:main`);
   g(fe, "switch", "-q", "main");
-  g(fe, "merge", "-q", `fitur/${FITUR}`);
+  g(fe, "merge", "-q", `feat/${FITUR}`);
   tulis(be, `${D}/kontrak.md`, "# Kontrak 2\n");
   wajibBerhasil(setujui(be, 2));
-  g(fe, "branch", "-q", "-m", `fitur/${FITUR}`, "lama");
-  g(fe, "branch", `fitur/${FITUR}`, "lama");
+  g(fe, "branch", "-q", "-m", `feat/${FITUR}`, "lama");
+  g(fe, "branch", `feat/${FITUR}`, "lama");
   const r = ketik(fe, "review");
-  assert.equal(g(fe, "branch", "--show-current"), `fitur/${FITUR}-2`, r);
+  assert.equal(g(fe, "branch", "--show-current"), `feat/${FITUR}-2`, r);
   assert.equal(baca(fe, `${D}/kontrak.md`), "# Kontrak 2\n");
 });
 

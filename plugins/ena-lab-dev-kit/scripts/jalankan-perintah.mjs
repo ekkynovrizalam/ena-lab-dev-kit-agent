@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { adalahTemuan } from "./temuan.mjs";
 import { catatRiwayat, mulaiTahap, prAktif } from "./kemajuan.mjs";
 
 const FOLDER = path.dirname(fileURLToPath(import.meta.url));
@@ -14,15 +15,21 @@ const FOLDER = path.dirname(fileURLToPath(import.meta.url));
 const PERINTAH = {
   setujui: (arg) => [["setujui.mjs", ...arg]],
   sambungkan: ([fitur = ""]) => [["sambungkan.mjs", fitur]],
-  kebutuhan: () => [],
-  analisis: () => [],
+  kebutuhan: ([fitur = ""]) => [["cek-sumber.mjs", "kebutuhan", fitur]],
+  analisis: ([fitur = ""]) => [["cek-sumber.mjs", "analisis", fitur]],
   pantau: () => [["pantau.mjs", "--buka"]],
-  rencana: ([fitur = ""]) => [["cek-gerbang.mjs", "1", fitur]],
-  bangun: ([fitur = "", pr = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr]],
-  uji: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur]],
+  rencana: ([fitur = ""]) => [["cek-sumber.mjs", "rencana", fitur], ["cek-gerbang.mjs", "1", fitur]],
+  // Temuan dikerjakan di branch perbaikannya sendiri, jadi gerbang fiturnya tidak diperiksa di sini.
+  bangun: ([fitur = "", pr = ""], akar) => (untukTemuan(akar, fitur, pr) ? [] : [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur]]).concat([["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"]]),
+  uji: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-versi.mjs"]],
   lihat: ([fitur = ""]) => [["sinkron.mjs", fitur], ["lihat.mjs", fitur, "--buka"]],
   review: ([fitur = ""]) => [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["siapkan-diff.mjs", fitur]],
 };
+
+function untukTemuan(akar, fitur, pr) {
+  if (adalahTemuan(pr)) return true;
+  return !pr && akar && /^[a-z0-9-]+$/.test(fitur) && adalahTemuan(prAktif(akar, fitur));
+}
 
 function keluar(isi) {
   console.log(JSON.stringify(isi));
@@ -52,11 +59,11 @@ try {
     };
     const kejadian = (akhir) => catatRiwayat(akar, { fitur, pr: prAktif(akar, fitur), teks: `${nama}${nama === "setujui" ? ` ${arg.find((a) => /^\d$/.test(a)) ?? ""}` : ""} ${akhir}` });
     const hasil = [];
-    for (const [skrip, ...sisa] of PERINTAH[nama](arg)) {
+    for (const [skrip, ...sisa] of PERINTAH[nama](arg, akar)) {
       const r = spawnSync(process.execPath, [path.join(FOLDER, skrip), ...sisa], { cwd, encoding: "utf8" });
       const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
       if (r.status !== 0) {
-        catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL): /, "").slice(0, 200)}`));
+        catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL|BELUM DICATAT): /, "").slice(0, 200)}`));
         if (nama !== "pantau") perbaruiStatus();
         keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
       }

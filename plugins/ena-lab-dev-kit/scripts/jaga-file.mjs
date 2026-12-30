@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_PERSETUJUAN, bacaProfil, cocokGlob, gitAtauNull, masukanHook, tolakHook } from "./lib.mjs";
+import { pesanCelah, rincianCelah } from "./celah.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { jalurAsli } from "./wilayah.mjs";
 
@@ -11,6 +12,13 @@ if (tujuan) {
   const file = jalurAsli(path.resolve(cwd, tujuan));
   if (path.basename(file).toLowerCase() === FILE_PERSETUJUAN) {
     tolakHook(`${FILE_PERSETUJUAN} hanya ditulis oleh /ena-lab-dev-kit:setujui yang diketik manusia.`);
+  }
+  if (/^hasil-(review|uji)\.md$/.test(path.basename(file)) && typeof masukan.content === "string") {
+    const { salah } = rincianCelah(masukan.content);
+    if (salah.length) tolakHook(pesanCelah(path.basename(file), salah));
+  }
+  if (/[\\/]docs[\\/]temuan[\\/][^\\/]+$/.test(file)) {
+    tolakHook("File temuan ditulis lewat catat-temuan.mjs, supaya salinannya ikut tersimpan dan daftarnya diperbarui.");
   }
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
   const profil = akar && bacaProfil(akar);

@@ -24,7 +24,10 @@
 
 Fitur dikerjakan lewat plugin ena-lab-dev-kit. Dokumennya di `docs/fitur/<nama-fitur>/` dan statusnya di `TRACKER.md`.
 
-- Kode hanya di-commit manusia. Agent menyiapkan usulan pesan commit.
+- Commit, push, merge, dan tag hanya dilakukan manusia. Agent menyiapkan pesan commit sebagai teks, dan membuat pull request hanya bila pengguna memintanya.
+- Rincian celah keamanan yang masih terbuka tidak ditulis di file mana pun, karena riwayat Git tidak bisa ditarik kembali. Sampaikan di chat.
+- Nama branch: `feat/<fitur>`, `feat/<fitur>-<pr>`, `fix/<fitur>-<temuan>`, dan `fix/<temuan>`, huruf kecil dengan tanda hubung. Branch fitur dan temuan dibuat dev-kit, bukan diketik sendiri.
+- Hal di luar rencana PR dicatat sebagai temuan lewat dev-kit. Daftarnya di `TEMUAN.md`.
 - Persetujuan gerbang hanya dicatat lewat perintah `setujui` yang diketik manusia.
 - Data pribadi asli dan kredensial tidak masuk ke sesi AI.
 - Agent hanya membaca repo ini. Bila butuh folder lain, tanyakan letaknya dan tunggu jawabannya. Jangan mencari di komputer pengguna.

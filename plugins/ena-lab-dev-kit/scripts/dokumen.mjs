@@ -2,8 +2,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, FOLDER_MOCKUP, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
+  FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, FOLDER_MOCKUP, FOLDER_TEMUAN, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
 } from "./lib.mjs";
+import { branchFitur, branchMilikFitur, branchSerupa } from "./nama-branch.mjs";
+import { bacaAktif } from "./pr-aktif.mjs";
 
 const AKHIRAN_DOKUMEN = new Set([".md", ".mmd", ".png", ".jpg", ".jpeg", ".webp", ".pdf"]);
 const BARIS_JUDUL = "| Fitur | Pemilik | 1. Kebutuhan | 2. Rencana | 3. Review | 4. Rilis | Catatan berikutnya |";
@@ -52,7 +54,7 @@ export function identitas(akar) {
 }
 
 const daftarStage = (akar) => git(["diff", "--cached", "--name-only", "-z", "--no-renames"], akar).split("\0").filter(Boolean);
-const bolehCommit = (fitur) => (f) => f === FILE_TRACKER || f.startsWith(`${FOLDER_FITUR}/${fitur}/`);
+const bolehCommit = (fitur) => (f) => f === FILE_TRACKER || f.startsWith(`${FOLDER_FITUR}/${fitur}/`) || (f.startsWith(`${FOLDER_TEMUAN}/`) && f.endsWith(".md"));
 
 export function periksaRepo(akar, fitur) {
   const gitDir = path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim());
@@ -79,22 +81,43 @@ function buatBranch(akar, tujuan) {
   return tujuan;
 }
 
+// Fitur lain yang memiliki branch ini, menurut namanya atau catatan PR-nya.
+function pemilikBranch(akar, profil, branch, fitur) {
+  const milik = (f) => branchMilikFitur(akar, profil, branch, f);
+  const folder = path.join(akar, FOLDER_FITUR);
+  if (milik(fitur) || !fs.existsSync(folder)) return null;
+  return fs.readdirSync(folder, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== fitur).map((d) => d.name)
+    .find((f) => milik(f) || bacaAktif(akar, f)[branch]) ?? null;
+}
+
 // Dokumen tidak pernah masuk langsung ke branch utama.
 export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
   const branch = gitAtauNull(["branch", "--show-current"], akar);
   if (!branch) throw new Tolak("Repo sedang tidak berada di branch mana pun.");
-  if (!(profil.branchUtama ?? ["main", "master"]).includes(branch)) return branch;
+  if (!(profil.branchUtama ?? ["main", "master"]).includes(branch)) {
+    const pemilik = bolehBuat && gitAtauNull(["cat-file", "-e", `HEAD:${FOLDER_FITUR}/${fitur}`], akar) === null ? pemilikBranch(akar, profil, branch, fitur) : null;
+    if (pemilik) {
+      const utama = profil.branchUtama?.[0] ?? "main";
+      throw new Tolak(`Branch ${branch} dipakai fitur ${pemilik}. Supaya dokumen ${fitur} tidak ikut masuk PR fitur itu, simpan dulu pekerjaan kodenya, jalankan git switch ${utama}, lalu ketik perintah ini lagi. Dokumen yang belum di-commit ikut terbawa.`);
+    }
+    return branch;
+  }
   if (!bolehBuat) throw new Tolak(`Gerbang 3 disetujui di branch fitur, bukan di ${branch}.`);
-  const tujuan = `fitur/${fitur}`;
-  const ada = (b) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null;
-  if (ada(tujuan)) {
+  const tujuan = branchFitur(akar, profil, fitur);
+  const ada = (b) => branchSerupa(akar, profil, b);
+  const lama = ada(tujuan);
+  if (lama) {
     // Dokumen yang sudah ada di branch utama berarti branch lamanya pernah digabung, jadi dipakai branch bernomor.
     if (fs.existsSync(path.join(akar, FOLDER_FITUR, fitur, FILE_SUMBER))) {
       let n = 2;
       while (ada(`${tujuan}-${n}`)) n++;
       return buatBranch(akar, `${tujuan}-${n}`);
     }
-    throw new Tolak(`Kamu di ${branch}, padahal branch ${tujuan} sudah ada. Pindah ke branch itu dulu.`);
+    throw new Tolak(`Kamu di ${branch}, padahal branch ${lama} sudah ada. Pindah dulu dengan: git switch ${lama}`);
+  }
+  // Branch milik rekan yang belum ada di komputer ini tidak dibuat ulang dengan isi yang berbeda.
+  if (gitAtauNull(["cat-file", "-e", `origin/${tujuan}:${FOLDER_FITUR}/${fitur}`], akar) !== null && gitAtauNull(["merge-base", "--is-ancestor", `origin/${tujuan}`, "HEAD"], akar) === null) {
+    throw new Tolak(`Branch ${tujuan} sudah ada di server. Pindah dulu dengan: git switch ${tujuan}`);
   }
   return buatBranch(akar, tujuan);
 }
@@ -109,7 +132,8 @@ export function simpanDokumen(akar, fitur, pesan, tulis) {
   const trackerLama = fs.existsSync(tracker) ? fs.readFileSync(tracker) : null;
   try {
     tulis(folder, tracker);
-    git(["add", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER, ...TANPA_FILE_SISTEM], akar);
+    const ikut = [FILE_TRACKER, FOLDER_TEMUAN].filter((f) => fs.existsSync(path.join(akar, f)));
+    git(["add", "--", `${FOLDER_FITUR}/${fitur}`, ...ikut, ...TANPA_FILE_SISTEM], akar);
     const akanCommit = daftarStage(akar);
     if (!akanCommit.length) return false;
     const lolos = akanCommit.filter((f) => !bolehCommit(fitur)(f));
@@ -118,6 +142,7 @@ export function simpanDokumen(akar, fitur, pesan, tulis) {
     return true;
   } catch (e) {
     gitAtauNull(["reset", "-q", "--", `${FOLDER_FITUR}/${fitur}`, FILE_TRACKER], akar);
+    gitAtauNull(["reset", "-q", "--", FOLDER_TEMUAN], akar);
     if (fs.existsSync(folder)) for (const f of semuaFile(folder)) if (!cadangan.has(f)) fs.rmSync(f);
     for (const [f, isi] of cadangan) fs.writeFileSync(f, isi);
     if (!folderLama) fs.rmSync(folder, { recursive: true, force: true });
@@ -134,11 +159,11 @@ export function kirimDokumen(akar, profil, branch) {
     return;
   }
   const utama = profil.branchUtama?.[0] ?? "main";
-  const dasar = gitAtauNull(["rev-parse", "--verify", `refs/remotes/origin/${branch}`], akar)
-    ?? gitAtauNull(["merge-base", "HEAD", `refs/remotes/origin/${utama}`], akar);
-  const kodeBelumKirim = dasar === null
-    ? null
-    : git(["log", "--format=", "--name-only", "-z", "--no-renames", `${dasar}..HEAD`], akar).split(/[\0\n]/).filter((f) => f && !berkasDokumen(f));
+  // Commit yang sudah ada di branch mana pun di server tidak dihitung, misalnya kode PR lain yang sudah digabung.
+  const adaServer = [branch, utama].some((b) => gitAtauNull(["rev-parse", "--verify", `refs/remotes/origin/${b}`], akar) !== null);
+  const kodeBelumKirim = adaServer
+    ? git(["log", "--format=", "--name-only", "-z", "--no-renames", "HEAD", "--not", "--remotes=origin"], akar).split(/[\0\n]/).filter((f) => f && !berkasDokumen(f))
+    : null;
   if (kodeBelumKirim === null || kodeBelumKirim.length) {
     console.log(`Belum dikirim ke server, karena branch ini juga membawa commit kode. Anggota teknis perlu menjalankan: git push -u origin ${branch}`);
     return;

@@ -2,7 +2,8 @@
 // Hanya mengingatkan. Yang menahan adalah skrip setujui di gerbang 3.
 import fs from "node:fs";
 import path from "node:path";
-import { bacaProfil, dasarBranch, gitAtauNull, masukanHook } from "./lib.mjs";
+import { dasarPr } from "./alur.mjs";
+import { bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
 import { jelaskan, periksaFile } from "./ukuran.mjs";
 
 const { tool_input: masukan = {}, cwd = process.cwd() } = masukanHook();
@@ -13,7 +14,7 @@ if (tujuan && fs.existsSync(tujuan)) {
   const profil = akar && bacaProfil(akar);
   if (profil) {
     const rel = path.relative(akar, fs.realpathSync(tujuan)).split(path.sep).join("/");
-    const salah = periksaFile(akar, profil, rel, dasarBranch(akar, profil) ?? "HEAD");
+    const salah = periksaFile(akar, profil, rel, dasarPr(akar, profil)?.dasar ?? "HEAD");
     if (salah) {
       console.log(JSON.stringify({
         hookSpecificOutput: {

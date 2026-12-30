@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.8.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.11.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -51,12 +51,16 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 
 | Penjaga | Yang dicegah |
 | --- | --- |
-| Hook perintah | Agent menjalankan commit, push, tag, merge, atau perintah `gh` yang mengubah isi repo |
+| Hook perintah | Agent menjalankan commit, push, tag, merge, atau perintah `gh` yang mengubah isi repo. Membuat pull request hanya bila diminta |
 | Hook wilayah | Agent membuka folder di luar repo tanpa izin. Pengguna ditanya dulu, juga di mode otomatis |
 | Hook file | Agent menulis `persetujuan.json` atau mengubah repo terkait; `test-writer` menulis di luar folder test |
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
 | Skrip `sinkron` | Repo pasangan memakai dokumen yang belum disetujui atau sudah ketinggalan |
-| Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md` |
+| Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md`, dokumen fitur lain yang ikut masuk PR, dan rincian celah terbuka di tabel temuan |
+| Aturan branch | Agent membuat branch dengan nama di luar aturan. Branch yang dibuat orang tidak diperiksa |
+| Daftar temuan | Gerbang 3 selama temuan wajib belum selesai dan digabung |
+| Pemeriksa sumber | `kebutuhan`, `analisis`, dan `rencana` diketik di repo yang salah, atau fitur yang sama dibuat dua kali |
+| Hook Git `commit-msg` | Pesan commit di luar `tipe(scope): ringkasan`, di clone yang pernah menjalankan `bangun` |
 | Pemeriksa gambar | Gerbang 1 tanpa diagram use case dan proses bisnis, gerbang 2 tanpa mockup untuk fitur yang punya layar, diagram yang tidak bisa digambar, dan mockup yang berisi skrip atau isi dari internet |
 | Pemeriksa ukuran | File baru yang melewati batas, dan file lama yang besar tetapi terus bertambah, di gerbang 3 |
 
@@ -75,7 +79,7 @@ Hook tidak bisa mengenali semua cara. Skrip yang membuka file sendiri bisa memba
 ```bash
 claude plugin validate . --strict
 cd plugins/ena-lab-dev-kit
-node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs uji/gambar.test.mjs
+node --test uji/*.test.mjs
 claude plugin eval .
 ```
 

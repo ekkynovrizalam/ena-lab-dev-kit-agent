@@ -54,7 +54,7 @@ Di awal `kebutuhan`, Claude bertanya apakah fiturnya dikerjakan **bersama** atau
 **Bersama** berarti kebutuhan, analisis, dan rencana dibuat sekali di project inti, misalnya backend:
 
 1. Di project inti: `kebutuhan`, `analisis`, `setujui 1`, `rencana`, `setujui 2`. Rencananya mencakup kedua repo dan menghasilkan `kontrak.md`.
-2. Di kedua repo, boleh bersamaan: `bangun`, `uji`, `review`, dan `setujui 3`. Repo pasangan mengambil dokumen yang sudah disetujui dari project inti secara otomatis. Dev-kit menjaga urutannya, lihat bagian berikutnya.
+2. Di kedua repo, boleh bersamaan: `bangun`, `uji`, `review`, dan `setujui 3`. Repo pasangan mengambil versi terakhir yang disetujui di project inti secara otomatis, di branch mana pun project inti sedang berada. Revisi yang belum disetujui tidak ikut, dan Claude memberi tahu bila ada. Dev-kit menjaga urutannya, lihat bagian berikutnya.
 3. Uji gabungan di staging sebelum rilis.
 
 Bila rencana atau kontrak berubah, setujui ulang di project inti, lalu ketik `bangun` lagi di repo pasangan. Dokumennya diperbarui sendiri, dan Claude menyebutkan apa yang perlu disesuaikan. Salinan di repo pasangan tidak diubah dengan tangan. Bila telanjur berubah, `/ena-lab-dev-kit:sambungkan pengingat-tugas` mengembalikannya.
@@ -67,8 +67,20 @@ Dokumennya tetap disalin dan di-commit di repo pasangan, supaya anggota tim yang
 
 Setiap PR punya nama di tabel "Urutan kerja" di `rencana.md`, misalnya `BE-1` dan `FE-1`. Tabel itu juga mencatat apa yang ditunggu:
 
-- **Mulai setelah:** `bangun` berhenti sampai PR itu digabung ke branch utama.
+- **Mulai setelah:** `bangun` berhenti sampai PR itu digabung.
 - **Gabung setelah:** boleh dibangun sekarang, tetapi `setujui 3` berhenti sampai PR itu digabung.
+
+**Ke mana PR digabung.** Bila satu repo punya beberapa PR, semuanya digabung dulu ke branch fitur, misalnya `feat/pengingat-tugas`. Setelah semua jadi, satu PR akhir membawanya ke branch utama. Fitur yang cukup satu PR per repo langsung ke branch utama.
+
+1. `bangun` membuat branch untuk satu PR dari branch fitur.
+2. Setelah `setujui 3`, PR itu digabung ke branch fitur. Ketik `bangun` lagi untuk PR berikutnya.
+3. Setelah semua PR di repo itu digabung, `bangun` pindah ke branch fitur dan menyiapkan PR akhir, misalnya `BE-AKHIR`. Jalankan `uji`, `review`, dan `setujui 3` sekali lagi untuk gabungannya, lalu buat PR ke branch utama.
+
+Branch fitur perlu mengambil perubahan dari branch utama supaya tidak bentrok di akhir. `bangun` memberi tahu bila sudah tertinggal, lengkap dengan perintahnya. Di tengah jalan itu hanya pengingat, sedangkan sebelum PR akhir wajib.
+
+Cara ini ditentukan saat `setujui 2` yang pertama. Fitur yang rencananya sudah disetujui sebelum versi 0.11.0 tetap menggabungkan setiap PR langsung ke branch utama sampai selesai. Hal yang sama berlaku bila kedua repo saling menunggu, karena isinya harus masuk branch utama bergantian.
+
+Bila CI hanya berjalan untuk PR ke branch utama, PR kecil tidak ikut diperiksa. `setujui 3` memberi tahu bila itu terjadi di project-mu.
 
 Kamu tidak perlu menyebut nama PR. Perintahnya selalu sama:
 
@@ -84,6 +96,48 @@ Status semua PR ada di `docs/fitur/<fitur>/status.md`, dengan isi yang sama di s
 Yang diperiksa adalah penggabungan kode. Apakah server sudah dipasang di staging atau produksi tetap diperiksa orang yang merilis.
 
 Kerjakan satu PR sampai `setujui 3` dan merge, baru lanjut ke berikutnya. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
+
+## Nama branch
+
+Semua repo memakai aturan yang sama, dengan huruf kecil dan tanda hubung. Branch-nya dibuat dev-kit, jadi kamu tidak perlu mengetik namanya.
+
+| Nama | Untuk | Dibuat dari | Dibuat saat |
+| --- | --- | --- | --- |
+| `feat/pengingat-tugas` | Kebutuhan sampai rencana, lalu tempat mengumpulkan PR | Branch utama | `setujui 1` di project inti, atau `bangun` pertama di repo pasangan |
+| `feat/pengingat-tugas-be-2` | Pekerjaan satu PR | Branch fitur | `bangun`, setelah PR sebelumnya digabung |
+| `fix/pengingat-tugas-t-1a2b` | Temuan wajib di tengah fitur | Branch yang sedang dikerjakan | `bangun`, bila ada temuan wajib |
+| `fix/t-1a2b` | Masalah lama, atau catatan yang dikerjakan belakangan | Branch utama | `bangun` |
+
+Bila fiturnya cukup satu PR, kodenya ditulis langsung di `feat/pengingat-tugas`, bersama dokumennya. Awalan `feat` diatur sekali di `awalanBranch` pada profil project inti, dan repo pasangan mengikutinya. Branch lama dengan awalan `fitur/` atau `feature/` tetap dikenali dan tidak perlu diganti namanya.
+
+Claude ditolak bila membuat branch di luar aturan ini. Untuk pekerjaan lain, yang diterima adalah `fix/`, `hotfix/`, `chore/`, `docs/`, `refactor/`, `test/`, `perf/`, `build/`, `ci/`, dan `release/`. Branch yang kamu buat sendiri di terminal tidak diperiksa.
+
+## Bila ada temuan di tengah jalan
+
+Saat `uji` atau `review`, sering ada masalah yang bukan bagian dari PR. Claude mengusulkan tempatnya, dan kamu bisa mengoreksi:
+
+| Keadaan | Yang terjadi |
+| --- | --- |
+| Kode PR ini sendiri yang salah | Diperbaiki di branch yang sama |
+| Harus beres supaya PR ini benar | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch ini |
+| Masalah berbahaya yang sudah lama ada | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch utama |
+| Bisa menunggu | **Dicatat** saja, dan tidak menahan apa pun |
+
+Untuk temuan wajib, commit dulu kode yang ada, lalu ketik `bangun` seperti biasa. Dev-kit menyimpan catatan uji dan review, lalu membuat branch perbaikannya. Setelah selesai dan di-commit, ketik `bangun` lagi untuk mendapat perintah penggabungannya. `setujui 3` menunggu sampai temuan wajib benar-benar digabung.
+
+Untuk mengerjakan catatan yang tidak wajib, sebutkan nomornya: `bangun pengingat-tugas T-1a2b`.
+
+Semua temuan dari semua branch, di BE dan FE, terkumpul di satu file: `TEMUAN.md`. Isinya sama di mana pun dibuka, dan dibuat ulang otomatis, jadi tidak ikut di-commit. Yang di-commit adalah satu file kecil per temuan di `docs/temuan/`. Salinannya juga disimpan di komputermu, jadi catatan tidak hilang bila branch-nya dihapus.
+
+## Setelah gerbang 3
+
+`setujui 3` menampilkan perintah untuk mengirim kode, lalu judul, deskripsi, dan tautan PR. Kirim kodenya dulu, lalu buat PR lewat tautan itu atau ketik "buatkan PR-nya" ke Claude. Merge selalu kamu yang melakukan. Setelah merge, tetap di branch itu dan ketik `bangun`. Dev-kit membuat branch untuk PR berikutnya.
+
+Claude membuat PR hanya bila kamu memintanya di pesan terakhir. Selain itu, kamu ditanya dulu. Kamu juga ditanya bila branch tujuannya tidak sesuai alur atau gerbang 3-nya belum disetujui. Commit, push, dan merge tetap ditolak. Di GitHub, Claude membutuhkan `gh` yang sudah login atau konektor GitHub.
+
+## Celah keamanan yang belum diperbaiki
+
+Rinciannya hanya disampaikan di chat, karena file di Git tidak bisa ditarik kembali. Salin ke tempat tertutup milik tim sebelum mengetik `/clear`. Di `hasil-review.md` hanya ada ringkasannya. Dev-kit memeriksa tabel temuannya saja, jadi tetap baca bagian lain sebelum menyetujui.
 
 ## Memantau proses
 
@@ -101,7 +155,15 @@ Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi t
 
 **"Claude ingin membuka ... di luar repo ini."** Izinkan hanya bila kamu memang memintanya. Bila tidak, tolak.
 
-**"Gerbang 1 perlu disetujui ulang."** Dokumennya berubah setelah disetujui. Baca perubahannya, lalu ketik `setujui` lagi. Gerbang sesudahnya ikut dibuka ulang.
+**"Gerbang 1 perlu disetujui ulang."** Dokumennya berubah setelah disetujui. Dev-kit menampilkan bagian yang berubah saja. Baca, lalu ketik `setujui` lagi. Gerbang sesudahnya ikut dibuka ulang.
+
+**"Belum dicatat."** Dev-kit baru menampilkan perubahannya. Bila sudah dibaca dan benar, ketik perintah yang sama sekali lagi.
+
+**"Branch ini juga membawa dokumen fitur lain."** Jalankan perintah yang ditampilkan untuk mengeluarkannya. Filenya tetap ada di komputermu. Bila memang harus ikut, ketik `setujui 3 <fitur> sertakan <fitur-lain>`.
+
+**"Versi berbeda."** Alat di komputermu tidak sama dengan yang dipakai project atau CI, jadi hasil test-nya bisa berbeda. Pindah versi dulu, lalu ketik `uji` lagi.
+
+**"Commit ditolak."** Baris pertama pesannya harus seperti `feat(pengingat-tugas): kirim pengingat harian`. Biasanya yang tersalin adalah teks lain dari chat.
 
 **"Masih punya pertanyaan terbuka."** Cari tanda `[PERLU DIJAWAB` di dokumen, jawab, lalu hapus tandanya.
 

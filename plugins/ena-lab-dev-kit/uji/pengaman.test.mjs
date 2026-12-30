@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { SKRIP, FITUR, PROFIL, RENCANA, g, tulis, baca, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
+import { SKRIP, FITUR, PROFIL, RENCANA, g, tulis, baca, caraLama, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
 
 test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", () => {
   for (const c of [
@@ -14,7 +14,7 @@ test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", (
     "/usr/bin/git push", "git.exe push", "C:\\Git\\bin\\git.exe push", "sudo git push", "env A=1 git push", "bash -c 'git push'", 'sh -c "cd x && git commit -m y"',
     'eval "git push"', "eval git push", "echo $(git push)", 'echo "`git push`"', "git \\\n  push", "git tag v1", "git tag --sort=x v1", "git tag -d v1", "git tag -f v1", "git tag -a v1 -m x", "git merge main",
     "git rebase main", "git cherry-pick a", "git revert a", "git pull", "git -c alias.x=commit x", "git config alias.x commit",
-    "gh pr merge 1", "gh release create v1", "gh api -X PUT repos/a/b/pulls/1/merge", "gh api repos/a/b/contents/x -X PUT -f a=b",
+    "gh pr merge 1", "gh pr create --base x && git push", "gh -R a/b pr merge 3", "gh release create v1", "gh api -X PUT repos/a/b/pulls/1/merge", "gh api repos/a/b/contents/x -X PUT -f a=b",
     "npm version patch", `node -e "require('child_process').execSync('git commit -m x')"`, `python3 -c "import subprocess; subprocess.run(['git','push'])"`,
     "bash <<EOF\ngit push\nEOF", "cat <<EOF\n$(git push)\nEOF", "if true; then git push; fi", "cmd /c git push", "timeout 5 git commit",
   ]) assert.equal(perintah(c), "deny", c);
@@ -77,12 +77,12 @@ test("setujui gerbang 1 membuat branch, meng-commit dokumen saja, dan mengirimny
   tulis(akar, "src/baru.js", "x\n");
   const r = setujui(akar, 1);
   wajibBerhasil(r);
-  assert.equal(g(akar, "branch", "--show-current"), `fitur/${FITUR}`);
+  assert.equal(g(akar, "branch", "--show-current"), `feat/${FITUR}`);
   assert.deepEqual(g(akar, "show", "--format=", "--name-only", "HEAD").split("\n").sort(), [
     "TRACKER.md", `docs/fitur/${FITUR}/analisis.md`, `docs/fitur/${FITUR}/kebutuhan.md`, `docs/fitur/${FITUR}/persetujuan.json`,
   ]);
   assert.match(r.stdout, /sudah dikirim/);
-  assert.equal(g(akar, "rev-parse", "HEAD"), g(akar, "rev-parse", `origin/fitur/${FITUR}`));
+  assert.equal(g(akar, "rev-parse", "HEAD"), g(akar, "rev-parse", `origin/feat/${FITUR}`));
   assert.match(g(akar, "status", "--porcelain"), /src\/a\.js[\s\S]*src\/baru\.js/);
   assert.match(baca(akar, "TRACKER.md"), /\| pengingat-tugas \| Dewi \| Disetujui Dewi, \d{4}-\d\d-\d\d \|/);
 });
@@ -149,7 +149,7 @@ test("alur penuh sampai gerbang 3, lalu kode berubah", () => {
   const r = setujui(akar, 3);
   wajibBerhasil(r);
   assert.match(r.stdout, /juga membawa commit kode/);
-  assert.notEqual(g(akar, "rev-parse", "HEAD"), g(akar, "rev-parse", `origin/fitur/${FITUR}`));
+  assert.notEqual(g(akar, "rev-parse", "HEAD"), g(akar, "rev-parse", `origin/feat/${FITUR}`));
   wajibBerhasil(skrip(akar, "cek-gerbang.mjs", "3", FITUR));
   tulis(akar, "src/a.js", "4\n");
   assert.match(skrip(akar, "cek-gerbang.mjs", "3", FITUR).stdout, /kode berubah: src\/a\.js/);
@@ -161,6 +161,7 @@ test("fitur yang dipecah: PR kedua di branch baru memakai gerbang 1 dan 2 yang s
   wajibBerhasil(setujui(akar, 1));
   tulis(akar, `docs/fitur/${FITUR}/rencana.md`, `${RENCANA}| BE-2 | contoh | Lanjutan | KP-2 | BE-1 | - | - |\n`);
   wajibBerhasil(setujui(akar, 2));
+  caraLama(akar);
   const kerjakan = (file, pr) => {
     tulis(akar, file, "x\n");
     tulis(akar, `docs/fitur/${FITUR}/hasil-uji.md`, file);
@@ -171,10 +172,10 @@ test("fitur yang dipecah: PR kedua di branch baru memakai gerbang 1 dan 2 yang s
   };
   kerjakan("src/satu.js", "BE-1");
   g(akar, "switch", "-q", "main");
-  g(akar, "merge", "-q", "--squash", `fitur/${FITUR}`);
+  g(akar, "merge", "-q", "--squash", `feat/${FITUR}`);
   g(akar, "commit", "-qm", "PR 1");
   g(akar, "push", "-q", "origin", "main");
-  g(akar, "switch", "-qc", `fitur/${FITUR}-2`);
+  g(akar, "switch", "-qc", `feat/${FITUR}-2`);
   wajibBerhasil(skrip(akar, "cek-gerbang.mjs", "2", FITUR));
   kerjakan("src/dua.js", "BE-2");
   const d = skrip(akar, "siapkan-diff.mjs", FITUR).stdout;

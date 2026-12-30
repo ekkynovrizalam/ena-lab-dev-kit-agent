@@ -3,7 +3,7 @@ name: rencana
 description: Menyusun rencana teknis sebuah fitur, yaitu kontrak API, data, layar, keamanan, dan daftar test, setelah kebutuhannya disetujui di gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 2: Rencana
@@ -61,22 +61,26 @@ Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di 
 - **Bersamaan:** apa yang mencegah data ganda atau saling menimpa.
 - **Jejak audit:** perubahan mana yang dicatat, beserta pelaku dan waktunya.
 - **Test:** setiap `KP-n` punya minimal satu test. Setiap larangan di tabel hak punya test penolakan.
-- **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama. Kelompokkan menjadi beberapa PR.
+- **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama. Kelompokkan menjadi beberapa PR. Bila satu repo punya beberapa PR, semuanya dikumpulkan di branch fitur dan masuk branch utama sekali lewat PR akhir. PR akhir itu ditambahkan dev-kit sendiri, jadi jangan ditulis di tabel.
 - **Prasyarat antar-PR:** isi kolom tabel "Urutan kerja" dengan tepat, karena `bangun` dan `setujui 3` memeriksanya di semua repo dan berhenti bila prasyaratnya belum digabung.
   - Nama PR memakai singkatan repo dan nomor, misalnya `BE-1` dan `FE-1`. Kolom "Repo" berisi `nama` di profil repo ini atau nama di `repoTerkait`.
   - "Mulai setelah" hanya untuk yang benar-benar tidak bisa dikerjakan tanpa PR itu, misalnya memakai tabel atau komponen yang belum ada. Kontrak yang belum dibuat server bukan alasan menunggu, karena sisi pemanggil bisa memakai tiruan.
   - "Gabung setelah" untuk yang boleh dikerjakan sekarang tetapi rusak bila dirilis lebih dulu, misalnya layar yang memanggil API baru tanpa sakelar.
   - Tulis `-` bila tidak menunggu apa pun. Prasyarat di luar kode, misalnya cron atau akun bot, ditulis di bagian rilis.
-- **Rilis:** untuk setiap PR, apakah aman bila ikut rilis ke production besok? Branch utama bisa dirilis kapan saja oleh fitur lain. Yang harus menunggu aplikasi atau tim lain diberi sakelar fitur yang bawaannya mati, memakai cara yang sudah ada di project. Perbaikan celah keamanan yang sedang terbuka menjadi PR pertama dan tidak menunggu bagian lain.
+- **Rilis:** untuk setiap PR, apakah aman bila ikut rilis ke production besok? Branch utama bisa dirilis kapan saja oleh fitur lain. Yang harus menunggu aplikasi atau tim lain diberi sakelar fitur yang bawaannya mati, memakai cara yang sudah ada di project. Celah keamanan yang sudah terbuka di branch utama tidak ikut menunggu di branch fitur: catat sebagai temuan wajib dengan asal `branch-utama` menurut skill `temuan`, supaya diperbaiki dan dirilis sendiri.
 - **Test penting di CI:** test untuk pengiriman ganda, transaksi, hak akses, dan migrasi harus berjalan di CI. Bila butuh database, rencanakan database sementara di CI. Test yang hanya dijalankan di laptop tidak menjaga perubahan berikutnya.
 - **Pembatas permintaan:** dihitung per siapa. Bila semua permintaan datang dari satu perantara, misalnya webhook, batas per alamat pengirim bisa dihabiskan satu orang.
 - **Struktur file:** file baru dan tanggung jawab masing-masing dalam satu kalimat. Bila perubahan menyentuh file yang sudah besar, sebutkan bagian yang dipisah lebih dulu.
 - **Library baru:** alasan, lisensi, dan keadaan pemeliharaannya. Utamakan yang sudah ada di project.
 
+Bila rencana memperbaiki celah keamanan yang masih terbuka, tulis perilaku benar yang dituju dan test-nya. Letak celah dan cara menyerangnya disampaikan di chat, karena dokumen ini masuk riwayat Git sebelum celahnya tertutup.
+
 Keputusan arsitektur yang sulit dibalik dicatat di bagian "Keputusan" beserta alasannya. Setelah disetujui, manusia bisa menyalinnya ke `docs/keputusan/`.
+
+Masalah lama yang ditemukan saat membaca kode ditempatkan menurut skill `temuan`. Periksa juga `TEMUAN.md` bila ada, dan masukkan ke rencana hanya yang memang bagian dari fitur ini.
 
 Pertanyaan bisnis yang muncul di tahap ini tidak dijawab sendiri. Tandai `[PERLU DIJAWAB: ...]` dan tanyakan.
 
 ## Selesai
 
-Minta pengguna mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` untuk meninjau diagram dan mockupnya. Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Untuk fitur bersama, setelah itu ketik `/ena-lab-dev-kit:sambungkan <nama-fitur>` di repo pasangannya. Lalu berhenti, jangan mulai menulis kode.
+Minta pengguna mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` untuk meninjau diagram dan mockupnya. Ringkas dalam bahasa sederhana: apa yang berubah, risiko terbesar, dan dua atau tiga keputusan yang paling perlu dilihat manusia. Bila disetujui, penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 2 <nama-fitur>`. Untuk fitur bersama, repo pasangannya mengambil dokumen itu sendiri saat `bangun` diketik di sana. Lalu berhenti, jangan mulai menulis kode.

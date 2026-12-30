@@ -1,5 +1,31 @@
 # Catatan perubahan
 
+## 0.11.0
+
+- Fitur dengan beberapa PR dalam satu repo: PR kecil digabung ke branch fitur, lalu satu PR akhir ke branch utama setelah gabungannya diuji dan direview. Fitur satu PR tetap langsung ke branch utama
+- Fitur yang rencananya sudah disetujui sebelum versi ini tetap memakai cara lama
+- `bangun` memberi tahu bila branch fitur tertinggal dari branch utama, dan menahan PR akhir sampai perubahannya diambil
+- `setujui 3` memberi tahu bila CI tidak berjalan untuk PR ke branch fitur
+- Claude boleh membuat pull request bila pengguna memintanya. Merge tetap dilakukan manusia
+
+## 0.10.0
+
+- Repo pasangan selalu memakai versi terakhir yang disetujui di project inti, di branch mana pun project inti sedang berada
+- `kebutuhan`, `analisis`, dan `rencana` berhenti bila diketik di repo yang salah, dan menyebut folder yang benar. Fitur yang sama tidak bisa dibuat dua kali
+- Hal di luar rencana PR dicatat sebagai temuan di `docs/temuan/`, dengan daftar gabungan `TEMUAN.md` yang sama di semua branch dan repo
+- Temuan wajib dikerjakan di branch baru dan menahan gerbang 3 sampai digabung. Yang lain hanya dicatat
+- Satu aturan nama branch untuk semua repo: `feat/<fitur>`, `feat/<fitur>-<pr>`, `fix/<fitur>-<temuan>`, dan `fix/<temuan>`. Branch lama tetap dikenali
+
+## 0.9.0
+
+- Rincian celah keamanan yang masih terbuka hanya disampaikan di chat. `hasil-review.md` dan `hasil-uji.md` memuat ringkasannya, dan rincian di tabel temuan ditolak saat file ditulis serta di gerbang 3
+- `uji` membandingkan versi alat yang terpasang dengan versi project dan CI sebelum test dijalankan
+- Gerbang 3 berhenti bila branch membawa dokumen fitur lain. Dokumen fitur baru juga tidak lagi di-commit ke branch milik fitur lain
+- Persetujuan ulang gerbang 1 dan 2 menampilkan bagian yang berubah dulu. Perintah yang diketik tanpa perubahan dokumen tidak lagi membuka gerbang sesudahnya
+- Hook Git `commit-msg` dipasang saat `bangun` dan menolak pesan di luar `tipe(scope): ringkasan`. Matikan dengan `"formatCommit": false` di profil
+- `setujui 3` menyiapkan judul, deskripsi, dan tautan PR, serta menyebutkan apa yang diketik setelah merge
+- Pull request dibuat manusia, dan aturan ini sekarang sama di skill, hook, serta contoh `AGENTS.md`
+
 ## 0.8.0
 
 - Perintah `pantau` membuka papan Antre, Diproses, dan Selesai untuk semua fitur dan repo. Halamannya memuat ulang sendiri

@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_SUMBER, FOLDER_FITUR, bacaJson, bacaPersetujuan, bacaProfil } from "./lib.mjs";
+import { versiResmi } from "./sumber.mjs";
 
 // Tidak di-commit. Berisi letak repo yang berbeda di komputer ini, dan project inti yang dikenalkan oleh kenalkan.mjs.
 export const FILE_LOKAL = ".claude/dev-kit.local.json";
@@ -27,9 +28,8 @@ export function bedaDenganInduk(akar, profil, fitur) {
   if (!fs.existsSync(path.join(akar, FOLDER_FITUR, fitur, FILE_SUMBER))) return null;
   const induk = repoTerkait(akar, profil).find((r) => r.induk);
   if (!induk?.ada) return null;
-  const diInduk = bacaPersetujuan(induk.jalur, fitur).gerbang;
+  const diInduk = versiResmi(induk.jalur, fitur)?.gerbang ?? {};
   const diSini = bacaPersetujuan(akar, fitur).gerbang;
-  // Project inti bisa sedang berada di branch lama, jadi hanya persetujuan yang lebih baru yang dianggap berubah.
   const berubah = ["1", "2"].some((g) => diInduk[g] && diInduk[g].pada > (diSini[g]?.pada ?? ""));
   return berubah
     ? `Dokumen di ${induk.nama} sudah disetujui ulang setelah disalin ke sini. Ketik /ena-lab-dev-kit:bangun ${fitur} dulu, supaya dokumennya diperbarui dan kodenya disesuaikan.`
