@@ -3,7 +3,7 @@
   "hooks": {
     "UserPromptExpansion": [
       {
-        "matcher": "^(ena-lab-dev-kit:)?(setujui|sambungkan|kebutuhan|analisis|rencana|bangun|uji|review|lihat|pantau)$",
+        "matcher": "^(ena-lab-dev-kit:)?(setujui|sambungkan|kebutuhan|analisis|rencana|bangun|uji|review|lihat|pantau|paralel)$",
         "hooks": [
           {
             "type": "command",

@@ -4,15 +4,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { identitas, kirimDokumen, perbaruiTracker, periksaFolder, periksaRepo, sel, siapkanBranch, simpanDokumen } from "./dokumen.mjs";
 import {
-  FILE_PERSETUJUAN, FILE_STATUS, FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, bacaJson, bacaPersetujuan, git, jalankan,
+  FILE_PERSETUJUAN, FILE_STATUS, FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, FOLDER_PR, bacaJson, bacaPersetujuan, catatanFitur, git, jalankan,
   periksaNamaFitur, statusGerbang, wajibProfil,
 } from "./lib.mjs";
+import { samaRepo } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
+import { bacaAktif, branchSekarang } from "./pr-aktif.mjs";
 import { adaFitur, dokumenResmi, versiResmi } from "./sumber.mjs";
 import { petaRepo } from "./urutan.mjs";
 
 // Hasil uji, hasil review, dan status ditulis di masing-masing repo, jadi tidak ikut disalin.
 const MILIK_REPO = new Set([FILE_PERSETUJUAN, FILE_STATUS, FILE_SUMBER, "hasil-uji.md", "hasil-review.md"]);
+const milikRepo = (f) => MILIK_REPO.has(f) || f.startsWith(`${FOLDER_PR}/`);
 
 jalankan(() => {
   const [fitur, ...lebih] = process.argv.slice(2);
@@ -41,29 +44,29 @@ jalankan(() => {
   }
   if (fs.existsSync(folder)) periksaFolder(folder);
 
-  const dokumen = [...isiInti.keys()].filter((f) => !MILIK_REPO.has(f)).sort();
+  const dokumen = [...isiInti.keys()].filter((f) => !milikRepo(f)).sort();
   const diubah = fs.existsSync(fileSumber)
     ? dokumen.filter((f) => !fs.existsSync(path.join(folder, f)) || !isiInti.get(f).equals(fs.readFileSync(path.join(folder, f))))
     : [];
   const lama = fs.existsSync(fileSumber) ? bacaJson(fileSumber).dokumen ?? [] : [];
   const diInduk = resmi.gerbang;
-  const catatanSini = bacaPersetujuan(akar, fitur);
+  const catatanSini = catatanFitur(akar, fitur);
   const diSini = catatanSini.gerbang;
   const sama = JSON.stringify([diInduk[1], diInduk[2]]) === JSON.stringify([diSini[1], diSini[2]]);
   const gerbang = { 1: diInduk[1], 2: diInduk[2], ...(sama && diSini[3] ? { 3: diSini[3] } : {}) };
+  const prSini = bacaPersetujuan(akar, fitur).pr?.[bacaAktif(akar, fitur)[branchSekarang(akar)]];
   const status = Object.fromEntries([1, 2].map((g) => [g, `Disetujui ${sel(diInduk[g].oleh)}, ${diInduk[g].pada.slice(0, 10)} (di ${sel(induk.nama)})`]));
-  if (!sama && diSini[3]) status[3] = "Perlu disetujui ulang";
+  if (!sama && (diSini[3] || prSini)) status[3] = "Perlu disetujui ulang";
 
-  const asli = (p) => fs.realpathSync(p);
   const letakDiInduk = petaRepo(induk.jalur, wajibProfil(induk.jalur), fitur).jalur;
-  const namaDiInduk = [...letakDiInduk].find(([, jalur]) => asli(jalur) === asli(akar))?.[0] ?? profil.nama;
+  const namaDiInduk = [...letakDiInduk].find(([, jalur]) => samaRepo(jalur, akar))?.[0] ?? profil.nama;
 
   const branch = siapkanBranch(akar, profil, fitur);
   const pesan = [`docs(${fitur}): sambungkan dokumen dari ${induk.nama}`, `Disambungkan-oleh: ${oleh}`];
   const berubah = simpanDokumen(akar, fitur, pesan, (_, tracker) => {
     for (const f of lama) {
       const file = path.resolve(folder, f);
-      if (!dokumen.includes(f) && !MILIK_REPO.has(f) && file.startsWith(folder + path.sep)) fs.rmSync(file, { force: true });
+      if (!dokumen.includes(f) && !milikRepo(f) && file.startsWith(folder + path.sep)) fs.rmSync(file, { force: true });
     }
     for (const f of dokumen) {
       fs.mkdirSync(path.dirname(path.join(folder, f)), { recursive: true });

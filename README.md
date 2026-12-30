@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.11.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.13.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -32,6 +32,19 @@ claude plugin marketplace update ena-lab
 claude plugin update ena-lab-dev-kit@ena-lab
 ```
 
+Bila versi barunya diterima sebagai zip, salin isinya ke repo plugin ini dulu, lalu commit dan push:
+
+```bash
+cp -R <folder-hasil-ekstrak>/. <folder-repo-ini>/
+cd <folder-repo-ini>
+grep '"version"' plugins/ena-lab-dev-kit/.claude-plugin/plugin.json
+git add -A
+git commit -m "feat(dev-kit): perbarui ke versi baru"
+git push
+```
+
+Untuk akun Claude kedua, tulis folder pengaturannya di depan perintah pembaruan, misalnya `CLAUDE_CONFIG_DIR=~/.claude-akun2 claude plugin update ena-lab-dev-kit@ena-lab`.
+
 Bila memakai lebih dari satu folder pengaturan Claude lewat `CLAUDE_CONFIG_DIR`, ulangi pemasangan dan pembaruan untuk masing-masing folder.
 
 ## Memasang di project
@@ -57,6 +70,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
 | Skrip `sinkron` | Repo pasangan memakai dokumen yang belum disetujui atau sudah ketinggalan |
 | Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md`, dokumen fitur lain yang ikut masuk PR, dan rincian celah terbuka di tabel temuan |
+| Folder kerja | Dua terminal mengambil PR yang sama, dan agent mengubah file di folder kerja PR lain |
 | Aturan branch | Agent membuat branch dengan nama di luar aturan. Branch yang dibuat orang tidak diperiksa |
 | Daftar temuan | Gerbang 3 selama temuan wajib belum selesai dan digabung |
 | Pemeriksa sumber | `kebutuhan`, `analisis`, dan `rencana` diketik di repo yang salah, atau fitur yang sama dibuat dua kali |

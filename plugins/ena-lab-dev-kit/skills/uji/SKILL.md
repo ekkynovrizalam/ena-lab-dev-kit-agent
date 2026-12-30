@@ -14,7 +14,7 @@ Permintaan lengkap: $ARGUMENTS
 
 Bila hasil skrip berkata "PEKERJAAN SEBELUMNYA TERPUTUS", sampaikan itu ke pengguna dan ulangi pemeriksaan dari awal. Hasil yang setengah jadi tidak dipakai.
 
-Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-uji.md` di folder fitur, sesuai [template](template-hasil-uji.md).
+Tugasmu mencari yang rusak, bukan membuktikan fitur sudah benar. Hasil: `hasil-uji.md` di folder yang disebut "Tempat hasil uji dan review" pada hasil skrip, sesuai [template](template-hasil-uji.md).
 
 ## Versi alat
 

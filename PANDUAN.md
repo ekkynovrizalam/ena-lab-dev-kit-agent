@@ -10,8 +10,8 @@ Setiap fitur melewati lima tahap. Kamu mengetik perintahnya, Claude mengerjakan,
 | 3 | `/ena-lab-dev-kit:rencana pengingat-tugas` | Tim teknis | `rencana.md` dan mockup layar |
 | Gerbang 2 | `/ena-lab-dev-kit:setujui 2 pengingat-tugas` | Penanggung jawab teknis | Dokumen tersimpan di Git |
 | 4 | `/ena-lab-dev-kit:bangun pengingat-tugas` | Tim teknis | Test dan kode, di-commit manusia |
-| 5 | `/ena-lab-dev-kit:uji pengingat-tugas` | Tim teknis | `hasil-uji.md` |
-| 6 | `/ena-lab-dev-kit:review pengingat-tugas` | Tim teknis | `hasil-review.md` |
+| 5 | `/ena-lab-dev-kit:uji pengingat-tugas` | Tim teknis | `pr/be-1/hasil-uji.md` |
+| 6 | `/ena-lab-dev-kit:review pengingat-tugas` | Tim teknis | `pr/be-1/hasil-review.md` |
 | Gerbang 3 | `/ena-lab-dev-kit:setujui 3 pengingat-tugas` | Penanggung jawab teknis | Kode boleh digabung |
 
 Tahap rilis dan gerbang 4 menyusul di versi berikutnya.
@@ -96,6 +96,31 @@ Status semua PR ada di `docs/fitur/<fitur>/status.md`, dengan isi yang sama di s
 Yang diperiksa adalah penggabungan kode. Apakah server sudah dipasang di staging atau produksi tetap diperiksa orang yang merilis.
 
 Kerjakan satu PR sampai `setujui 3` dan merge, baru lanjut ke berikutnya. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
+
+## Mengerjakan beberapa hal bersamaan
+
+Satu folder hanya bisa membuka satu branch, jadi pekerjaan kedua memakai folder kedua. Dev-kit yang menyiapkannya:
+
+```
+/ena-lab-dev-kit:paralel pengingat-tugas
+```
+
+1. Dev-kit memilih PR berikutnya yang tidak menunggu PR lain, lalu membuat folder di sebelah folder project, misalnya `be_practicum-2`.
+2. Claude membaca rencana dan kode kedua PR, lalu mengatakan apakah aman, bisa dengan catatan, atau sebaiknya berurutan. Yang terbukti di kode dipisahkan dari yang masih dugaan. Kamu yang memutuskan.
+3. Kamu membuka terminal baru dan menempel perintah yang ditampilkan. Perintah itu menyalin `.env`, masuk ke foldernya, dan membuka Claude yang langsung menjalankan `bangun`.
+4. Di setiap terminal, lanjutkan seperti biasa: `uji`, `review`, `setujui 3`, PR, lalu `bangun` lagi. Folder yang PR-nya sudah digabung langsung melanjutkan PR berikutnya.
+5. Setelah tidak dibutuhkan, atau bila kamu batal memakainya, ketik `/ena-lab-dev-kit:paralel tutup` di folder utama. Folder yang masih punya pekerjaan atau `.env` yang berbeda tidak dihapus.
+
+Untuk merencanakan fitur lain selama menunggu, tulis nama fiturnya: `/ena-lab-dev-kit:paralel nama-fitur-lain`.
+
+- `bangun` menyebutkan PR mana yang bisa dikerjakan bersamaan. Dua terminal tidak akan mendapat PR yang sama.
+- PR yang masih menunggu PR lain di rencana ditolak. Ketergantungan yang tidak tertulis di rencana dicari di kode, tetapi pemeriksaannya hanya membaca, jadi CI dan uji gabungan tetap diperlukan.
+- Hasil pemeriksaannya ikut dibaca Claude di terminal kedua.
+- Paling banyak tiga folder sekaligus, termasuk folder utama. Ubah di `"paralel": { "maks": 3 }` pada profil.
+- Port, database lokal, dan Docker tetap dipakai bersama. Jalankan aplikasi dan migrasi di satu folder dulu.
+- Dependensi dipasang sekali di setiap folder baru.
+- Bila dua PR mengubah file yang sama, dev-kit memberi tahu di awal. `setujui 3` berhenti bila PR-nya bentrok dengan yang sudah digabung, lengkap dengan cara menyelesaikannya.
+- Untuk menyalin file rahasia selain `.env`, daftarkan namanya di `.worktreeinclude`.
 
 ## Nama branch
 

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { rincianCelah } from "./celah.mjs";
 import { periksaRepo, simpanDokumen } from "./dokumen.mjs";
-import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaPersetujuan, berkasDokumen, filePerubahan, git, gitAtauNull } from "./lib.mjs";
+import { DOKUMEN_UJI, FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaPersetujuan, berkasDokumen, filePerubahan, git, gitAtauNull } from "./lib.mjs";
+import { caraPindah } from "./folder.mjs";
 import { branchTemuan } from "./nama-branch.mjs";
 import { asalBranchUtama, bacaAktif, branchSekarang, branchUtama, catatAktif } from "./pr-aktif.mjs";
 import { adalahTemuan, keadaan, tulisTemuan } from "./temuan.mjs";
@@ -17,9 +18,9 @@ function simpanCatatan(akar, fitur, t) {
   const terkunci = Object.values(bacaPersetujuan(akar, fitur).gerbang).flatMap((g) => Object.keys(g.dokumen ?? {})).filter((f) => !/^hasil-/.test(f));
   const revisi = berubah.filter((f) => f.startsWith(folder) && terkunci.includes(f.slice(folder.length)));
   if (revisi.length) throw new Tolak(`Dokumen yang sudah disetujui sedang diubah: ${revisi.join(", ")}. Setujui ulang atau kembalikan dulu.`);
-  for (const nama of ["hasil-uji.md", "hasil-review.md"]) {
-    const file = path.join(akar, folder, nama);
-    if (berubah.includes(folder + nama) && fs.existsSync(file) && rincianCelah(fs.readFileSync(file, "utf8")).salah.length) throw new Tolak(`${nama} masih memuat rincian celah yang terbuka. Ganti dengan ringkasannya dulu.`);
+  for (const rel of berubah.filter((f) => f.startsWith(folder) && DOKUMEN_UJI.includes(path.basename(f)))) {
+    const file = path.join(akar, rel);
+    if (fs.existsSync(file) && rincianCelah(fs.readFileSync(file, "utf8")).salah.length) throw new Tolak(`${path.basename(rel)} masih memuat rincian celah yang terbuka. Ganti dengan ringkasannya dulu.`);
   }
   if (!fs.existsSync(path.join(akar, folder))) return;
   if (simpanDokumen(akar, fitur, [`docs(${fitur}): simpan catatan sebelum mengerjakan ${t.id}`], () => {})) {
@@ -39,18 +40,18 @@ export function kerjakanTemuan(akar, profil, fitur, t, sendiri) {
   if (t.repo !== sendiri) throw new Tolak(`${t.id} diperbaiki di repo ${t.repo}, dan kamu sedang di ${sendiri}. Buka Claude di folder repo itu, lalu ketik: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`);
   const sekarang = branchSekarang(akar);
   const adaBranch = (b) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null;
-  if (t.beres) throw new Tolak(`${t.id} sudah selesai.${sekarang !== t.branch && adaBranch(t.branch) ? ` Kembali ke pekerjaan sebelumnya dengan: git switch ${t.branch}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}` : ""}`);
+  if (t.beres) throw new Tolak(`${t.id} sudah selesai.${sekarang !== t.branch && adaBranch(t.branch) ? ` Kembali ke pekerjaan sebelumnya dengan: ${caraPindah(akar, t.branch)}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}` : ""}`);
   if (!sekarang) throw new Tolak("Repo sedang tidak berada di branch mana pun.");
   const dariSini = t.sifat === "wajib" && t.asal === "branch-ini";
   const tujuan = dariSini ? (adaBranch(t.branch) ? t.branch : sekarang) : branchUtama(profil);
   const ada = Object.entries(bacaAktif(akar, fitur)).find(([, id]) => id === t.id)?.[0];
   if (ada === sekarang) {
-    if (t.status === "selesai") throw new Tolak(`${t.id} sudah diperbaiki di branch ini, tinggal digabung ke ${tujuan}.\n${caraGabung(t, sekarang, tujuan, fitur)}`);
+    if (t.status === "selesai") throw new Tolak(`${t.id} sudah diperbaiki di branch ini, tinggal digabung ke ${tujuan}.\n${caraGabung(akar, t, sekarang, tujuan, fitur)}`);
     jelaskan(t, sekarang, tujuan);
     return true;
   }
-  if (ada) throw new Tolak(`${t.id} ${t.judul}: ${keadaan(t).toLowerCase()}. Branch-nya sudah ada, pindah dengan: git switch ${ada}${t.status === "selesai" ? `\n${caraGabung(t, ada, tujuan, fitur)}` : ""}`);
-  if (dariSini && sekarang !== tujuan) throw new Tolak(`${t.id} dicabangkan dari ${t.branch}. Pindah dulu dengan: git switch ${t.branch}`);
+  if (ada) throw new Tolak(`${t.id} ${t.judul}: ${keadaan(t).toLowerCase()}. Branch-nya sudah ada, pindah dengan: ${caraPindah(akar, ada)}${t.status === "selesai" ? `\n${caraGabung(akar, t, ada, tujuan, fitur)}` : ""}`);
+  if (dariSini && sekarang !== tujuan) throw new Tolak(`${t.id} dicabangkan dari ${t.branch}. Pindah dulu dengan: ${caraPindah(akar, t.branch)}`);
   if (!dariSini && t.sifat === "catat" && adaBranch(t.branch) && gitAtauNull(["merge-base", "--is-ancestor", t.branch, asalBranchUtama(akar, profil)], akar) === null
     && gitAtauNull(["cat-file", "-e", `${asalBranchUtama(akar, profil)}:${FOLDER_TEMUAN}/${t.id}.md`], akar) === null) {
     throw new Tolak(`Catatan ${t.id} masih di branch ${t.branch} yang belum digabung. Gabungkan branch itu dulu, atau minta Claude mengubah temuan ini menjadi wajib bila tidak bisa menunggu.`);
@@ -68,9 +69,9 @@ export function kerjakanTemuan(akar, profil, fitur, t, sendiri) {
   return true;
 }
 
-export function caraGabung(t, branch, tujuan, fitur) {
+export function caraGabung(akar, t, branch, tujuan, fitur) {
   return t.asal === "branch-ini" && t.sifat === "wajib"
-    ? `Setelah kode dan ${FOLDER_TEMUAN}/${t.id}.md di-commit, gabungkan di terminal:\ngit switch ${tujuan}\ngit merge --no-ff ${branch}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}`
+    ? `Setelah kode dan ${FOLDER_TEMUAN}/${t.id}.md di-commit, gabungkan di terminal:\n${caraPindah(akar, tujuan)}\ngit merge --no-ff ${branch}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}`
     : `Setelah kode dan ${FOLDER_TEMUAN}/${t.id}.md di-commit, kirim dan buat PR ke ${tujuan}:\ngit push -u origin ${branch}\nSetelah digabung, kembali ke branch ${t.branch} dan ketik /ena-lab-dev-kit:bangun ${fitur}`;
 }
 

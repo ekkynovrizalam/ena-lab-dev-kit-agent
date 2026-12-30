@@ -8,15 +8,15 @@ function tipeCommit(akar, dasar) {
   return tipe.includes("feat") ? "feat" : tipe[0] ?? "feat";
 }
 
-export function siapkanPr({ akar, dasar, utama, branch, fitur, pr, menunggu, oleh, lain, terakhir }) {
+export function siapkanPr({ akar, dasar, utama, branch, fitur, pr, menunggu, oleh, lain, terakhir, hasil }) {
   const isi = pr?.isi ?? "";
   const judul = `${tipeCommit(akar, dasar)}(${fitur}): ${pr?.akhir ? `gabungkan ${fitur.replaceAll("-", " ")}` : isi ? `${isi[0].toLowerCase()}${isi.slice(1)}` : fitur.replaceAll("-", " ")}${pr ? ` (${pr.id})` : ""}`;
   const deskripsi = [
     "## Isi", `${pr ? `${pr.id}: ${isi}. ` : ""}Rencananya di \`${FOLDER_FITUR}/${fitur}/rencana.md\`.`,
     ...(pr?.kriteria ? ["", "## Kriteria penerimaan", pr.kriteria] : []),
     "", "## Pemeriksaan",
-    `- Hasil uji: \`${FOLDER_FITUR}/${fitur}/hasil-uji.md\``,
-    `- Hasil review: \`${FOLDER_FITUR}/${fitur}/hasil-review.md\``,
+    `- Hasil uji: \`${FOLDER_FITUR}/${fitur}/${hasil}hasil-uji.md\``,
+    `- Hasil review: \`${FOLDER_FITUR}/${fitur}/${hasil}hasil-review.md\``,
     `- Gerbang 3 disetujui oleh ${oleh}`,
     ...(lain.length ? [`- Ikut membawa dokumen fitur lain dengan sengaja: ${lain.join(", ")}`] : []),
     ...(menunggu.length ? ["", "## Setelah digabung", `Yang bisa dilanjutkan: ${menunggu.join(", ")}`] : []),

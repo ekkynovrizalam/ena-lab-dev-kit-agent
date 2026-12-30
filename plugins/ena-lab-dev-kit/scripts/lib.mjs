@@ -13,10 +13,14 @@ export const FILE_SUMBER = "sumber.json";
 export const FILE_STATUS = "status.md";
 export const FILE_PROFIL = ".claude/dev-kit.json";
 
+export const DOKUMEN_UJI = ["hasil-uji.md", "hasil-review.md"];
+export const FOLDER_PR = "pr";
+export const folderPr = (id) => `${FOLDER_PR}/${id.toLowerCase()}`;
+
 const DOKUMEN_GERBANG = {
   1: ["kebutuhan.md", "analisis.md"],
   2: ["rencana.md"],
-  3: ["hasil-uji.md", "hasil-review.md"],
+  3: DOKUMEN_UJI,
 };
 export const NAMA_GERBANG = { 1: "Kebutuhan", 2: "Rencana", 3: "Review", 4: "Rilis" };
 
@@ -113,12 +117,20 @@ export function cocokGlob(rel, daftar) {
   return daftar.some((g) => globKeRegex(g.endsWith("/") ? `${g}**` : g).test(rel));
 }
 
-export function bacaPersetujuan(akar, fitur) {
+// Isi persetujuan.json di folder fitur. Catatan setiap PR sejak versi 0.12.0 ada di foldernya masing-masing.
+export function catatanFitur(akar, fitur) {
   const file = path.join(akar, FOLDER_FITUR, fitur, FILE_PERSETUJUAN);
   if (!fs.existsSync(file)) return { gerbang: {} };
   const data = bacaJson(file);
   if (!data.gerbang) throw new Tolak(`${FILE_PERSETUJUAN} rusak: bagian "gerbang" tidak ada.`);
   return data;
+}
+
+export function bacaPersetujuan(akar, fitur) {
+  const data = catatanFitur(akar, fitur);
+  const folder = path.join(akar, FOLDER_FITUR, fitur, FOLDER_PR);
+  const file = fs.existsSync(folder) ? fs.readdirSync(folder).map((d) => path.join(folder, d, FILE_PERSETUJUAN)).filter((f) => fs.existsSync(f)) : [];
+  return file.length ? { ...data, pr: { ...data.pr, ...Object.fromEntries(file.map((f) => bacaJson(f)).map((c) => [c.id, c])) } } : data;
 }
 
 // File yang dibuat otomatis oleh Finder dan Windows Explorer. Bukan dokumen dan bukan kode, jadi diabaikan.
@@ -175,13 +187,16 @@ export function dokumenGerbang(akar, fitur, gerbang) {
   return wajib;
 }
 
-// Mengembalikan { ok, alasan } untuk satu gerbang.
-export function statusGerbang(akar, fitur, gerbang) {
-  const catatan = bacaPersetujuan(akar, fitur).gerbang[String(gerbang)];
+// Mengembalikan { ok, alasan } untuk satu gerbang. Untuk gerbang 3, id adalah PR yang diperiksa.
+export function statusGerbang(akar, fitur, gerbang, id = null) {
+  const semua = bacaPersetujuan(akar, fitur);
+  const milikPr = Number(gerbang) === 3 && id ? semua.pr?.[id]?.dokumen && semua.pr[id] : null;
+  const catatan = milikPr || semua.gerbang[String(gerbang)];
   const judul = `Gerbang ${gerbang} (${NAMA_GERBANG[gerbang]})`;
   if (!catatan) return { ok: false, alasan: `${judul} belum disetujui.` };
+  if (milikPr && [1, 2].some((g) => semua.gerbang[g]?.pada > milikPr.pada)) return { ok: false, alasan: `${judul} perlu disetujui ulang karena rencananya berubah setelah ${id} disetujui.` };
   // Yang tercatat saat disetujui ikut diperiksa, supaya dokumen yang dihapus juga ketahuan.
-  const wajib = new Set([...dokumenGerbang(akar, fitur, gerbang), ...Object.keys(catatan.dokumen ?? {})]);
+  const wajib = new Set([...(milikPr ? [] : dokumenGerbang(akar, fitur, gerbang)), ...Object.keys(catatan.dokumen ?? {})]);
   for (const nama of wajib) {
     const sidikLama = catatan.dokumen?.[nama];
     const file = path.join(akar, FOLDER_FITUR, fitur, nama);

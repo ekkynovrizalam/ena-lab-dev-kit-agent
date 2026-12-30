@@ -1,6 +1,7 @@
 // Claude boleh membuat pull request bila pengguna memintanya di pesan terakhir. Selain itu, pengguna ditanya dulu.
 import fs from "node:fs";
 import path from "node:path";
+import { folderCatatanSendiri } from "./folder.mjs";
 import { branchTujuan } from "./alur.mjs";
 import { bacaPersetujuan, bacaProfil, gitAtauNull, tanyaHook, tolakHook } from "./lib.mjs";
 import { bacaAktif, branchSekarang } from "./pr-aktif.mjs";
@@ -8,7 +9,7 @@ import { adalahTemuan } from "./temuan.mjs";
 
 const POLA_MINTA = /\b(buat|buatkan|buatin|bikin|bikinkan|bikinin|ajukan|create|open|make)\b[^.\n]{0,80}\b(pr|pull request)\b/i;
 const POLA_TOLAK = /\b(jangan|tidak usah|gak usah|nggak usah|don't|do not)\b/i;
-const fileIzin = (akar) => path.join(path.resolve(akar, gitAtauNull(["rev-parse", "--git-dir"], akar)), "dev-kit", "izin-pr.json");
+const fileIzin = (akar) => path.join(folderCatatanSendiri(akar), "izin-pr.json");
 
 // Yang disimpan hanya nomor sesinya, bukan isi pesannya.
 export function catatIzinPr(akar, sesi, pesan) {

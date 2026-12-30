@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   FILE_PERSETUJUAN, FILE_SUMBER, FILE_TRACKER, FOLDER_FITUR, FOLDER_MOCKUP, FOLDER_TEMUAN, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileSistem, git, gitAtauNull,
 } from "./lib.mjs";
+import { caraPindah } from "./folder.mjs";
 import { branchFitur, branchMilikFitur, branchSerupa } from "./nama-branch.mjs";
 import { bacaAktif } from "./pr-aktif.mjs";
 
@@ -98,7 +99,7 @@ export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
     const pemilik = bolehBuat && gitAtauNull(["cat-file", "-e", `HEAD:${FOLDER_FITUR}/${fitur}`], akar) === null ? pemilikBranch(akar, profil, branch, fitur) : null;
     if (pemilik) {
       const utama = profil.branchUtama?.[0] ?? "main";
-      throw new Tolak(`Branch ${branch} dipakai fitur ${pemilik}. Supaya dokumen ${fitur} tidak ikut masuk PR fitur itu, simpan dulu pekerjaan kodenya, jalankan git switch ${utama}, lalu ketik perintah ini lagi. Dokumen yang belum di-commit ikut terbawa.`);
+      throw new Tolak(`Branch ${branch} dipakai fitur ${pemilik}. Supaya dokumen ${fitur} tidak ikut masuk PR fitur itu, simpan dulu pekerjaan kodenya, jalankan git switch ${utama}, lalu ketik perintah ini lagi. Dokumen yang belum di-commit ikut terbawa. Bila fitur ${pemilik} masih berjalan, ketik /ena-lab-dev-kit:paralel ${fitur} supaya dikerjakan di folder terpisah.`);
     }
     return branch;
   }
@@ -113,11 +114,11 @@ export function siapkanBranch(akar, profil, fitur, bolehBuat = true) {
       while (ada(`${tujuan}-${n}`)) n++;
       return buatBranch(akar, `${tujuan}-${n}`);
     }
-    throw new Tolak(`Kamu di ${branch}, padahal branch ${lama} sudah ada. Pindah dulu dengan: git switch ${lama}`);
+    throw new Tolak(`Kamu di ${branch}, padahal branch ${lama} sudah ada. Pindah dulu dengan: ${caraPindah(akar, lama)}`);
   }
   // Branch milik rekan yang belum ada di komputer ini tidak dibuat ulang dengan isi yang berbeda.
   if (gitAtauNull(["cat-file", "-e", `origin/${tujuan}:${FOLDER_FITUR}/${fitur}`], akar) !== null && gitAtauNull(["merge-base", "--is-ancestor", `origin/${tujuan}`, "HEAD"], akar) === null) {
-    throw new Tolak(`Branch ${tujuan} sudah ada di server. Pindah dulu dengan: git switch ${tujuan}`);
+    throw new Tolak(`Branch ${tujuan} sudah ada di server. Pindah dulu dengan: ${caraPindah(akar, tujuan)}`);
   }
   return buatBranch(akar, tujuan);
 }

@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_STATUS, FOLDER_FITUR, abaikanDiGit, akarRepo, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
+import { daftarFolder } from "./folder.mjs";
 import { sel } from "./dokumen.mjs";
 import { tulisLangkah } from "./kemajuan.mjs";
 import { KOLOM, susunPapan } from "./papan.mjs";
@@ -44,7 +45,7 @@ jalankan(() => {
   const { sendiri, jalur, pr, milikSendiri } = statusUrutan(akar, profil, fitur, urutan);
   const isi = isiStatus(fitur, papan.kartu.filter((k) => k.fitur === fitur), pr, sendiri);
   const ditulis = [];
-  for (const [nama, letak] of jalur) {
+  for (const [nama, letak] of [...jalur].flatMap(([n, l]) => daftarFolder(l).map((f) => [n, f.jalur]))) {
     const folder = path.join(letak, FOLDER_FITUR, fitur);
     const file = path.join(folder, FILE_STATUS);
     if (!fs.existsSync(folder) || fs.lstatSync(folder).isSymbolicLink()) continue;
@@ -52,7 +53,7 @@ jalankan(() => {
     if (fs.existsSync(file) && !fs.readFileSync(file, "utf8").startsWith(TANDA)) continue;
     abaikanDiGit(letak, `/${FOLDER_FITUR}/*/${FILE_STATUS}`);
     fs.writeFileSync(file, isi);
-    ditulis.push(nama);
+    if (!ditulis.includes(nama)) ditulis.push(nama);
   }
   const aktif = prBranchIni(akar, fitur, milikSendiri);
   if (aktif) console.log(`PR di branch ini: ${aktif.id} ${aktif.isi} (${tulisStatus(aktif)})`);

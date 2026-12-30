@@ -31,11 +31,11 @@ export const bukaTilde = (p) => (/^~(?=$|[\\/])/.test(p) ? path.join(os.homedir(
 const folderClaude = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
 
 // Folder yang ditambahkan pengguna lewat /add-dir dan diingat Claude Code, atau yang ditulis di pengaturan pribadinya.
-function folderTambahan(akar) {
-  const daftar = [path.join(akar, ".claude", "settings.local.json"), path.join(folderClaude(), "settings.json")];
+function folderDiizinkan(akar, utama) {
+  const daftar = [...new Set([akar, utama])].map((a) => path.join(a, ".claude", "settings.local.json")).concat(path.join(folderClaude(), "settings.json"));
   return daftar.flatMap((f) => {
     const isi = fs.existsSync(f) ? bacaJson(f).permissions?.additionalDirectories : null;
-    return Array.isArray(isi) ? isi.map((d) => path.resolve(akar, bukaTilde(d))) : [];
+    return Array.isArray(isi) ? isi.map((d) => path.resolve(utama, bukaTilde(d))) : [];
   });
 }
 
@@ -47,7 +47,7 @@ export function buatPemeriksa(cwd) {
     .split("\n").filter((b) => b.startsWith("worktree ")).map((b) => b.slice(9));
   const claude = folderClaude();
   const boleh = [
-    akar, awal, PLUGIN, os.tmpdir(), ...worktree, ...folderTambahan(akar),
+    akar, awal, PLUGIN, os.tmpdir(), ...worktree, ...folderDiizinkan(akar, worktree[0] ?? akar),
     ...["plugins", "skills", "plans"].map((n) => path.join(claude, n)),
     path.join(claude, "projects", path.resolve(awal).replace(/[^A-Za-z0-9]/g, "-")),
   ].map(jalurAsli);

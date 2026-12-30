@@ -3,7 +3,7 @@ name: bangun
 description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" *)
 ---
 
 # Tahap 3: Bangun
@@ -38,6 +38,16 @@ Branch ini khusus untuk satu temuan, bukan untuk PR-nya. Sampaikan nomor temuan,
 5. Berhenti. Setelah di-commit, pengguna mengetik `bangun` lagi untuk mendapat perintah penggabungannya.
 
 Bila hasil skrip menyebut temuan yang "Ditunggu repo lain", sampaikan sebelum mulai bekerja.
+
+## Bila ada pekerjaan bersamaan
+
+- **"DIKERJAKAN BERSAMAAN":** PR lain sedang berjalan di folder dan terminal lain. Bandingkan file yang sudah diubah di sana dengan file yang akan kamu ubah menurut `rencana.md`. Bila ada yang sama, sampaikan sebelum menulis kode dan tanyakan apakah tetap dilanjutkan. Jangan mengubah file di folder itu.
+- **"Hasil periksa kode":** PR ini sudah dibandingkan dengan PR lain di kode. Sebutkan yang terbukti sebelum mulai, dan jaga hal itu selama menulis kode. Pastikan yang masih dugaan saat kamu sampai di bagian itu, lalu sampaikan hasilnya. Bila simpulannya sebaiknya berurutan, tanyakan dulu apakah tetap dilanjutkan.
+- **"PERIKSA KODE DULU":** ada PR berjalan yang belum dibandingkan. Sebelum menulis kode, jalankan agent `ena-lab-dev-kit:parallel-checker` dengan seluruh isi bagian itu, buka sendiri baris yang disebut terbukti, lalu simpan: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" <nama-fitur> <PR> --dengan <PR lain> --simpulan aman|catatan|berurutan --terbukti "<kalimat>" --dugaan "<kalimat>"`. PR dari fitur lain ditulis `<fitur>/<PR>`, dan kalimatnya tanpa tanda kutip, backtick, dan tanda dolar. Sampaikan yang terbukti dan yang masih dugaan secara terpisah.
+- **"BISA BERSAMAAN":** sebutkan sekali di awal bahwa PR itu bisa dikerjakan di terminal lain, beserta perintahnya.
+- Bila folder ini belum punya dependensi, minta izin memasangnya sebelum menjalankan test.
+- Port, database lokal, dan Docker dipakai bersama. Sebelum menyalakan aplikasi, menjalankan migrasi, atau test yang memakai database, tanyakan apakah folder lain sedang memakainya.
+- **"BENTROK":** tampilkan perintah merge-nya di blok kode. Setelah pengguna menjalankannya, bantu menyelesaikan isi file yang bentrok, dan pengguna yang commit.
 
 ## Bila hasil skrip berkata "PR AKHIR"
 

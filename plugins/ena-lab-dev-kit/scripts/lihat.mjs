@@ -4,9 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bukaDiBrowser } from "./buka.mjs";
+import { folderCatatanSendiri } from "./folder.mjs";
 import { dokumenMd, isiPihakKetiga, periksaGambar } from "./gambar.mjs";
 import {
-  FILE_STATUS, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, git, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
+  DOKUMEN_UJI, FILE_STATUS, FOLDER_FITUR, FOLDER_PR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
 } from "./lib.mjs";
 import { ambilTerbaru, catatanGagalAmbil } from "./pr-aktif.mjs";
 import { bacaUrutan, petaRepo, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
@@ -15,8 +16,8 @@ const HALAMAN = path.join(path.dirname(fileURLToPath(import.meta.url)), "halaman
 const URUTAN = ["gambaran.md", "kebutuhan.md", "analisis.md", "rencana.md", "kontrak.md", "hasil-uji.md", "hasil-review.md"];
 const JENIS_GAMBAR = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 
-const judulFile = (f) => path.basename(f, path.extname(f)).replace(/^\d+-/, "").replace(/-/g, " ").replace(/^./, (h) => h.toUpperCase());
-const urutan = (f) => (URUTAN.indexOf(f) + URUTAN.length + 1) % (URUTAN.length + 1);
+const judulFile = (f) => (f.startsWith("pr/") ? `${path.dirname(f).slice(3).toUpperCase()} ` : "") + path.basename(f, path.extname(f)).replace(/^\d+-/, "").replace(/-/g, " ").replace(/^./, (h) => h.toUpperCase());
+const urutan = (f) => (URUTAN.indexOf(path.basename(f)) + URUTAN.length + 1) % (URUTAN.length + 1);
 
 // Gambar yang disebut dokumen ikut dimasukkan, supaya halamannya tetap utuh saat dikirim ke orang lain.
 function gambarDokumen(folder, teks) {
@@ -30,6 +31,11 @@ function gambarDokumen(folder, teks) {
   }
   return hasil;
 }
+
+const hasilPr = (folder) => {
+  const pr = path.join(folder, FOLDER_PR);
+  return fs.existsSync(pr) ? fs.readdirSync(pr).flatMap((d) => DOKUMEN_UJI.filter((n) => fs.existsSync(path.join(pr, d, n))).map((n) => `${FOLDER_PR}/${d}/${n}`)) : [];
+};
 
 // Urutan PR digambar dari tabel di rencana.md, satu kotak besar per repo.
 function gambarUrutan(akar, profil, fitur) {
@@ -57,7 +63,7 @@ jalankan(async () => {
   const profil = wajibProfil(akar);
   const folder = path.join(akar, FOLDER_FITUR, fitur);
   if (!fs.existsSync(folder)) throw new Tolak(`Fitur "${fitur}" belum ada di ${FOLDER_FITUR}.`);
-  const dokumen = dokumenMd(folder).filter((f) => f !== FILE_STATUS).sort((a, b) => urutan(a) - urutan(b) || a.localeCompare(b)).map((nama) => {
+  const dokumen = [...dokumenMd(folder).filter((f) => f !== FILE_STATUS), ...hasilPr(folder)].sort((a, b) => urutan(a) - urutan(b) || a.localeCompare(b)).map((nama) => {
     const isi = fs.readFileSync(path.join(folder, nama), "utf8");
     return { nama, judul: judulFile(nama), isi, gambar: gambarDokumen(folder, isi) };
   });
@@ -86,7 +92,7 @@ jalankan(async () => {
   const html = fs.readFileSync(path.join(HALAMAN, "halaman.html"), "utf8").replace(/\{\{([A-Z]+)\}\}/g, (_, k) => bagian[k]);
 
   // Disimpan di folder Git supaya tidak ikut di-commit.
-  const tujuan = path.join(path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim()), "dev-kit");
+  const tujuan = folderCatatanSendiri(akar);
   fs.mkdirSync(tujuan, { recursive: true });
   const file = path.join(tujuan, `tinjau-${fitur}.html`);
   fs.writeFileSync(file, html);

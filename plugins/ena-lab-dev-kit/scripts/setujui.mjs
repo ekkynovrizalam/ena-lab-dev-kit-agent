@@ -5,16 +5,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { identitas, kirimDokumen, perbaruiTracker, periksaFolder, periksaRepo, sel, siapkanBranch, simpanDokumen } from "./dokumen.mjs";
 import {
-  BacaDulu, FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, berkasDokumen,
-  dokumenGerbang, fileBerisi, filePerubahan, git, gitAtauNull, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
+  BacaDulu, FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, berkasDokumen, catatanFitur,
+  dokumenGerbang, fileBerisi, filePerubahan, folderPr, git, gitAtauNull, jalankan, lingkupFitur, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil,
 } from "./lib.mjs";
 import { KUMPUL, branchPengumpul, caraAmbilUtama, ciMelewatkan, dasarPr, pakaiKumpul, pilihAlur, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
+import { bentrokDengan } from "./bersamaan.mjs";
 import { pesanCelah, rincianCelah } from "./celah.mjs";
 import { caraKeluarkan, daftarFiturLain, dokumenFiturLain } from "./fitur-lain.mjs";
 import { gambarKurang, periksaGambar } from "./gambar.mjs";
 import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
 import { perubahanDokumen } from "./perubahan-dokumen.mjs";
-import { ambilTerbaru, branchSekarang, prBranchIni } from "./pr-aktif.mjs";
+import { ambilTerbaru, branchSekarang, catatAktif, prBranchIni } from "./pr-aktif.mjs";
+import { letakHasil } from "./hasil-pr.mjs";
 import { siapkanPr } from "./siapkan-pr.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { temuanBranchIni } from "./cabang-temuan.mjs";
@@ -67,17 +69,20 @@ jalankan(async () => {
   }
   const beda = bedaDenganInduk(akar, profil, fitur);
   if (beda) throw new Tolak(beda);
-  const dokumen = dokumenGerbang(akar, fitur, g);
-  for (const nama of dokumen) {
-    const file = path.join(folder, nama);
-    if (!fileBerisi(file)) throw new Tolak(`${nama} belum ada atau masih kosong.`);
-    if (fs.readFileSync(file, "utf8").includes("[PERLU DIJAWAB")) {
-      throw new Tolak(`${nama} masih punya pertanyaan terbuka bertanda [PERLU DIJAWAB]. Selesaikan dulu.`);
+  let dokumen = dokumenGerbang(akar, fitur, g);
+  const periksaDokumen = async () => {
+    for (const nama of dokumen) {
+      const file = path.join(folder, nama);
+      if (!fileBerisi(file)) throw new Tolak(`${nama} belum ada atau masih kosong.`);
+      if (fs.readFileSync(file, "utf8").includes("[PERLU DIJAWAB")) {
+        throw new Tolak(`${nama} masih punya pertanyaan terbuka bertanda [PERLU DIJAWAB]. Selesaikan dulu.`);
+      }
     }
-  }
+    const salah = await periksaGambar(akar, fitur, dokumen);
+    if (salah.length) throw new Tolak(`Ada gambar yang tidak bisa ditampilkan:\n${salah.map((s) => `- ${s}`).join("\n")}`);
+  };
+  if (gerbang < 3) await periksaDokumen();
 
-  const salah = await periksaGambar(akar, fitur, dokumen);
-  if (salah.length) throw new Tolak(`Ada gambar yang tidak bisa ditampilkan:\n${salah.map((s) => `- ${s}`).join("\n")}`);
   // Fitur yang gerbangnya pernah disetujui sebelum aturan gambar ada tidak ditahan.
   if (!bacaPersetujuan(akar, fitur).gerbang[g]) {
     const layar = profil.adaLayar || (lingkup === "bersama" && adaLayarBersama(akar, profil));
@@ -107,6 +112,12 @@ jalankan(async () => {
     if (pr.status === "digabung") throw new Tolak(`${pr.id} sudah digabung. Ketik /ena-lab-dev-kit:bangun ${fitur} untuk PR berikutnya.\n${daftarStatus(s.pr)}`);
     if (pr.tungguGabung.length) throw new Tolak(`${pr.id} belum boleh digabung. Yang ditunggu:\n${jelaskanTunggu(pr.tungguGabung, s.pr)}`);
   } else if (namaPr) throw new Tolak("rencana.md belum punya tabel urutan PR, jadi nama PR tidak perlu ditulis.");
+
+  const hasil = letakHasil(akar, profil, fitur, pr?.id);
+  if (gerbang === 3) {
+    dokumen = dokumen.map((n) => `${hasil}${n}`);
+    await periksaDokumen();
+  }
 
   // 3. Keadaan repo.
   periksaRepo(akar, fitur);
@@ -140,6 +151,9 @@ jalankan(async () => {
     if (belum.length) throw new Tolak(`Kode belum di-commit: ${belum.slice(0, 5).join(", ")}. Manusia perlu commit kodenya dulu.`);
     ({ dasar, tujuan } = dasarPr(akar, profil, fitur) ?? {});
     if (!dasar) throw new Tolak("Branch utama di profil tidak ditemukan, jadi perubahan kode tidak bisa diperiksa.");
+    const terbaru = versiTerbaru(akar, tujuan);
+    const bentrok = bentrokDengan(akar, terbaru);
+    if (bentrok.length) throw new Tolak(`Branch ini bentrok dengan isi terbaru ${tujuan}, jadi belum bisa digabung. File yang bentrok: ${bentrok.join(", ")}.\nJalankan di terminal:\ngit merge ${terbaru}\nMinta Claude membantu menyelesaikan bentroknya, lalu kamu yang commit. Setelah itu ulangi uji dan review, karena kodenya berubah.`);
     const besar = periksaPerubahan(akar, profil, dasar, filePerubahan(akar, dasar));
     if (besar.length) throw new Tolak(`Ada file yang terlalu besar:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}\nPisahkan dulu, lalu uji dan review ulang.`);
     const temuan = semuaTemuan(akar, profil).daftar;
@@ -156,7 +170,7 @@ jalankan(async () => {
     for (const nama of dokumen) {
       const { adaKolom, salah: rincian } = rincianCelah(fs.readFileSync(path.join(folder, nama), "utf8"));
       if (rincian.length) throw new Tolak(pesanCelah(nama, rincian));
-      if (nama === "hasil-review.md" && !adaKolom) catatanDokumen = "PERHATIKAN: tabel temuan di hasil-review.md belum punya kolom Jenis, jadi dev-kit tidak bisa memeriksa apakah ada rincian celah yang ikut ter-commit. Periksa sendiri sebelum mengirimnya.";
+      if (path.basename(nama) === "hasil-review.md" && !adaKolom) catatanDokumen = "PERHATIKAN: tabel temuan di hasil-review.md belum punya kolom Jenis, jadi dev-kit tidak bisa memeriksa apakah ada rincian celah yang ikut ter-commit. Periksa sendiri sebelum mengirimnya.";
     }
     if (pr?.akhir && tertinggalDariUtama(akar, profil, "HEAD")) catatanDokumen += `${catatanDokumen ? "\n" : ""}PERHATIKAN: branch utama berubah lagi setelah diuji. Ambil dulu perubahannya bila menyentuh bagian yang sama:\n${caraAmbilUtama(akar, profil, fitur)}`;
     kode = git(["rev-parse", "HEAD"], akar).trim();
@@ -165,22 +179,32 @@ jalankan(async () => {
   // 4. Catat dan simpan.
   const branch = siapkanBranch(akar, profil, fitur, gerbang !== 3);
   const pada = new Date().toISOString();
-  const data = bacaPersetujuan(akar, fitur);
-  data.gerbang[g] = {
+  const data = catatanFitur(akar, fitur);
+  const isiGerbang = {
     oleh, email, pada,
     dokumen: Object.fromEntries(dokumen.map((n) => [n, sidikFile(path.join(folder, n))])),
     ...(kode ? { kode } : {}),
   };
   if (alurBaru?.kumpul) data.alur = KUMPUL;
-  if (pr) data.pr = { ...data.pr, [pr.id]: { oleh, email, pada, kode, ...(sertakan.length ? { dokumenLain: sertakan } : {}) } };
+  if (!pr) data.gerbang[g] = isiGerbang;
+  // Dicatat per PR, dan file yang dipakai bersama tidak disentuh, supaya PR lain yang berjalan bersamaan tidak bentrok.
+  const catatanPr = pr && { id: pr.id, ...isiGerbang, ...(sertakan.length ? { dokumenLain: sertakan } : {}) };
+  if (pr) catatAktif(akar, fitur, branch, pr.id);
   // Gerbang sesudahnya dibuka ulang, karena dasarnya berubah.
   const dibuka = [];
   for (let i = gerbang + 1; i <= 4; i++) if (data.gerbang[i]) { delete data.gerbang[i]; dibuka.push(i); }
+  const prTunggal = pr && urutan.filter((p) => p.repo === pr.repo).length === 1;
   const pesan = [`docs(${fitur}): setujui gerbang ${g} (${NAMA_GERBANG[g]})${pr ? ` untuk ${pr.id}` : ""}`, `Disetujui-oleh: ${oleh} <${email}>`];
   simpanDokumen(akar, fitur, pesan, (_, tracker) => {
-    fs.writeFileSync(path.join(folder, FILE_PERSETUJUAN), `${JSON.stringify(data, null, 2)}\n`);
+    if (catatanPr) {
+      const file = path.join(folder, folderPr(pr.id), FILE_PERSETUJUAN);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `${JSON.stringify(catatanPr, null, 2)}\n`);
+      if (!prTunggal && !pr.akhir) return;
+    } else fs.writeFileSync(path.join(folder, FILE_PERSETUJUAN), `${JSON.stringify(data, null, 2)}\n`);
     perbaruiTracker(tracker, fitur, oleh, {
       [gerbang]: `Disetujui ${sel(oleh)}, ${pada.slice(0, 10)}${pr ? ` (${pr.id})` : ""}`,
+      ...(gerbang === 2 && new Set(urutan?.map((p) => p.repo)).size < (urutan?.length ?? 0) ? { 3: "Per PR, lihat pantau" } : {}),
       ...Object.fromEntries(dibuka.map((i) => [i, "Perlu disetujui ulang"])),
     });
   });
@@ -198,7 +222,7 @@ jalankan(async () => {
     const terakhir = pr !== null && semuaPr.milikSendiri.every((p) => p.id === pr.id || p.status === "digabung");
     const lewat = pr && !pr.akhir && pakaiKumpul(akar, fitur) ? ciMelewatkan(akar, tujuan) : [];
     if (lewat.length) console.log(`PERHATIKAN: CI di ${lewat.join(", ")} tidak berjalan untuk PR ke ${tujuan}, karena hanya diatur untuk branch lain. Tambahkan "${tujuan.split("/")[0]}/**" di pull_request.branches supaya PR kecil ikut diperiksa.`);
-    console.log(`\n${siapkanPr({ akar, dasar, utama: tujuan, branch, fitur, pr, menunggu: lanjutan, oleh, lain: sertakan, terakhir })}`);
+    console.log(`\n${siapkanPr({ akar, dasar, utama: tujuan, branch, fitur, pr, menunggu: lanjutan, oleh, lain: sertakan, terakhir, hasil })}`);
   }
   if (gerbang === 2 && urutan) console.log(`Status PR:\n${daftarStatus(semuaPr.pr)}`);
   if (gerbang === 2 && lingkup === "bersama") {

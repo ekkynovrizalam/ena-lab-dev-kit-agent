@@ -1,7 +1,8 @@
 // Menulis halaman papan ke .git/dev-kit di setiap repo, supaya halaman yang sedang terbuka di repo mana pun ikut berubah.
 import path from "node:path";
 import { halamanPapan } from "./halaman-papan.mjs";
-import { folderCatatan, tulisUtuh } from "./kemajuan.mjs";
+import { folderCatatan } from "./folder.mjs";
+import { tulisUtuh } from "./kemajuan.mjs";
 import { FILE_PAPAN } from "./papan.mjs";
 
 export function tulisPapan(papan) {

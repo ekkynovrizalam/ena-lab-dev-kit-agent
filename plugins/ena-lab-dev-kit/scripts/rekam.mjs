@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { gitAtauNull, masukanHook } from "./lib.mjs";
 import { catatIzinPr } from "./izin-pr.mjs";
-import { bacaSesi, catatRiwayat, folderCatatan, tulisSesi } from "./kemajuan.mjs";
+import { folderCatatan } from "./folder.mjs";
+import { bacaSesi, catatRiwayat, tulisSesi } from "./kemajuan.mjs";
 import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
 
 const KEADAAN = { PostToolUse: "bekerja", UserPromptSubmit: "bekerja", Stop: "menunggu", StopFailure: "gagal" };

@@ -76,7 +76,7 @@ test("dokumen fitur lain menahan gerbang 3 sampai dikeluarkan atau disertakan", 
     if (pilihan === "sertakan") {
       assert.match(ketik(akar, 3, "sertakan", "salah-nama").stdout, /tidak membawa dokumen fitur salah-nama/);
       wajibBerhasil(ketik(akar, 3, "sertakan", "batasi-akses-menu"));
-      assert.deepEqual(JSON.parse(baca(akar, `${D}/persetujuan.json`)).pr["BE-1"].dokumenLain, ["batasi-akses-menu"]);
+      assert.deepEqual(JSON.parse(baca(akar, `${D}/pr/be-1/persetujuan.json`)).dokumenLain, ["batasi-akses-menu"]);
       continue;
     }
     const cara = tolak.match(/git restore[^\n]+\ngit commit[^\n]+/)[0];

@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, bacaProfil, jalankan } from "./lib.mjs";
+import { caraPindah } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { adaFitur, branchMemuat } from "./sumber.mjs";
 
@@ -23,7 +24,7 @@ jalankan(() => {
   }
   if (namaBenar && !diSini) {
     const branch = branchMemuat(akar, fitur);
-    if (branch) throw new Tolak(`Dokumen ${fitur} sudah ada di branch ${branch}, sedangkan kamu di branch lain. Supaya tidak dibuat dua kali, pindah dulu dengan: git switch ${branch}`);
+    if (branch) throw new Tolak(`Dokumen ${fitur} sudah ada di branch ${branch}, sedangkan kamu di branch lain. Supaya tidak dibuat dua kali, pindah dulu dengan: ${caraPindah(akar, branch)}`);
     const lain = terkait.find((r) => !r.induk && adaFitur(r.jalur, fitur));
     if (lain) throw new Tolak(`Fitur ${fitur} sudah dikerjakan terpisah di ${lain.nama}. Lanjutkan di folder ${lain.jalur}, atau pakai nama lain di sini.`);
   }

@@ -55,6 +55,7 @@ test("sesi dibedakan antara menunggu pengguna, gagal, mati mendadak, dan sesi la
   const { be } = pasangan();
   siapDiInduk(be);
   ketik(be, "bangun", "s1");
+  assert.match(ketik(be, "bangun", "s2"), /Claude di terminal lain masih bekerja di folder ini/);
   assert.match(ketik(be, "bangun", "s2"), /sesi Claude lain mungkin masih mengerjakan ini/);
   kejadian(be, "Stop", "s2");
   assert.match(pantau(be), /Menunggu kamu sejak/);

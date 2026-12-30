@@ -1,15 +1,16 @@
 // Mengenali PR yang sedang dikerjakan di sebuah branch, supaya pengguna tidak perlu menyebut namanya.
-// Catatannya ada di folder Git setiap clone dan tidak ikut di-commit.
+// Catatannya ada di folder Git setiap clone, dipakai bersama semua folder kerjanya, dan tidak ikut di-commit.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { bacaJson, bacaPersetujuan, bacaProfil, berkasDokumen, dasarBranch, filePerubahan, git, gitAtauNull } from "./lib.mjs";
+import { denganKunci, folderCatatan } from "./folder.mjs";
+import { bacaJson, bacaPersetujuan, bacaProfil, berkasDokumen, dasarBranch, filePerubahan, gitAtauNull } from "./lib.mjs";
 
 const BATAS_AMBIL = 15000;
 export const branchUtama = (profil) => profil?.branchUtama?.[0] ?? "main";
 export const branchSekarang = (akar) => gitAtauNull(["branch", "--show-current"], akar) || null;
 
-const fileAktif = (akar) => path.join(path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim()), "dev-kit", "pr-aktif.json");
+const fileAktif = (akar) => path.join(folderCatatan(akar), "pr-aktif.json");
 
 // Mengembalikan { branch: PR } untuk branch yang masih ada.
 export function bacaAktif(akar, fitur) {
@@ -19,11 +20,14 @@ export function bacaAktif(akar, fitur) {
 }
 
 export function catatAktif(akar, fitur, branch, id) {
-  const file = fileAktif(akar);
-  const isi = fs.existsSync(file) ? bacaJson(file) : {};
-  isi[fitur] = { ...bacaAktif(akar, fitur), [branch]: id };
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${JSON.stringify(isi, null, 2)}\n`);
+  denganKunci(akar, "pr-aktif", () => {
+    const file = fileAktif(akar);
+    const isi = fs.existsSync(file) ? bacaJson(file) : {};
+    isi[fitur] = { ...bacaAktif(akar, fitur), [branch]: id };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(isi, null, 2)}\n`);
+    fs.renameSync(`${file}.tmp`, file);
+  });
 }
 
 // Branch utama yang paling baru: milik server, kecuali yang lokal sudah memuatnya.

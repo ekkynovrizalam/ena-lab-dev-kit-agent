@@ -1,21 +1,19 @@
 // Dipanggil jalankan-perintah.mjs sebelum bangun: node cek-urutan.mjs <fitur> [PR]
 // Memilih PR yang dikerjakan, lalu menyiapkan branch-nya. Keluar dengan kode 1 menghentikan bangun,
 // jadi PR tidak dimulai sebelum prasyaratnya digabung.
-import { spawnSync } from "node:child_process";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { periksaRepo } from "./dokumen.mjs";
-import { FILE_PERSETUJUAN, FOLDER_FITUR, Tolak, akarRepo, bacaPersetujuan, berkasDokumen, filePerubahan, git, gitAtauNull, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
+import { FOLDER_FITUR, Tolak, akarRepo, bacaPersetujuan, berkasDokumen, filePerubahan, git, gitAtauNull, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
+import { bentrokDengan, kabarBersamaan } from "./bersamaan.mjs";
+import { siapkanBahan } from "./bahan-bersamaan.mjs";
+import { folderBranch, pegangKunci } from "./folder.mjs";
+import { asalPr, kabarTertinggal, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchPengumpul, branchTujuan, caraAmbilUtama, pakaiKumpul, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
-import { branchFitur, branchSerupa } from "./nama-branch.mjs";
 import { kerjakanTemuan, temuanBranchIni } from "./cabang-temuan.mjs";
 import { adalahTemuan, keadaan, rapikanId, semuaTemuan, temuanMenahan } from "./temuan.mjs";
 import { adaKodeBaru, ambilTerbaru, bacaAktif, branchSekarang, catatAktif, catatanGagalAmbil, prBranchIni } from "./pr-aktif.mjs";
 import { bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
 
 const daftarId = (daftar) => daftar.map((p) => p.id).join(", ");
-
-const adaRef = (akar, r) => gitAtauNull(["rev-parse", "--verify", r], akar) !== null;
 
 // Branch tempat PR digabung, jadi pekerjaan PR tidak ditulis langsung di sana.
 const diBranchInduk = (akar, profil, fitur) => {
@@ -28,6 +26,8 @@ function siapkanAkhir(akar, profil, fitur, pr) {
   const kumpul = branchPengumpul(akar, fitur);
   const kode = filePerubahan(akar, "HEAD").filter((f) => !berkasDokumen(f));
   if (branchSekarang(akar) !== kumpul) {
+    const lain = folderBranch(akar, kumpul);
+    if (lain) throw new Tolak(`Semua bagian sudah digabung ke ${kumpul}, dan branch itu sedang terbuka di folder ${lain}. Buka Claude di sana, lalu ketik /ena-lab-dev-kit:bangun ${fitur}`);
     if (kode.length) throw new Tolak(`Semua bagian sudah digabung ke ${kumpul}, tetapi masih ada kode yang belum di-commit di sini: ${kode.slice(0, 5).join(", ")}. Commit atau simpan dulu.`);
     git(["switch", "--quiet", kumpul], akar);
     console.log(`Pindah ke branch ${kumpul}.`);
@@ -47,7 +47,11 @@ function siapkanAkhir(akar, profil, fitur, pr) {
 function pilihBerikutnya(akar, profil, fitur, s, selesai) {
   const { milikSendiri, pr } = s;
   const siap = milikSendiri.filter((p) => p.status === "siap");
-  const berjalan = milikSendiri.filter((p) => p.status === "dikerjakan");
+  const aktif = Object.entries(bacaAktif(akar, fitur));
+  const letakPr = (p) => aktif.find(([, id]) => id === p.id)?.[0];
+  // Yang sedang dibuka di folder kerja lain dikerjakan terminal lain, jadi tidak diambil di sini.
+  const diFolderLain = new Map(milikSendiri.filter((p) => p.status === "dikerjakan" && letakPr(p)).map((p) => [p.id, folderBranch(akar, letakPr(p))]).filter(([, f]) => f));
+  const berjalan = milikSendiri.filter((p) => p.status === "dikerjakan" && !diFolderLain.has(p.id));
   const diBranchUtama = diBranchInduk(akar, profil, fitur);
   const mungkin = [...berjalan, ...siap];
   const kodeDiPengumpul = pakaiKumpul(akar, fitur) && branchSekarang(akar) === branchPengumpul(akar, fitur) && filePerubahan(akar, "HEAD").some((f) => !berkasDokumen(f));
@@ -55,52 +59,33 @@ function pilihBerikutnya(akar, profil, fitur, s, selesai) {
     throw new Tolak(`Branch ini sudah berisi kode, tetapi belum tercatat untuk PR yang mana. Sebutkan sekali saja, misalnya: /ena-lab-dev-kit:bangun ${fitur} ${mungkin[0].id}\nPilihannya:\n${daftarStatus(mungkin)}`);
   }
   if (berjalan.length) {
-    const letak = Object.entries(bacaAktif(akar, fitur)).find(([, id]) => id === berjalan[0].id)?.[0];
+    const letak = letakPr(berjalan[0]);
     if (letak && letak !== branchSekarang(akar)) {
-      throw new Tolak(`${berjalan[0].id} ${berjalan[0].isi} masih dikerjakan di branch ${letak}. Pindah dulu dengan: git switch ${letak}`);
+      throw new Tolak(`${berjalan[0].id} ${berjalan[0].isi} masih dikerjakan di branch ${letak}. Pindah dulu dengan: git switch ${letak}\nUntuk mengerjakan PR lain bersamaan di terminal baru, ketik /ena-lab-dev-kit:paralel ${fitur}`);
     }
   }
   if (siap.length) return siap[0];
   if (milikSendiri.every((p) => p.status === "digabung")) throw new Tolak(`Semua PR di repo ini sudah digabung.\n${daftarStatus(pr)}`);
   const tunggu = [...new Set(milikSendiri.filter((p) => p.status !== "digabung").flatMap((p) => (p.status === "disetujui" ? [p.id] : p.tungguMulai)))];
-  throw new Tolak(`Belum ada PR yang bisa dimulai di repo ini. Yang ditunggu:\n${jelaskanTunggu(tunggu, pr)}`);
+  throw new Tolak(`Belum ada PR yang bisa dimulai di repo ini. Yang ditunggu:\n${jelaskanTunggu(tunggu, pr)}${[...diFolderLain].map(([id, f]) => `\n${id} sedang dikerjakan di folder ${f}.`).join("")}`);
 }
 
 // Branch baru dibuat dari branch utama terbaru, supaya prasyarat yang sudah digabung ikut terbawa.
 function buatBranch(akar, profil, fitur, pr) {
-  const induk = branchTujuan(akar, profil, fitur, pr.id);
-  const kumpul = pakaiKumpul(akar, fitur);
-  // Dokumennya bisa ditulis di branch dengan nama lain. Isinya dijadikan awal branch pengumpul.
-  if (kumpul && ![`refs/heads/${induk}`, `refs/remotes/origin/${induk}`].some((r) => adaRef(akar, r))) {
-    if (adaKodeBaru(akar, profil)) throw new Tolak(`Branch ${induk} untuk mengumpulkan PR belum ada, dan branch ini sudah berisi kode. Buat dari commit terakhir sebelum kodenya dengan: git branch ${induk} <commit>`);
-    git(["branch", "--no-track", induk], akar);
-    console.log(`Branch ${induk} dibuat untuk mengumpulkan semua PR fitur ini.`);
-  }
-  const asal = versiTerbaru(akar, induk);
-  const tujuan = branchFitur(akar, profil, fitur, pr.id);
-  const lama = branchSerupa(akar, profil, tujuan);
-  if (lama) throw new Tolak(`Branch untuk ${pr.id} sudah ada. Pindah dulu dengan: git switch ${lama}`);
+  const awal = asalPr(akar, profil, fitur, pr);
+  const { asal, tujuan, kumpul } = awal;
   periksaRepo(akar, fitur);
   // Dokumen fitur lain yang belum di-commit tetap di folder kerja dan tidak ikut branch baru.
   const belum = filePerubahan(akar, "HEAD").filter((f) => !berkasDokumen(f) || f.startsWith(`${FOLDER_FITUR}/${fitur}/`));
   // Kode yang belum di-commit boleh ikut pindah bila branch barunya dimulai dari commit yang sama.
   const samaTitik = kumpul && gitAtauNull(["rev-parse", "HEAD"], akar) === gitAtauNull(["rev-parse", asal], akar);
   if (belum.length && !samaTitik) throw new Tolak(`${pr.id} perlu branch baru, tetapi masih ada perubahan yang belum di-commit: ${belum.slice(0, 5).join(", ")}. Commit atau simpan dulu.`);
-  if (!adaRef(akar, `${asal}:${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`)) {
-    throw new Tolak(`${pr.id} perlu branch baru, tetapi dokumen fitur ini belum ada di ${asal}. Gabungkan PR yang sedang berjalan dulu.`);
-  }
+  wajibAdaDokumen(akar, fitur, pr, asal);
   git(["switch", "--quiet", "--no-track", "-c", tujuan, asal], akar);
   catatAktif(akar, fitur, tujuan, pr.id);
   console.log(`Branch baru dibuat untuk ${pr.id}: ${tujuan}, dari ${asal}.`);
-  const jumlah = kumpul ? tertinggalDariUtama(akar, profil, asal) : 0;
-  if (jumlah) console.log(`PERHATIKAN: ${induk} tertinggal ${jumlah} commit dari branch utama. Sebaiknya diambil sekarang selagi sedikit. Sampaikan perintah ini ke pengguna:\n${caraAmbilUtama(akar, profil, fitur)}\ngit switch ${tujuan}\ngit merge ${induk}`);
-  // Dokumen di branch utama bisa lebih lama daripada yang baru diperiksa.
-  const folder = path.dirname(fileURLToPath(import.meta.url));
-  for (const skrip of [["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur]]) {
-    const r = spawnSync(process.execPath, [path.join(folder, skrip[0]), ...skrip.slice(1)], { cwd: akar, encoding: "utf8" });
-    if (r.status !== 0) throw new Tolak(`Dokumen di branch ini perlu diperbarui.\n${r.stdout.trim()}`);
-    if (skrip[0] === "sinkron.mjs" && r.stdout.trim()) console.log(r.stdout.trim());
-  }
+  kabarTertinggal(akar, profil, fitur, awal);
+  periksaDokumenBaru(akar, fitur);
 }
 
 jalankan(async () => {
@@ -123,6 +108,8 @@ jalankan(async () => {
   }
   const gagal = catatanGagalAmbil(await ambilTerbaru(petaRepo(akar, profil, fitur).jalur));
   if (gagal) console.log(gagal);
+  // Terminal lain bisa mengetik bangun pada saat yang sama. Yang belakangan menunggu, lalu melihat pilihan yang pertama.
+  pegangKunci(akar, "urutan");
   const s = statusUrutan(akar, profil, fitur);
   const { pr, milikSendiri, sendiri } = s;
   if (!milikSendiri.length) throw new Tolak(`Rencana ini tidak punya PR untuk repo ${sendiri}.`);
@@ -130,6 +117,10 @@ jalankan(async () => {
   const diBranchIni = prBranchIni(akar, fitur, milikSendiri);
   const selesai = diBranchIni?.status === "digabung";
   if (nama && !pilihPr(milikSendiri, nama)) throw new Tolak(`"${nama}" bukan PR di repo ini. Pilihannya: ${daftarId(milikSendiri)}.`);
+  const prDiminta = nama && pilihPr(milikSendiri, nama);
+  const letakDiminta = prDiminta && Object.entries(bacaAktif(akar, fitur)).find(([, id]) => id === prDiminta.id)?.[0];
+  const folderDiminta = letakDiminta && prDiminta.status !== "digabung" && letakDiminta !== branchSekarang(akar) ? folderBranch(akar, letakDiminta) : null;
+  if (folderDiminta) throw new Tolak(`${prDiminta.id} sedang dikerjakan di folder ${folderDiminta}. Lanjutkan di sana, supaya tidak dikerjakan dua kali.`);
   const dipilih = nama ? pilihPr(milikSendiri, nama) : diBranchIni && !selesai ? diBranchIni : pilihBerikutnya(akar, profil, fitur, s, selesai);
   if (dipilih.status === "digabung") throw new Tolak(`${dipilih.id} sudah selesai dan digabung.\n${daftarStatus(pr)}`);
   if (dipilih.tungguMulai.length) {
@@ -160,6 +151,19 @@ jalankan(async () => {
   if (titipan.length) console.log(`Ditunggu repo lain, sampaikan ke pengguna:\n${titipan.map((t) => `- ${t.id} ${t.judul}. Kerjakan dengan: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`).join("\n")}`);
   console.log(`PR yang dikerjakan: ${dipilih.id} ${dipilih.isi}`);
   if (dipilih.status === "disetujui") console.log(`${dipilih.id} sudah lolos gerbang 3 dan tinggal digabung di GitHub. Setelah digabung, ketik bangun lagi untuk PR berikutnya. Bila kodenya masih diubah, setujui 3 perlu diulang.`);
+  if (dipilih.status === "disetujui" && !dipilih.akhir) {
+    const tujuan = versiTerbaru(akar, branchTujuan(akar, profil, fitur, dipilih.id));
+    const bentrok = bentrokDengan(akar, tujuan);
+    if (bentrok.length) console.log(`${dipilih.id} sekarang BENTROK dengan ${tujuan} di: ${bentrok.join(", ")}. Pengguna menjalankan git merge ${tujuan}, lalu bantu menyelesaikan bentroknya. Setelah di-commit, ulangi uji, review, dan setujui 3.`);
+  }
+  const sudah = pr.filter((p) => p.status === "digabung").map((p) => p.id);
+  const kabar = kabarBersamaan(akar, fitur, dipilih.id, sudah);
+  if (kabar) console.log(kabar);
+  // Hanya pasangan yang belum pernah diperiksa, misalnya karena PR ini dimulai tanpa lewat perintah paralel.
+  const bahan = dipilih.akhir || dipilih.status === "disetujui" ? "" : siapkanBahan(akar, { ...dipilih, fitur, jalur: akar }, { selesai: sudah, hanyaBaru: true });
+  if (bahan) console.log(bahan);
   if (dipilih.tungguGabung.length) console.log(`Boleh dibangun sekarang, tetapi baru boleh digabung setelah:\n${jelaskanTunggu(dipilih.tungguGabung, pr)}`);
+  const bisaBersamaan = milikSendiri.filter((p) => p.status === "siap" && p.id !== dipilih.id && !p.akhir);
+  if (bisaBersamaan.length) console.log(`BISA BERSAMAAN: ${daftarId(bisaBersamaan)} tidak menunggu ${dipilih.id}. Untuk mengerjakannya di terminal lain, pengguna mengetik /ena-lab-dev-kit:paralel ${fitur}`);
   console.log(`Status semua PR:\n${daftarStatus(statusUrutan(akar, profil, fitur).pr)}`);
 });

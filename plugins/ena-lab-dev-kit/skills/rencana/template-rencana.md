@@ -17,8 +17,8 @@
 
 ## Struktur file
 
-| File | Baru atau diubah | Tanggung jawabnya |
-| --- | --- | --- |
+| File | Baru atau diubah | PR | Tanggung jawabnya |
+| --- | --- | --- | --- |
 
 ## Data dan migrasi
 

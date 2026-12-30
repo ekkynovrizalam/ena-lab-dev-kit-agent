@@ -3,6 +3,7 @@
 //   kumpul    PR kecil digabung ke branch pengumpul <awalan>/<fitur>, lalu satu PR akhir membawanya ke branch utama.
 import fs from "node:fs";
 import path from "node:path";
+import { caraPindah } from "./folder.mjs";
 import { bacaPersetujuan, bacaProfil, globKeRegex, gitAtauNull } from "./lib.mjs";
 import { branchFitur, branchSerupa } from "./nama-branch.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
@@ -98,7 +99,7 @@ export function tertinggalDariUtama(akar, profil, ref) {
 
 export function caraAmbilUtama(akar, profil, fitur) {
   const b = branchPengumpul(akar, fitur);
-  return [`git switch ${b}`, ...(adaRef(akar, `refs/remotes/origin/${b}`) ? ["git pull --ff-only"] : []), `git merge ${versiTerbaru(akar, branchUtama(profil))}`, `git push -u origin ${b}`].join("\n");
+  return [caraPindah(akar, b), ...(adaRef(akar, `refs/remotes/origin/${b}`) ? ["git pull --ff-only"] : []), `git merge ${versiTerbaru(akar, branchUtama(profil))}`, `git push -u origin ${b}`].join("\n");
 }
 
 // CI yang hanya berjalan untuk PR ke branch tertentu tidak akan memeriksa PR ke branch pengumpul.

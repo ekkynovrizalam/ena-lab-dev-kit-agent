@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
+import { daftarFolder, samaRepo } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { bacaAktif, branchUtama } from "./pr-aktif.mjs";
 import { keadaan, semuaTemuan } from "./temuan.mjs";
@@ -25,8 +26,7 @@ export function repoPantauan(akar, profil) {
   const inti = repoTerkait(akar, profil).find((r) => r.induk && r.ada);
   const pusat = inti ? { jalur: inti.jalur, profil: bacaProfil(inti.jalur) ?? { nama: inti.nama } } : { jalur: akar, profil };
   const jalur = new Map([[pusat.profil.nama, pusat.jalur], ...repoTerkait(pusat.jalur, pusat.profil).filter((r) => r.ada).map((r) => [r.nama, r.jalur])]);
-  const sama = (p) => fs.realpathSync(p) === fs.realpathSync(akar);
-  if (![...jalur.values()].some(sama)) jalur.set(profil.nama, akar);
+  if (![...jalur.values()].some((p) => samaRepo(p, akar))) jalur.set(profil.nama, akar);
   return { pusat, jalur };
 }
 
@@ -57,8 +57,11 @@ const kartu = (isi, r) => {
 function kartuPr(fitur, p, letak) {
   const r = letak ? rincian(letak, fitur, p.id) : { langkah: [], sesi: null };
   const kolom = { digabung: "selesai", disetujui: "proses", dikerjakan: "proses" }[p.status] ?? "antre";
-  const status = p.status === "dikerjakan" ? `Tahap ${r.tahap ?? "bangun"}` : tulisStatus(p).replace(/^./, (h) => h.toUpperCase());
-  return kartu({ kolom, repo: p.repo, fitur, id: p.id, isi: p.isi, status, tanpaSesi: p.status === "disetujui" }, r);
+  const branch = letak && kolom === "proses" ? Object.entries(bacaAktif(letak, fitur)).find(([, id]) => id === p.id)?.[0] : null;
+  const folder = branch ? daftarFolder(letak).slice(1).find((f) => f.branch === branch)?.jalur : null;
+  const tahap = p.status === "dikerjakan" ? `Tahap ${r.tahap ?? "bangun"}` : tulisStatus(p).replace(/^./, (h) => h.toUpperCase());
+  const status = folder ? `${tahap}, di folder ${path.basename(folder)}` : tahap;
+  return kartu({ kolom, repo: p.repo, fitur, id: p.id, isi: p.isi, status, folder, tanpaSesi: p.status === "disetujui" }, r);
 }
 
 // Tahap perencanaan, dan fitur yang rencananya belum memakai tabel urutan PR.

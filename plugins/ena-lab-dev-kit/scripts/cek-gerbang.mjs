@@ -4,8 +4,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_SUMBER, FOLDER_FITUR, Tolak, akarRepo, gitAtauNull, jalankan, lingkupFitur, periksaNamaFitur, statusGerbang, wajibProfil } from "./lib.mjs";
+import { caraPindah } from "./folder.mjs";
 import { temuanBranchIni } from "./cabang-temuan.mjs";
 import { perubahanDokumen } from "./perubahan-dokumen.mjs";
+import { bacaAktif, branchSekarang } from "./pr-aktif.mjs";
 import { branchMemuat } from "./sumber.mjs";
 import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
 
@@ -20,7 +22,7 @@ jalankan(() => {
   if (temuan) throw new Tolak(`Branch ini khusus untuk temuan ${temuan}. Test dan pemeriksaannya sudah bagian dari bangun. Ketik /ena-lab-dev-kit:bangun ${fitur} untuk melanjutkan atau melihat cara menggabungkannya.`);
   if (batas > 0 && !fs.existsSync(folder)) {
     const branch = branchMemuat(akar, fitur);
-    if (branch) throw new Tolak(`Dokumen ${fitur} ada di branch ${branch}, sedangkan kamu di branch lain. Pindah dulu dengan: git switch ${branch}`);
+    if (branch) throw new Tolak(`Dokumen ${fitur} ada di branch ${branch}, sedangkan kamu di branch lain. Pindah dulu dengan: ${caraPindah(akar, branch)}`);
     const ada = fs.existsSync(path.dirname(folder))
       ? fs.readdirSync(path.dirname(folder), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
       : [];
@@ -39,7 +41,7 @@ jalankan(() => {
     console.log(`Repo terkait: ${r.nama}${r.peran ? `, ${r.peran}` : ""}${r.induk ? " (project inti)" : ""} di ${r.jalur}${r.ada ? "" : " (TIDAK DITEMUKAN di komputer ini)"}`);
   }
   for (let g = 1; g <= batas; g++) {
-    const s = statusGerbang(akar, fitur, g);
+    const s = statusGerbang(akar, fitur, g, bacaAktif(akar, fitur)[branchSekarang(akar)]);
     const lanjut = disalin && g < 3
       ? `Dokumen salinan tidak diubah di sini. Ketik /ena-lab-dev-kit:sambungkan ${fitur} untuk mengembalikan versi yang disetujui.`
       : `Tinjau dokumennya, lalu ketik /ena-lab-dev-kit:setujui ${g} ${fitur}`;

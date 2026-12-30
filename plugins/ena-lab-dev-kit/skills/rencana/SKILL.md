@@ -62,6 +62,7 @@ Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di 
 - **Jejak audit:** perubahan mana yang dicatat, beserta pelaku dan waktunya.
 - **Test:** setiap `KP-n` punya minimal satu test. Setiap larangan di tabel hak punya test penolakan.
 - **Urutan kerja:** potongan kecil yang masing-masing bisa di-review dan tidak merusak branch utama. Kelompokkan menjadi beberapa PR. Bila satu repo punya beberapa PR, semuanya dikumpulkan di branch fitur dan masuk branch utama sekali lewat PR akhir. PR akhir itu ditambahkan dev-kit sendiri, jadi jangan ditulis di tabel.
+- **Supaya bisa dikerjakan bersamaan:** isi kolom PR di tabel "Struktur file" dengan semua PR yang mengubah file itu. PR yang tidak saling menunggu sebaiknya tidak mengubah file yang sama. Bila mungkin, pecah pekerjaan menjadi beberapa jalur, bukan satu rantai panjang, tetapi jangan menghapus prasyarat yang memang perlu.
 - **Prasyarat antar-PR:** isi kolom tabel "Urutan kerja" dengan tepat, karena `bangun` dan `setujui 3` memeriksanya di semua repo dan berhenti bila prasyaratnya belum digabung.
   - Nama PR memakai singkatan repo dan nomor, misalnya `BE-1` dan `FE-1`. Kolom "Repo" berisi `nama` di profil repo ini atau nama di `repoTerkait`.
   - "Mulai setelah" hanya untuk yang benar-benar tidak bisa dikerjakan tanpa PR itu, misalnya memakai tabel atau komponen yang belum ada. Kontrak yang belum dibuat server bukan alasan menunggu, karena sisi pemanggil bisa memakai tiruan.

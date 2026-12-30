@@ -1,5 +1,21 @@
 # Catatan perubahan
 
+## 0.13.0
+
+- `paralel` memeriksa kode dulu sebelum menampilkan perintah untuk terminal kedua: file yang sama, fungsi yang sedang diubah PR lain, migrasi, dan alur yang bertemu. Hasilnya memisahkan yang terbukti di kode dari yang masih dugaan. Rencana lama yang belum menulis file per PR ikut tercakup
+- `bangun` di terminal kedua membaca hasil pemeriksaan itu, dan memeriksa sendiri bila PR-nya dimulai tanpa `paralel`
+- `paralel tutup` juga menghapus folder dan branch yang batal dipakai, selama belum ada pekerjaan di sana
+- Folder yang baru disiapkan tidak diambil alih oleh perintah `paralel` berikutnya, dan mengetik perintah yang sama menampilkan lagi petunjuknya
+
+## 0.12.0
+
+- Perintah `paralel` menyiapkan folder kerja terpisah, supaya beberapa PR atau fitur bisa dikerjakan bersamaan di terminal berbeda. `paralel tutup` menghapus folder yang sudah selesai
+- Dua terminal tidak bisa mengambil PR yang sama, dan `bangun` menyebutkan PR yang bisa dikerjakan bersamaan
+- Hasil uji, hasil review, dan persetujuan setiap PR disimpan di `docs/fitur/<fitur>/pr/<pr>/`, supaya PR yang berjalan bersamaan tidak bentrok. Hasil di tempat lama tetap dibaca
+- `setujui 3` berhenti bila PR bentrok dengan isi terbaru branch tujuannya
+- `bangun` mengingatkan bila Claude di terminal lain masih bekerja di folder yang sama
+- Cara memperbarui plugin ditulis lengkap di README
+
 ## 0.11.0
 
 - Fitur dengan beberapa PR dalam satu repo: PR kecil digabung ke branch fitur, lalu satu PR akhir ke branch utama setelah gabungannya diuji dan direview. Fitur satu PR tetap langsung ke branch utama

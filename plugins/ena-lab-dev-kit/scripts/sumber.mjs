@@ -4,30 +4,48 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { FILE_PERSETUJUAN, FOLDER_FITUR, Tolak, fileSistem, git, gitAtauNull } from "./lib.mjs";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, Tolak, folderPr, fileSistem, git, gitAtauNull } from "./lib.mjs";
 
 const letak = (fitur, nama) => `${FOLDER_FITUR}/${fitur}/${nama}`;
 
-// Isi satu file di setiap branch, dalam satu kali panggilan Git. Mengembalikan [{ ref, isi }].
-function bacaDiSemuaBranch(akar, file) {
-  const ref = git(["for-each-ref", "--sort=-committerdate", "--format=%(refname)", "refs/heads", "refs/remotes/origin"], akar)
-    .split("\n").filter((r) => r && r !== "refs/remotes/origin/HEAD");
-  if (!ref.length) return [];
-  const r = spawnSync("git", ["cat-file", "--batch"], { cwd: akar, input: `${ref.map((x) => `${x}:${file}`).join("\n")}\n`, maxBuffer: 256 * 1024 * 1024 });
+// Isi beberapa file di beberapa branch, dalam satu kali panggilan Git. Yang tidak ada dilewati. Mengembalikan [{ ref, isi }].
+function bacaBanyak(akar, ref, daftarFile) {
+  const minta = ref.flatMap((x) => daftarFile.map((f) => ({ ref: x, f })));
+  if (!minta.length) return [];
+  const r = spawnSync("git", ["cat-file", "--batch"], { cwd: akar, input: `${minta.map((m) => `${m.ref}:${m.f}`).join("\n")}\n`, maxBuffer: 256 * 1024 * 1024 });
   const hasil = [];
   let i = 0;
-  for (const nama of ref) {
+  for (const m of minta) {
     const akhir = r.stdout.indexOf(10, i);
     if (akhir === -1) break;
-    const kepala = r.stdout.toString("utf8", i, akhir);
+    const ukuran = r.stdout.toString("utf8", i, akhir).match(/ blob (\d+)$/)?.[1];
     i = akhir + 1;
-    const ukuran = kepala.match(/ blob (\d+)$/)?.[1];
     if (ukuran === undefined) continue; // Tidak ada di branch ini.
-    hasil.push({ ref: nama, isi: r.stdout.toString("utf8", i, i + Number(ukuran)) });
+    hasil.push({ ref: m.ref, isi: r.stdout.toString("utf8", i, i + Number(ukuran)) });
     i += Number(ukuran) + 1;
   }
   return hasil;
 }
+
+const uraiJson = (isi) => {
+  try {
+    return JSON.parse(isi);
+  } catch {
+    return {};
+  }
+};
+
+// Catatan PR yang lolos gerbang 3 di branch yang disebut, baik di folder PR-nya maupun di catatan lama. Yang belakangan menang.
+export function catatanPrDi(akar, fitur, ref, id) {
+  const file = [FILE_PERSETUJUAN, ...id.map((x) => `${folderPr(x)}/${FILE_PERSETUJUAN}`)].map((n) => letak(fitur, n));
+  return Object.assign({}, ...bacaBanyak(akar, ref, file).map(({ isi }) => uraiJson(isi)).map((c) => (c.id ? { [c.id]: c } : c.pr ?? {})));
+}
+
+function semuaRef(akar) {
+  return git(["for-each-ref", "--sort=-committerdate", "--format=%(refname)", "refs/heads", "refs/remotes/origin"], akar)
+    .split("\n").filter((r) => r && r !== "refs/remotes/origin/HEAD");
+}
+const bacaDiSemuaBranch = (akar, file) => bacaBanyak(akar, semuaRef(akar), [file]);
 
 const namaRef = (ref) => ref.replace(/^refs\/(heads|remotes)\//, "");
 
@@ -52,7 +70,7 @@ export function branchMemuat(akar, fitur) {
 export const adaFitur = (akar, fitur) => fs.existsSync(path.join(akar, FOLDER_FITUR, fitur)) || branchMemuat(akar, fitur) !== null;
 
 // Catatan PR yang lolos gerbang 3, digabung dari semua branch.
-export const catatanPr = (akar, fitur) => Object.assign({}, ...catatanSemuaBranch(akar, fitur).reverse().map((c) => c.data.pr ?? {}));
+export const catatanPr = (akar, fitur, id) => catatanPrDi(akar, fitur, semuaRef(akar).reverse(), id);
 
 // Persetujuan terbaru yang gerbang 1 dan 2-nya lengkap, atau null. Revisi yang belum disetujui tidak dihitung.
 export function versiResmi(akar, fitur) {

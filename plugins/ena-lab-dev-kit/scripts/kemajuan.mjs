@@ -1,16 +1,15 @@
 // Menyimpan apa yang sedang dikerjakan: tahap, langkah, sesi Claude, dan riwayatnya.
-// Semua ada di .git/dev-kit di setiap clone, ditulis sebelum pekerjaan dimulai, sehingga tetap terbaca setelah crash.
+// Semua ada di .git/dev-kit di setiap clone, dipakai bersama oleh semua folder kerjanya, dan ditulis sebelum pekerjaan dimulai, sehingga tetap terbaca setelah crash.
 import fs from "node:fs";
 import path from "node:path";
-import { bacaPersetujuan, git, gitAtauNull } from "./lib.mjs";
+import { denganKunci, folderCatatan } from "./folder.mjs";
+import { bacaPersetujuan, gitAtauNull } from "./lib.mjs";
 import { branchSekarang, bacaAktif } from "./pr-aktif.mjs";
 
 export const MENIT_TANPA_KABAR = 10;
 export const TANPA_PR = "-";
 const MAKS_RIWAYAT = 500;
 const TAHAP = ["kebutuhan", "analisis", "rencana", "bangun", "uji", "review"];
-
-export const folderCatatan = (akar) => path.join(path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim()), "dev-kit");
 
 // Ditulis lewat file sementara, supaya crash di tengah penulisan tidak merusak catatan lama.
 export function tulisUtuh(file, isi) {
@@ -33,10 +32,12 @@ const fileKemajuan = (akar) => path.join(folderCatatan(akar), "kemajuan.json");
 export const bacaKemajuan = (akar) => bacaCatatan(fileKemajuan(akar), {});
 
 export function ubahKemajuan(akar, fitur, pr, ubah) {
-  const semua = bacaKemajuan(akar);
-  const lama = semua[fitur]?.[pr] ?? { langkah: [] };
-  semua[fitur] = { ...semua[fitur], [pr]: { ...lama, ...ubah(lama) } };
-  tulisUtuh(fileKemajuan(akar), `${JSON.stringify(semua, null, 2)}\n`);
+  denganKunci(akar, "kemajuan", () => {
+    const semua = bacaKemajuan(akar);
+    const lama = semua[fitur]?.[pr] ?? { langkah: [] };
+    semua[fitur] = { ...semua[fitur], [pr]: { ...lama, ...ubah(lama) } };
+    tulisUtuh(fileKemajuan(akar), `${JSON.stringify(semua, null, 2)}\n`);
+  });
 }
 
 export const prAktif = (akar, fitur) => bacaAktif(akar, fitur)[branchSekarang(akar)] ?? TANPA_PR;
@@ -65,12 +66,15 @@ const fileSesi = (akar, id) => path.join(folderCatatan(akar), "sesi", `${String(
 export const bacaSesi = (akar, id) => bacaCatatan(fileSesi(akar, id), null);
 export const tulisSesi = (akar, id, isi) => tulisUtuh(fileSesi(akar, id), JSON.stringify(isi));
 
+function semuaSesi(akar) {
+  const folder = path.dirname(fileSesi(akar, "x"));
+  return fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => bacaCatatan(path.join(folder, f), null)).filter(Boolean) : [];
+}
+
 // Sesi terakhir untuk setiap fitur dan PR di satu clone.
 export function sesiTerakhir(akar) {
-  const folder = path.dirname(fileSesi(akar, "x"));
-  const semua = fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => bacaCatatan(path.join(folder, f), null)).filter(Boolean) : [];
   const hasil = new Map();
-  for (const s of semua.sort((a, b) => a.terakhir.localeCompare(b.terakhir))) hasil.set(`${s.fitur} ${s.pr}`, s);
+  for (const s of semuaSesi(akar).sort((a, b) => a.terakhir.localeCompare(b.terakhir))) hasil.set(`${s.fitur} ${s.pr}`, s);
   return hasil;
 }
 
@@ -89,6 +93,12 @@ function prosesMati(sesi) {
 
 export const terputus = (sesi) =>
   ["terputus", "gagal"].includes(sesi?.keadaan) || (sesi?.keadaan === "bekerja" && (prosesMati(sesi) || lamaDiam(sesi) > MENIT_TANPA_KABAR));
+
+// Sesi lain yang masih bekerja di folder kerja ini. Dua sesi di satu folder akan saling mengubah file dan branch.
+export const sesiLainDiFolder = (akar, id) => semuaSesi(akar).find((s) => s.id !== id && s.folder === akar && s.keadaan === "bekerja" && !terputus(s)) ?? null;
+
+// Claude yang masih terbuka di folder ini, termasuk yang sedang menunggu pengguna. Catatan yang sudah setengah hari diam dianggap sudah ditutup.
+export const claudeTerbuka = (akar) => semuaSesi(akar).some((s) => s.folder === akar && ["bekerja", "menunggu"].includes(s.keadaan) && !prosesMati(s) && lamaDiam(s) < 720);
 
 export const TANDA_LANGKAH = { antre: "○", diproses: "✱", selesai: "✓" };
 export const tulisLangkah = (langkah) => langkah.map((l, i) => `${TANDA_LANGKAH[l.status]} ${i + 1}. ${l.nama}`).join("\n");
@@ -120,7 +130,7 @@ export function mulaiTahap(akar, id, tahap, fitur) {
   }
   if (langkah.length && tahap === "bangun") pesan.push(`Langkah PR ini:\n${tulisLangkah(langkah)}`);
   const pada = new Date().toISOString();
-  tulisSesi(akar, id, { id, fitur, pr, tahap, keadaan: "bekerja", mulai: pada, terakhir: pada, proses: process.ppid });
+  tulisSesi(akar, id, { id, folder: akar, fitur, pr, tahap, keadaan: "bekerja", mulai: pada, terakhir: pada, proses: process.ppid });
   ubahKemajuan(akar, fitur, pr, () => ({ tahap }));
   return pesan.join("\n\n");
 }

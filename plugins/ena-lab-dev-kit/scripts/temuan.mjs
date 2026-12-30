@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pakaiKumpul, refPengumpul } from "./alur.mjs";
+import { daftarFolder, folderCatatan, samaRepo } from "./folder.mjs";
 import { adaRincian } from "./celah.mjs";
 import { FOLDER_TEMUAN, Tolak, abaikanDiGit, bacaProfil, git, gitAtauNull } from "./lib.mjs";
 import { repoTerkait } from "./pasangan.mjs";
@@ -23,7 +24,7 @@ const POLA_ID = /^T-[0-9a-f]{4}$/;
 export const adalahTemuan = (id) => /^T-[0-9a-f]{4}$/i.test(id ?? "");
 export const rapikanId = (id) => `T-${id.slice(2).toLowerCase()}`;
 const fileTemuan = (id) => `${FOLDER_TEMUAN}/${id}.md`;
-const folderSalinan = (akar) => path.join(path.resolve(akar, git(["rev-parse", "--git-common-dir"], akar).trim()), "dev-kit", "temuan");
+const folderSalinan = (akar) => path.join(folderCatatan(akar), "temuan");
 const satuBaris = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
 
 function urai(teks) {
@@ -52,9 +53,8 @@ export function daftarRepo(akar, profil) {
   const inti = repoTerkait(akar, profil).find((r) => r.induk && r.ada);
   const pusat = inti ? { jalur: inti.jalur, profil: bacaProfil(inti.jalur) ?? { nama: inti.nama } } : { jalur: akar, profil };
   const jalur = new Map([[pusat.profil.nama, pusat.jalur], ...repoTerkait(pusat.jalur, pusat.profil).filter((r) => r.ada).map((r) => [r.nama, r.jalur])]);
-  const sama = (p) => fs.realpathSync(p) === fs.realpathSync(akar);
-  const sendiri = [...jalur].find(([, p]) => sama(p))?.[0] ?? profil.nama;
-  if (!jalur.has(sendiri)) jalur.set(sendiri, akar);
+  const sendiri = [...jalur].find(([, p]) => samaRepo(p, akar))?.[0] ?? profil.nama;
+  jalur.set(sendiri, akar);
   return { sendiri, jalur };
 }
 
@@ -126,7 +126,7 @@ export function perbaruiDaftar(akar, profil) {
   const isi = [TANDA, "# Daftar temuan", "", "Gabungan dari semua branch di semua repo. Rinciannya ada di `docs/temuan/<nomor>.md`.", "",
     "## Wajib diselesaikan dulu", "", ...tabel(terbuka.filter((t) => t.sifat === "wajib")), "", "## Dicatat untuk nanti", "", ...tabel(terbuka.filter((t) => t.sifat === "catat")), "",
     "## Selesai", "", ...tabel(daftar.filter((t) => t.beres)), ""].join("\n");
-  for (const letak of jalur.values()) {
+  for (const letak of [...jalur.values()].flatMap((l) => daftarFolder(l).map((f) => f.jalur))) {
     const file = path.join(letak, FILE_DAFTAR);
     const lama = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
     if ((lama === null && !daftar.length) || lama === isi || (lama !== null && !lama.startsWith(TANDA))) continue;

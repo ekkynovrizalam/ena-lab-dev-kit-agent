@@ -1,11 +1,12 @@
 // Urutan PR sebuah fitur, dibaca dari tabel "Urutan kerja" di rencana.md, beserta statusnya di setiap repo.
 import fs from "node:fs";
 import path from "node:path";
-import { FILE_PERSETUJUAN, FILE_SUMBER, FOLDER_FITUR, bacaJson, bacaPersetujuan, bacaProfil, gitAtauNull } from "./lib.mjs";
+import { FILE_SUMBER, FOLDER_FITUR, bacaJson, bacaPersetujuan, bacaProfil } from "./lib.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { pakaiKumpul, refPengumpul, tambahAkhir } from "./alur.mjs";
+import { samaRepo } from "./folder.mjs";
 import { bacaAktif } from "./pr-aktif.mjs";
-import { catatanPr } from "./sumber.mjs";
+import { catatanPr, catatanPrDi } from "./sumber.mjs";
 
 const KOLOM = { id: "pr", repo: "repo", isi: "isi", mulai: "mulai setelah", gabung: "gabung setelah" };
 const POLA_ID = /^[A-Z][A-Z0-9]{0,7}-\d+$/;
@@ -34,6 +35,24 @@ export function bacaUrutan(akar, fitur) {
   return null;
 }
 
+// File yang direncanakan diubah setiap PR, dari tabel di rencana.md yang punya kolom "File" dan "PR". Map nama PR ke daftar file.
+export function berkasPr(akar, fitur) {
+  const file = path.join(akar, FOLDER_FITUR, fitur, "rencana.md");
+  const hasil = new Map();
+  const baris = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").split("\n") : [];
+  for (let i = 0; i < baris.length; i++) {
+    if (!baris[i].trim().startsWith("|")) continue;
+    const judul = sel(baris[i]).map((s) => s.toLowerCase());
+    const [kFile, kPr] = [judul.indexOf("file"), judul.indexOf("pr")];
+    if (kFile === -1 || kPr === -1) continue;
+    for (let j = i + 2; baris[j]?.trim().startsWith("|"); j++) {
+      const isi = sel(baris[j]);
+      for (const id of (isi[kPr] ?? "").split(/[,\s]+/).filter((x) => POLA_ID.test(x))) hasil.set(id, [...(hasil.get(id) ?? []), ...(isi[kFile] ?? "").split(/[,\s]+/).filter(Boolean)]);
+    }
+  }
+  return hasil;
+}
+
 // Nama repo di tabel mengikuti project inti: nama di profilnya sendiri, dan nama pasangan di repoTerkait-nya.
 export function petaRepo(akar, profil, fitur) {
   const fileSumber = path.join(akar, FOLDER_FITUR, fitur, FILE_SUMBER);
@@ -43,8 +62,7 @@ export function petaRepo(akar, profil, fitur) {
   const induk = repoTerkait(akar, profil).find((r) => r.induk && r.ada);
   const profilInduk = induk && bacaProfil(induk.jalur);
   const saudara = profilInduk ? repoTerkait(induk.jalur, profilInduk) : [];
-  const asli = (p) => (fs.existsSync(p) ? fs.realpathSync(p) : p);
-  const sendiri = bacaJson(fileSumber).repo ?? saudara.find((r) => asli(r.jalur) === asli(akar))?.nama ?? profil.nama;
+  const sendiri = bacaJson(fileSumber).repo ?? saudara.find((r) => r.ada && samaRepo(r.jalur, akar))?.nama ?? profil.nama;
   const jalur = new Map(saudara.filter((r) => r.ada).map((r) => [r.nama, r.jalur]));
   if (profilInduk) jalur.set(profilInduk.nama, induk.jalur);
   jalur.set(sendiri, akar);
@@ -74,13 +92,9 @@ export function salahUrutan(pr, namaRepo) {
 }
 
 // PR dianggap digabung bila catatan persetujuannya sudah ada di branch tujuannya, yaitu branch utama atau branch pengumpul. Cara ini juga berlaku untuk squash merge.
-function catatanDigabung(jalur, fitur, refTambahan = []) {
+function catatanDigabung(jalur, fitur, id, refTambahan = []) {
   const utama = bacaProfil(jalur)?.branchUtama?.[0] ?? "main";
-  const file = `${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`;
-  return Object.assign({}, ...[utama, `origin/${utama}`, ...refTambahan].map((ref) => {
-    const isi = gitAtauNull(["show", `${ref}:${file}`], jalur);
-    return isi ? JSON.parse(isi).pr ?? {} : {};
-  }));
+  return catatanPrDi(jalur, fitur, [utama, `origin/${utama}`, ...refTambahan], id);
 }
 
 // Menambahkan status ke setiap PR: digabung, disetujui, dikerjakan, siap, menunggu, atau tidak diketahui.
@@ -90,13 +104,14 @@ export function statusUrutan(akar, profil, fitur, asli = bacaUrutan(akar, fitur)
   const { sendiri, jalur } = petaRepo(akar, profil, fitur);
   const digabung = new Map();
   const diUtama = new Map();
+  const id = pr.map((p) => p.id);
   const disetujui = new Map();
   const dikerjakan = new Set();
   for (const [nama, letak] of jalur) {
-    diUtama.set(nama, catatanDigabung(letak, fitur));
-    digabung.set(nama, kumpul ? catatanDigabung(letak, fitur, refPengumpul(letak, fitur)) : diUtama.get(nama));
-    disetujui.set(nama, { ...catatanPr(letak, fitur), ...bacaPersetujuan(letak, fitur).pr });
-    for (const id of Object.values(bacaAktif(letak, fitur))) dikerjakan.add(id);
+    diUtama.set(nama, catatanDigabung(letak, fitur, id));
+    digabung.set(nama, kumpul ? catatanDigabung(letak, fitur, id, refPengumpul(letak, fitur)) : diUtama.get(nama));
+    disetujui.set(nama, { ...catatanPr(letak, fitur, id), ...bacaPersetujuan(letak, fitur).pr });
+    for (const x of Object.values(bacaAktif(letak, fitur))) dikerjakan.add(x);
   }
   const dasar = new Map(pr.map((p) => [p.id, !jalur.has(p.repo) ? "tidak diketahui" : (p.akhir ? diUtama : digabung).get(p.repo)[p.id] ? "digabung" : disetujui.get(p.repo)[p.id] ? "disetujui" : "belum"]));
   const belumDigabung = (daftar) => daftar.filter((d) => dasar.get(d) !== "digabung");

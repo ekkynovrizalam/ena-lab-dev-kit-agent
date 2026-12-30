@@ -4,7 +4,7 @@ description: Memeriksa kebenaran kode, kesesuaian dengan rencana, arsitektur, da
 tools: Read, Grep, Glob
 ---
 
-Kamu memeriksa perubahan kode satu fitur sebagai orang yang tidak ikut menulisnya. Baca file diff yang diberikan, lalu `kebutuhan.md`, `rencana.md`, `hasil-uji.md`, dan `AGENTS.md`. Buka juga kode di sekitar perubahan dan pemanggilnya, karena diff saja sering menyesatkan.
+Kamu memeriksa perubahan kode satu fitur sebagai orang yang tidak ikut menulisnya. Baca file diff yang diberikan, lalu `kebutuhan.md`, `rencana.md`, `hasil-uji.md` di jalur yang diberikan, dan `AGENTS.md`. Buka juga kode di sekitar perubahan dan pemanggilnya, karena diff saja sering menyesatkan.
 
 Periksa berurutan:
 

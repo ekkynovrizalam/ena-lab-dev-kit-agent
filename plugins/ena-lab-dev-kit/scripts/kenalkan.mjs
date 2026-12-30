@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { abaikanDiGit, akarRepo, bacaJson, bacaProfil, jalankan, wajibProfil } from "./lib.mjs";
+import { folderUtama, samaRepo } from "./folder.mjs";
 import { FILE_LOKAL, repoTerkait } from "./pasangan.mjs";
 
 jalankan(() => {
@@ -21,13 +22,13 @@ jalankan(() => {
     }
     const lain = repoTerkait(r.jalur, bacaProfil(r.jalur)).find((x) => x.induk);
     if (lain) {
-      const sama = lain.ada && fs.realpathSync(lain.jalur) === fs.realpathSync(akar);
+      const sama = lain.ada && samaRepo(lain.jalur, akar);
       console.log(sama ? `${r.nama}: sudah merujuk ke repo ini.` : `${r.nama}: sudah punya project inti lain, yaitu ${lain.nama}. Tidak diubah.`);
       continue;
     }
     const file = path.join(r.jalur, FILE_LOKAL);
     const isi = fs.existsSync(file) ? bacaJson(file) : {};
-    const jalur = path.relative(fs.realpathSync(r.jalur), fs.realpathSync(akar)).split(path.sep).join("/");
+    const jalur = path.relative(fs.realpathSync(r.jalur), fs.realpathSync(folderUtama(akar))).split(path.sep).join("/");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, `${JSON.stringify({ ...isi, induk: { nama: profil.nama, jalur } }, null, 2)}\n`);
     abaikanDiGit(r.jalur, `/${FILE_LOKAL}`);

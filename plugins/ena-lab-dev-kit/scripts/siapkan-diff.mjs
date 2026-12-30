@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { TANPA_FILE_SISTEM, Tolak, akarRepo, berkasDokumen, filePerubahan, git, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
 import { dasarPr } from "./alur.mjs";
+import { folderBacaan } from "./bahan-bersamaan.mjs";
 import { caraKeluarkan, daftarFiturLain, dokumenFiturLain } from "./fitur-lain.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 
@@ -17,9 +18,7 @@ jalankan(() => {
   if (!berubah.length) throw new Tolak(`Belum ada perubahan kode dibanding ${utama}.`);
   const terlacak = new Set(git(["ls-files", "-z"], akar).split("\0"));
   const baru = berubah.filter((f) => !terlacak.has(f) && fs.existsSync(path.join(akar, f)));
-  const folder = path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim(), "dev-kit");
-  fs.mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, `diff-${fitur}.patch`);
+  const file = path.join(folderBacaan(akar), `diff-${fitur}.patch`);
   fs.writeFileSync(file, git(["diff", "--no-ext-diff", "--no-color", dasar, "--"], akar));
   const belum = git(["status", "--porcelain", "--", ".", ...TANPA_FILE_SISTEM], akar).split("\n").filter((b) => b && !berkasDokumen(b.slice(3)));
   console.log(`File diff: ${file}`);

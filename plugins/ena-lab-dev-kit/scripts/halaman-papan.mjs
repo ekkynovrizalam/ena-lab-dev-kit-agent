@@ -11,7 +11,7 @@ const MAKS_RIWAYAT = 20;
 const KOSONG = { antre: "Tidak ada yang menunggu.", proses: "Tidak ada yang sedang dikerjakan.", selesai: "Belum ada yang selesai." };
 const aman = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const NAMA_LANGKAH = { antre: "antre", diproses: "sedang dikerjakan", selesai: "selesai" };
-const lanjutkan = (k) => `Buka Claude di repo ${k.repo}, lalu ketik /ena-lab-dev-kit:${k.sesi.tahap} ${k.fitur}`;
+const lanjutkan = (k) => `Buka Claude di ${k.sesi.folder ? `folder ${k.sesi.folder}` : `repo ${k.repo}`}, lalu ketik /ena-lab-dev-kit:${k.sesi.tahap} ${k.fitur}`;
 
 function kartuHtml(k) {
   const langkah = k.kolom === "proses" && k.langkah.length

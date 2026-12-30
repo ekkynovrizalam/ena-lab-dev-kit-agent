@@ -4,12 +4,12 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { folderCatatanSendiri } from "./folder.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, dokumenGerbang, git, gitAtauNull, sidikFile } from "./lib.mjs";
 
 const BATAS_BARIS = 60;
 const sidikTeks = (isi) => createHash("sha256").update(isi.replace(/\r\n/g, "\n")).digest("hex");
-const folderCatatan = (akar) => path.join(path.resolve(akar, git(["rev-parse", "--git-dir"], akar).trim()), "dev-kit");
-const fileDitinjau = (akar) => path.join(folderCatatan(akar), "ditinjau.json");
+const fileDitinjau = (akar) => path.join(folderCatatanSendiri(akar), "ditinjau.json");
 
 function isiDiCommit(akar, commit, file) {
   try {

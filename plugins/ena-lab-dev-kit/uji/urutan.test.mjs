@@ -168,7 +168,7 @@ test("branch berisi kode yang belum tercatat ditanyakan sekali, dan status.md bu
   tulis(fe, "src/lama.js", "x\n");
   const mulai = (...pr) => skrip(fe, "cek-urutan.mjs", FITUR, ...pr);
   assert.match(mulai().stdout, /belum tercatat untuk PR yang mana[\s\S]*FE-2/);
-  assert.match(setujui(fe, 3).stdout, /hasil-uji/);
+  assert.match(setujui(fe, 3).stdout, /belum tercatat untuk PR yang mana/);
   wajibBerhasil(mulai("FE-2"));
   assert.match(mulai().stdout, /PR yang dikerjakan: FE-2/);
   tulis(be, `${D}/status.md`, "catatan saya\n");

@@ -2,12 +2,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { FILE_SUMBER, FOLDER_FITUR, bacaJson, bacaPersetujuan, bacaProfil } from "./lib.mjs";
+import { folderUtama } from "./folder.mjs";
 import { versiResmi } from "./sumber.mjs";
 
 // Tidak di-commit. Berisi letak repo yang berbeda di komputer ini, dan project inti yang dikenalkan oleh kenalkan.mjs.
 export const FILE_LOKAL = ".claude/dev-kit.local.json";
 
-export function repoTerkait(akar, profil) {
+// Letak relatif dihitung dari folder utama, supaya tetap benar dari folder kerja tambahan.
+export function repoTerkait(folder, profil) {
+  const akar = folderUtama(folder);
   const lokal = path.join(akar, FILE_LOKAL);
   const isiLokal = fs.existsSync(lokal) ? bacaJson(lokal) : {};
   const ganti = isiLokal.repoTerkait ?? {};

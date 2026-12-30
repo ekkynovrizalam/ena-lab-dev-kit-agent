@@ -3,7 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { bukaDiBrowser } from "./buka.mjs";
 import { akarRepo, jalankan, wajibProfil } from "./lib.mjs";
-import { folderCatatan } from "./kemajuan.mjs";
+import { folderCatatan } from "./folder.mjs";
 import { FILE_PAPAN, papanTeks, repoPantauan, susunPapan } from "./papan.mjs";
 import { ambilTerbaru, catatanGagalAmbil } from "./pr-aktif.mjs";
 import { tulisPapan } from "./tulis-papan.mjs";

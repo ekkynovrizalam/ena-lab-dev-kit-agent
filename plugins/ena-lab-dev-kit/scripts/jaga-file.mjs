@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { FILE_PERSETUJUAN, bacaProfil, cocokGlob, gitAtauNull, masukanHook, tolakHook } from "./lib.mjs";
 import { pesanCelah, rincianCelah } from "./celah.mjs";
+import { daftarFolder } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { jalurAsli } from "./wilayah.mjs";
 
@@ -22,7 +23,11 @@ if (tujuan) {
   }
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
   const profil = akar && bacaProfil(akar);
-  const lain = profil && repoTerkait(akar, profil).find((r) => r.ada && file.startsWith(fs.realpathSync(r.jalur) + path.sep));
+  // Folder kerja lain milik repo ini sedang dipakai PR lain, di terminal lain.
+  const folderLain = profil && !(file + path.sep).startsWith(fs.realpathSync(akar) + path.sep)
+    && daftarFolder(akar).map((f) => fs.realpathSync(f.jalur)).find((f) => file.startsWith(f + path.sep));
+  if (folderLain) tolakHook(`File ini ada di folder kerja ${folderLain}, yang dipakai untuk PR lain. Kerjakan hanya di folder ${akar}.`);
+  const lain = profil && repoTerkait(akar, profil).find((r) => r.ada && daftarFolder(r.jalur).some((f) => file.startsWith(fs.realpathSync(f.jalur) + path.sep)));
   if (lain) {
     tolakHook(`File ini milik repo ${lain.nama}, yang punya profil dan gerbang sendiri. Repo terkait hanya dibaca dari sini; ubah lewat sesi Claude di repo itu.`);
   }
