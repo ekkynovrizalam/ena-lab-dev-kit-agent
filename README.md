@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia.
 
-Versi 0.13.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.15.0 mencakup tahap kebutuhan sampai review. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -69,6 +69,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Hook file | Agent menulis `persetujuan.json` atau mengubah repo terkait; `test-writer` menulis di luar folder test |
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |
 | Skrip `sinkron` | Repo pasangan memakai dokumen yang belum disetujui atau sudah ketinggalan |
+| Izin membuang perubahan | Perintah Git yang menghapus perubahan yang belum di-commit, tanpa izin pengguna |
 | Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md`, dokumen fitur lain yang ikut masuk PR, dan rincian celah terbuka di tabel temuan |
 | Folder kerja | Dua terminal mengambil PR yang sama, dan agent mengubah file di folder kerja PR lain |
 | Aturan branch | Agent membuat branch dengan nama di luar aturan. Branch yang dibuat orang tidak diperiksa |

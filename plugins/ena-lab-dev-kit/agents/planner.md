@@ -17,7 +17,7 @@ Laporkan:
 - **Dampak:** pemakai lain yang bisa rusak, termasuk aplikasi di repo lain yang memakai kontraknya.
 - **Yang bisa dipakai ulang:** fungsi, komponen, dan aturan validasi yang sudah ada.
 - **Risiko:** data lama, bersamaan, kinerja, dan hak akses.
-- **Usulan urutan kerja** dalam potongan kecil.
+- **Usulan urutan kerja** dalam potongan kecil, beserta perkiraan jumlah baris yang berubah. Jangan mengusulkan PR terpisah untuk bagian yang kecil dan harus dirilis bersama.
 - **Belum pasti:** hal yang tidak bisa kamu buktikan dari kode.
 
 Setiap pernyataan tentang kode harus punya `jalur:baris`. Bedakan yang kamu baca dari yang kamu duga. Bila pola yang ada ternyata buruk, katakan, tetapi jangan mengusulkan penulisan ulang di luar cakupan fitur.

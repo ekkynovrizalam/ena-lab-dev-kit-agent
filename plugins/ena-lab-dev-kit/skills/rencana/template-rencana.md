@@ -53,6 +53,8 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | BE-1 | <nama repo> |  | KP-1 | - | - | - |
 
+<Bila lebih dari satu PR per repo: alasan setiap pemisahan dan perkiraan ukurannya. PR yang harus dirilis bersama disebutkan di sini.>
+
 <Jelaskan di sini cara memastikan setiap PR aman bila ikut rilis besok.>
 
 ## Keputusan

@@ -36,4 +36,4 @@ node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" catat <nama-fitur> --j
 
 Di dokumen lain cukup sebut nomornya, misalnya "dicatat sebagai T-1a2b". Jangan menyalin isinya.
 
-Setelah mencatat temuan wajib, minta pengguna meng-commit kode yang sudah ada, lalu mengetik `/ena-lab-dev-kit:bangun <nama-fitur>`. Dev-kit membuat branch-nya sendiri.
+Setelah mencatat temuan wajib, minta pengguna meng-commit kode yang sudah ada bila memang ada yang belum di-commit, lalu mengetik `/ena-lab-dev-kit:bangun <nama-fitur>`. Dev-kit menyimpan hasil uji, hasil review, dan catatan temuannya, lalu membuat branch-nya sendiri. Temuan yang hanya dicatat tidak perlu commit.

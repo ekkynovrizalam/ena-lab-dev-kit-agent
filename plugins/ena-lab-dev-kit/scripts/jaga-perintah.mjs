@@ -4,6 +4,7 @@
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { cariBuang } from "./buang-perubahan.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
 import { salahNamaBranch } from "./nama-branch.mjs";
@@ -308,6 +309,9 @@ if (hasil) {
 
 const hapus = cariHapusDokumen(String(masukan.command ?? ""), gitAtauNull(["rev-parse", "--show-toplevel"], cwd), cwd);
 if (hapus) tanyaHook(`Claude ingin menghapus atau memindahkan ${hapus}, yang memuat dokumen fitur. Izinkan hanya bila kamu memang memintanya.`);
+
+const buang = cariBuang(buangHeredoc(String(masukan.command ?? "")), pecah, cwd);
+if (buang) tanyaHook(`Claude ingin membuang perubahan yang belum di-commit di: ${buang.slice(0, 5).join(", ")}${buang.length > 5 ? `, dan ${buang.length - 5} lainnya` : ""}. Isinya tidak bisa dikembalikan.`);
 
 // Branch yang dibuat agent mengikuti aturan nama yang sama dengan yang dibuat dev-kit.
 function branchSalahAwalan(teks) {

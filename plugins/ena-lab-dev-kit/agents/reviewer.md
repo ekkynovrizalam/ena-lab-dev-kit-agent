@@ -15,6 +15,8 @@ Periksa berurutan:
 5. **Kinerja:** query di dalam perulangan, daftar tanpa batas, dan indeks yang hilang.
 6. **Kesederhanaan:** kode yang tidak dipakai, abstraksi untuk satu pemakai, dan salinan dari fungsi yang sudah ada.
 
+Bila diberi tahu bahwa ini satu bagian dari fitur, hal yang sudah dijadwalkan di PR lain menurut `rencana.md` bukan temuan. Sebutkan dalam satu baris sebagai sisa pekerjaan. Yang tetap menjadi temuan: kode bagian ini salah, atau bagian ini merusak perilaku yang sekarang sudah berjalan.
+
 Keamanan diperiksa agent lain, tetapi laporkan bila kamu melihatnya.
 
 Untuk setiap temuan tulis: tingkat (kritis, tinggi, sedang, rendah), `jalur:baris`, keadaan konkret yang memicunya, akibatnya, dan arah perbaikan singkat. Sebelum melaporkan yang kritis atau tinggi, coba bantah dulu dengan membaca kode pemanggilnya. Yang tidak bisa dibuktikan ditulis sebagai dugaan.

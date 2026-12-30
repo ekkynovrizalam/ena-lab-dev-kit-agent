@@ -21,6 +21,8 @@ Untuk setiap antarmuka baru atau berubah, telusuri dari permintaan masuk sampai 
 
 Untuk setiap temuan tulis: tingkat (kritis, tinggi, sedang, rendah), `jalur:baris`, siapa penyerangnya, langkah serangannya, data atau tindakan yang didapat, dan perbaikannya. Sebelum melaporkan, cari pengaman di middleware, framework, atau database yang mungkin sudah mencegahnya. Yang tidak bisa dipastikan dari kode ditulis sebagai dugaan yang perlu diuji di staging.
 
+Celah yang penutupannya sudah dijadwalkan di PR lain menurut `rencana.md` disebut terpisah sebagai sisa pekerjaan, beserta nama PR-nya. Bila celah itu sudah terbuka di branch utama sekarang, atau dibuka oleh bagian ini tanpa ada PR yang menutupnya, itu tetap temuan.
+
 Laporkan lengkap ke sesi utama. Sesi itu yang memisahkan rincian untuk chat dan ringkasan untuk file.
 
 Kamu tidak menjalankan serangan. Tutup dengan daftar yang diperiksa dan yang tidak, dan jangan menyatakan aplikasi aman.

@@ -17,6 +17,7 @@ import { adaLayarBersama, bedaDenganInduk, repoTerkait } from "./pasangan.mjs";
 import { perubahanDokumen } from "./perubahan-dokumen.mjs";
 import { ambilTerbaru, branchSekarang, catatAktif, prBranchIni } from "./pr-aktif.mjs";
 import { letakHasil } from "./hasil-pr.mjs";
+import { belumDicoba } from "./jenis-uji.mjs";
 import { siapkanPr } from "./siapkan-pr.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { temuanBranchIni } from "./cabang-temuan.mjs";
@@ -219,6 +220,12 @@ jalankan(async () => {
   if (lanjutan.length) console.log(`Yang menunggu ${pr.id} digabung: ${lanjutan.join(", ")}`);
   if (temuanDicatat.length) console.log(`Temuan yang dicatat dan tidak menahan PR ini:\n${temuanDicatat.map((t) => `- ${t.id} (${t.repo}) ${t.judul}`).join("\n")}`);
   if (gerbang === 3) {
+    const belum = belumDicoba(path.join(folder, `${hasil}hasil-uji.md`));
+    if (belum.length) {
+      console.log(pr && !pr.akhir && pakaiKumpul(akar, fitur)
+        ? `${belum.length} hal di hasil uji belum dicentang, dan dibawa ke uji penuh di PR akhir.`
+        : `PERHATIKAN: ${belum.length} hal di hasil uji belum dicentang. Setelah digabung ke ${tujuan}, perubahan ini bisa ikut dirilis, jadi pastikan sudah dicoba:\n${belum.map((b) => `- ${b}`).join("\n")}`);
+    }
     const terakhir = pr !== null && semuaPr.milikSendiri.every((p) => p.id === pr.id || p.status === "digabung");
     const lewat = pr && !pr.akhir && pakaiKumpul(akar, fitur) ? ciMelewatkan(akar, tujuan) : [];
     if (lewat.length) console.log(`PERHATIKAN: CI di ${lewat.join(", ")} tidak berjalan untuk PR ke ${tujuan}, karena hanya diatur untuk branch lain. Tambahkan "${tujuan.split("/")[0]}/**" di pull_request.branches supaya PR kecil ikut diperiksa.`);

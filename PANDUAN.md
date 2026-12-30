@@ -38,6 +38,7 @@ Untuk fitur yang gerbangnya sudah disetujui, diagram tambahan bisa ditulis di `g
 - Apakah ada cara yang lebih sederhana?
 - Apa nasib data lama, dan bagaimana mundurnya?
 - Apakah setiap kriteria dan larangan punya test?
+- Apakah setiap PR memang perlu dipisah? Setiap PR menambah satu putaran uji, review, dan merge.
 
 **Gerbang 3, review.**
 - Baca diff-nya sendiri, bukan hanya laporannya.
@@ -74,7 +75,7 @@ Setiap PR punya nama di tabel "Urutan kerja" di `rencana.md`, misalnya `BE-1` da
 
 1. `bangun` membuat branch untuk satu PR dari branch fitur.
 2. Setelah `setujui 3`, PR itu digabung ke branch fitur. Ketik `bangun` lagi untuk PR berikutnya.
-3. Setelah semua PR di repo itu digabung, `bangun` pindah ke branch fitur dan menyiapkan PR akhir, misalnya `BE-AKHIR`. Jalankan `uji`, `review`, dan `setujui 3` sekali lagi untuk gabungannya, lalu buat PR ke branch utama.
+3. Setelah semua PR di repo itu digabung, `bangun` pindah ke branch fitur dan menyiapkan PR akhir, misalnya `BE-AKHIR`. Jalankan `uji`, `review`, dan `setujui 3` sekali lagi untuk gabungannya, kali ini secara penuh, lalu buat PR ke branch utama.
 
 Branch fitur perlu mengambil perubahan dari branch utama supaya tidak bentrok di akhir. `bangun` memberi tahu bila sudah tertinggal, lengkap dengan perintahnya. Di tengah jalan itu hanya pengingat, sedangkan sebelum PR akhir wajib.
 
@@ -94,6 +95,23 @@ Kamu tidak perlu menyebut nama PR. Perintahnya selalu sama:
 Status semua PR ada di `docs/fitur/<fitur>/status.md`, dengan isi yang sama di setiap repo. Dev-kit memperbaruinya di semua repo setiap kali perintahnya diketik, di repo mana pun. File ini tidak ikut di-commit, jadi jangan diubah dengan tangan. `/ena-lab-dev-kit:lihat pengingat-tugas` menampilkannya sebagai gambar.
 
 Yang diperiksa adalah penggabungan kode. Apakah server sudah dipasang di staging atau produksi tetap diperiksa orang yang merilis.
+
+### Uji ringan dan uji penuh
+
+Bagian-bagian fitur baru berguna setelah lengkap, jadi pemeriksaan yang mahal dilakukan sekali di akhir. Dev-kit yang menentukan jenisnya, dan perintahnya tetap sama.
+
+| | Setiap bagian: ringan | PR akhir atau fitur satu PR: penuh |
+| --- | --- | --- |
+| Test otomatis | Semua | Semua |
+| Yang dicari | Satu sampai tiga risiko utama bagian itu | Semua kriteria, kasus tepi, dan alur dari awal sampai akhir |
+| Coba manual | Hanya bila menyentuh login, hak akses, atau data pengguna, paling lama lima menit | Semua, termasuk yang ditunda dari setiap bagian |
+| Review | Kebenaran kode. Keamanan ikut bila bagian itu menyentuhnya | Kode, keamanan, dan layar |
+
+Hal yang ditunda ditulis di `hasil-uji.md`, dan dev-kit menampilkannya lagi saat uji penuh sampai dicentang. Akibatnya, masalah yang hanya terlihat di HP bisa baru ketahuan di akhir. Bila kamu ingin satu bagian diuji penuh, katakan setelah mengetik perintahnya.
+
+Di fitur yang PR-nya digabung langsung ke branch utama, uji ringan dipakai hanya bila `rencana.md` menulis bahwa PR itu harus dirilis bersama PR lain yang belum selesai.
+
+Di laporan, **celah** berarti masalah yang belum ada di rencana. **Sisa pekerjaan** berarti sudah dijadwalkan di PR lain dan tidak menahan PR ini.
 
 Kerjakan satu PR sampai `setujui 3` dan merge, baru lanjut ke berikutnya. Gerbang 1 dan 2 tidak perlu diulang selama dokumennya tidak berubah.
 
@@ -148,11 +166,24 @@ Saat `uji` atau `review`, sering ada masalah yang bukan bagian dari PR. Claude m
 | Masalah berbahaya yang sudah lama ada | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch utama |
 | Bisa menunggu | **Dicatat** saja, dan tidak menahan apa pun |
 
-Untuk temuan wajib, commit dulu kode yang ada, lalu ketik `bangun` seperti biasa. Dev-kit menyimpan catatan uji dan review, lalu membuat branch perbaikannya. Setelah selesai dan di-commit, ketik `bangun` lagi untuk mendapat perintah penggabungannya. `setujui 3` menunggu sampai temuan wajib benar-benar digabung.
+Untuk temuan wajib, commit dulu kode yang ada bila ada yang belum di-commit, lalu ketik `bangun` seperti biasa. Dev-kit menyimpan catatan uji dan review, lalu membuat branch perbaikannya. Setelah selesai dan di-commit, ketik `bangun` lagi untuk mendapat perintah penggabungannya. `setujui 3` menunggu sampai temuan wajib benar-benar digabung.
 
 Untuk mengerjakan catatan yang tidak wajib, sebutkan nomornya: `bangun pengingat-tugas T-1a2b`.
 
 Semua temuan dari semua branch, di BE dan FE, terkumpul di satu file: `TEMUAN.md`. Isinya sama di mana pun dibuka, dan dibuat ulang otomatis, jadi tidak ikut di-commit. Yang di-commit adalah satu file kecil per temuan di `docs/temuan/`. Salinannya juga disimpan di komputermu, jadi catatan tidak hilang bila branch-nya dihapus.
+
+## Kapan commit
+
+Satu PR biasanya cukup dua sampai empat commit. Claude menyiapkan pesannya, dan kamu yang menjalankannya.
+
+| Kapan | Isi |
+| --- | --- |
+| Setelah kode lama dipindah, bila ada | `refactor`, supaya mudah direview |
+| Setelah `bangun` selesai | `feat`: semua kode dan test PR itu |
+| Setelah `review` selesai, bila ada yang diperbaiki | `fix`: semua perbaikan dan test tambahan |
+| Saat `setujui 3` | `docs`: hasil uji, review, dan temuan. Otomatis, jadi tidak perlu kamu commit sendiri |
+
+Di PR yang besar, Claude menawarkan satu commit di tengah bila perubahan yang belum tersimpan sudah lebih dari sekitar 400 baris. Kamu juga boleh commit kapan saja. Claude harus meminta izin dulu sebelum menjalankan perintah Git yang membuang perubahan yang belum di-commit.
 
 ## Setelah gerbang 3
 

@@ -1,5 +1,19 @@
 # Catatan perubahan
 
+## 0.15.0
+
+- Commit per PR lebih sedikit: satu untuk semua kode dan test setelah `bangun` selesai, satu untuk semua perbaikan setelah `review`, dan dokumennya disimpan otomatis oleh `setujui 3`. Pemindahan kode lama tetap commit tersendiri
+- `bangun` mengerjakan semua potongan tanpa berhenti di setiap potongan, dan menawarkan commit di tengah bila perubahan yang belum tersimpan sudah besar
+- Claude harus meminta izin sebelum menjalankan perintah Git yang membuang perubahan yang belum di-commit
+
+## 0.14.0
+
+- Setiap bagian dari fitur yang dipecah diuji dan direview ringan. Uji penuh, termasuk coba manual di perangkat, dilakukan sekali untuk gabungannya. Bagian yang menyentuh login, hak akses, atau data pengguna tetap dicoba manual sebentar
+- Hal yang ditunda dibawa otomatis ke uji penuh, dan `setujui 3` mengingatkan yang belum dicentang
+- Laporan memisahkan celah, yaitu masalah yang belum ada di rencana, dari sisa pekerjaan yang sudah dijadwalkan di PR lain
+- `rencana` memecah PR hanya bila bagiannya bisa dirilis sendiri atau terlalu besar untuk direview sekaligus
+- Perbaikan kecil setelah review ringan tidak perlu mengulang `uji` dan `review`
+
 ## 0.13.0
 
 - `paralel` memeriksa kode dulu sebelum menampilkan perintah untuk terminal kedua: file yang sama, fungsi yang sedang diubah PR lain, migrasi, dan alur yang bertemu. Hasilnya memisahkan yang terbukti di kode dari yang masih dugaan. Rencana lama yang belum menulis file per PR ikut tercakup

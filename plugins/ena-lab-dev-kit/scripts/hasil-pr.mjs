@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { dasarPr } from "./alur.mjs";
 import { DOKUMEN_UJI, FOLDER_FITUR, akarRepo, fileBerisi, filePerubahan, folderPr, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
+import { jenisUji } from "./jenis-uji.mjs";
 import { bacaAktif, branchSekarang, prBranchIni } from "./pr-aktif.mjs";
 import { bacaUrutan, statusUrutan } from "./urutan.mjs";
 
@@ -23,7 +24,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const akar = akarRepo();
     const profil = wajibProfil(akar);
     const urutan = bacaUrutan(akar, fitur);
-    const id = urutan ? bacaAktif(akar, fitur)[branchSekarang(akar)] ?? prBranchIni(akar, fitur, statusUrutan(akar, profil, fitur, urutan).milikSendiri)?.id : null;
-    console.log(`Tempat hasil uji dan review${id ? ` ${id}` : ""}: ${FOLDER_FITUR}/${fitur}/${letakHasil(akar, profil, fitur, id)}`);
+    const milikSendiri = urutan ? statusUrutan(akar, profil, fitur, urutan).milikSendiri : [];
+    const id = urutan ? bacaAktif(akar, fitur)[branchSekarang(akar)] ?? prBranchIni(akar, fitur, milikSendiri)?.id : null;
+    const hasil = letakHasil(akar, profil, fitur, id);
+    console.log(jenisUji(akar, fitur, id, milikSendiri, hasil));
+    console.log(`Tempat hasil uji dan review${id ? ` ${id}` : ""}: ${FOLDER_FITUR}/${fitur}/${hasil}`);
   });
 }

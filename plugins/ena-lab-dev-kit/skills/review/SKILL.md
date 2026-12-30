@@ -18,6 +18,18 @@ Hasil skrip menyebut "Tempat hasil uji dan review". Bila `hasil-uji.md` belum ad
 
 Hasil: `hasil-review.md` di folder yang sama, sesuai [template](template-hasil-review.md).
 
+## Seberapa dalam
+
+"JENIS PEMERIKSAAN" di hasil skrip menentukan kedalamannya. Bila isinya "TENTUKAN DARI RENCANA", pakai jenis yang tertulis di `hasil-uji.md`.
+
+**RINGAN**, untuk satu bagian dari fitur yang belum lengkap:
+
+1. Jalankan agent `ena-lab-dev-kit:reviewer`. Agent `ena-lab-dev-kit:security-reviewer` ikut dijalankan hanya bila perubahannya menyentuh login, sesi, hak akses, data pribadi, endpoint, masukan pengguna, rahasia, atau library baru. Bila ragu, jalankan. Beri tahu agent bahwa ini satu bagian, dan salin daftar "Bagian lain yang belum selesai".
+2. Kerjakan langkah 3, 4, 5, 6, 7, dan 8 di bawah. Pemeriksaan layar dengan tangkapan layar ditunda: tulis di "Yang tidak diperiksa".
+3. Hal yang sudah dijadwalkan di PR lain masuk "Sisa pekerjaan", bukan tabel temuan.
+
+**PENUH:** semua langkah di bawah. Untuk PR akhir, utamakan alur yang melewati beberapa bagian, karena setiap bagiannya sudah direview sendiri.
+
 ## Langkah
 
 1. Jalankan agent `ena-lab-dev-kit:reviewer` dan `ena-lab-dev-kit:security-reviewer` bersamaan. Beri nama fitur, jalur file diff, jalur `hasil-uji.md`, dan daftar file baru di atas. Jangan beri pendapatmu tentang kodenya, supaya pemeriksaannya tidak terpengaruh.
@@ -47,10 +59,20 @@ Aturan yang sama berlaku untuk pesan commit, judul dan deskripsi PR, serta dokum
 | Sedang | Salah pada keadaan jarang, atau menyulitkan perawatan | Diperbaiki atau dicatat dengan alasan |
 | Rendah | Perapian | Boleh diabaikan |
 
-Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu, karena gerbang 3 menunggunya. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan, jalankan `uji` dan `review` lagi, karena hasil lama tidak berlaku untuk kode baru.
+Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu, karena gerbang 3 menunggunya. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan:
+
+- **Pemeriksaan ringan:** tidak perlu mengetik `uji` dan `review` lagi. Bila pengguna meminta perbaikannya di sini, perbaiki, jalankan lint dan seluruh test, minta `reviewer` memeriksa perubahan itu saja, lalu perbarui `hasil-uji.md` dan `hasil-review.md`. Bila perbaikannya mengubah pendekatan, kembali ke `bangun`.
+- **Pemeriksaan penuh:** jalankan `uji` dan `review` lagi, karena hasil lama tidak berlaku untuk kode baru.
 
 ## Selesai
 
-Sebutkan jumlah temuan per tingkat, lalu jelaskan yang kritis dan tinggi dalam bahasa sederhana. Untuk fitur yang menyentuh login, peran, atau data pribadi, sarankan pengguna juga menjalankan `/security-review`.
+Kalimat pertama adalah keputusannya: siap ke gerbang 3, atau belum dan apa yang menahannya. Sebutkan jumlah temuan per tingkat, lalu jelaskan yang kritis dan tinggi dalam bahasa sederhana. Pada pemeriksaan penuh untuk fitur yang menyentuh login, peran, atau data pribadi, sarankan pengguna juga menjalankan `/security-review`.
 
-Bila tidak ada lagi yang menahan: manusia membaca diff, commit kodenya dengan pesan yang kamu siapkan di blok tersendiri, lalu penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.
+Bila masih ada temuan yang menahan, jangan meminta commit dulu.
+
+Bila tidak ada lagi yang menahan, periksa dengan `git status` apakah masih ada kode atau test yang belum di-commit:
+
+- **Ada:** manusia membaca diff, lalu commit semuanya sekali dengan satu pesan yang kamu siapkan di blok tersendiri, bertipe `fix`, atau `test` bila hanya test. Perintah `git add` di luar blok itu menyebut file kodenya, tanpa `docs/fitur/` dan `docs/temuan/`.
+- **Tidak ada:** jangan meminta commit apa pun. Hasil uji, hasil review, dan catatan temuan disimpan otomatis oleh `setujui 3`.
+
+Lalu penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.
