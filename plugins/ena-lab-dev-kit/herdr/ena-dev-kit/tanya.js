@@ -3,6 +3,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState } from "gpui-base";
 import { theme } from "herdr";
 import { bukaWorker } from "./data.js";
+import { argSerah } from "./kerja.js";
 import { KERTAS } from "./kertas.js";
 import { WARNA, kartu, lembut, mono, tag, tombol } from "./gaya.js";
 
@@ -27,5 +28,5 @@ export function kartuTanya(p, x, i, isian, jalankan) {
       .child(tombol(`kirim-${i}`, "Kirim", (_e, cx) => { const isi = kolom.value().trim(); if (isi) jawab(isi, cx); }))))
     .when(Boolean(x.sesi && w), (el) => el.child(h_flex().child(tombol(`sesi-${i}`, "Buka sesi untuk menjawab", () => bukaWorker(p, w), { utama: true }))))
     .when(!x.pilihan && !x.sesi, (el) => el.child(div().p(8).bg(t.raised).child(mono(x.perintah, 11))))
-    .when(Boolean(x.ulangi), (el) => el.child(h_flex().child(tombol(`ulangi-${i}`, x.ulangi ?? "", (_e, cx) => jalankan("koordinasi.mjs", ["mulai", x.fitur], cx), { utama: true })))));
+    .when(Boolean(x.ulangi), (el) => el.child(h_flex().child(tombol(`ulangi-${i}`, x.ulangi ?? "", (_e, cx) => jalankan("koordinasi.mjs", argSerah(x.fitur, x.pr), cx), { utama: true })))));
 }

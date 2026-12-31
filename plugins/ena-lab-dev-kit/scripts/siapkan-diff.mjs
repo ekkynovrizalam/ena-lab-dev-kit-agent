@@ -29,5 +29,5 @@ jalankan(() => {
   console.log(besar.length ? `File terlalu besar, menahan gerbang 3:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}` : "Ukuran file sesuai aturan.");
   const lain = dokumenFiturLain(akar, dasar, fitur);
   if (lain.size) console.log(`DOKUMEN FITUR LAIN ikut di branch ini, menahan gerbang 3 sampai dikeluarkan atau disertakan dengan sengaja:\n${daftarFiturLain(lain)}\nUntuk mengeluarkannya, manusia menjalankan:\n${caraKeluarkan(lain, dasar, fitur)}`);
-  console.log(belum.length ? "Kode belum di-commit semua. Manusia perlu commit sebelum gerbang 3." : "Semua kode sudah di-commit.");
+  console.log(belum.length ? "Kode belum di-commit semua. Commit setelah review selesai, sebelum gerbang 3." : "Semua kode sudah di-commit.");
 });

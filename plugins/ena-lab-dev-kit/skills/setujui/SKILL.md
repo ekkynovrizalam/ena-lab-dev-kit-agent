@@ -9,12 +9,12 @@ argument-hint: "<nomor gerbang 1-3> <nama-fitur> [sertakan <fitur-lain>]"
 
 Skripnya sudah dijalankan saat pengguna mengetik perintah ini, dan hasilnya ada di konteks dengan judul `[HASIL SKRIP ena-lab-dev-kit:setujui]`. Bila judul itu tidak ada, tidak ada yang tercatat: katakan bahwa hook plugin tidak berjalan, minta pengguna memperbarui plugin lalu membuka ulang Claude, dan berhenti.
 
-Jangan menjalankan perintah Git atau skrip lain. Commit, push, dan merge dilakukan manusia.
+Jangan menjalankan skrip lain. Perintah Git yang boleh kamu jalankan di sini hanya `git push` untuk branch yang sedang dibuka. Merge dilakukan manusia.
 
-Sampaikan hasilnya dalam satu sampai tiga kalimat dengan bahasa sederhana. Bila dokumennya belum terkirim ke server, sebutkan perintah yang perlu dijalankan anggota teknis. Lalu sebutkan langkah berikutnya untuk fitur itu dan berhenti:
+Sampaikan hasilnya dalam satu sampai tiga kalimat dengan bahasa sederhana. Bila dokumennya belum terkirim ke server karena branch-nya juga membawa kode, kirim dengan perintah push dari hasil skrip. Lalu sebutkan langkah berikutnya untuk fitur itu dan berhenti:
 
 - setelah gerbang 1: `/ena-lab-dev-kit:rencana <nama-fitur>`
 - setelah gerbang 2: `/ena-lab-dev-kit:bangun <nama-fitur>`
-- setelah gerbang 3: tampilkan bagian "LANGKAH BERIKUTNYA" dari hasil skrip secara berurutan. Taruh perintah push, judul PR, dan deskripsi PR masing-masing di blok kode tersendiri supaya bisa disalin, dan tulis tautannya utuh. Bila repo punya `.github/pull_request_template.md`, susun deskripsinya mengikuti judul bagian di sana. Tutup dengan kalimat terakhir dari hasil skrip, yang menyebutkan apa yang diketik setelah merge. Sebutkan juga PR yang menunggunya, dan ulangi bagian "PERHATIKAN" bila ada
+- setelah gerbang 3: tampilkan bagian "LANGKAH BERIKUTNYA" dari hasil skrip secara berurutan. Perintah push-nya kamu jalankan sendiri, lalu sampaikan hasilnya. Taruh judul PR dan deskripsinya masing-masing di blok kode tersendiri supaya bisa disalin, dan tulis tautannya utuh. Bila repo punya `.github/pull_request_template.md`, susun deskripsinya mengikuti judul bagian di sana. Tutup dengan kalimat terakhir dari hasil skrip, yang menyebutkan apa yang diketik setelah merge. Sebutkan juga PR yang menunggunya, dan ulangi bagian "PERHATIKAN" bila ada
 
-Bila setelah itu pengguna meminta kamu membuat PR-nya, buat dengan `gh pr create --base <tujuan> --head <branch>` atau konektor GitHub, memakai branch tujuan, judul, dan deskripsi dari hasil skrip. Bila branch-nya belum dikirim, minta pengguna menjalankan perintah push dulu. Berikan tautan PR-nya. Bila gagal, sampaikan pesan kesalahannya dan berikan tautan untuk membuatnya sendiri. Jangan membuat PR tanpa diminta, dan jangan melakukan merge.
+Bila setelah itu pengguna meminta kamu membuat PR-nya, buat dengan `gh pr create --base <tujuan> --head <branch>` atau konektor GitHub, memakai branch tujuan, judul, dan deskripsi dari hasil skrip. Bila branch-nya belum dikirim, push dulu. Berikan tautan PR-nya. Bila gagal, sampaikan pesan kesalahannya dan berikan tautan untuk membuatnya sendiri. Jangan membuat PR tanpa diminta, dan jangan melakukan merge.

@@ -53,7 +53,7 @@ export function tugasFolderIni(akar) {
   const data = fitur ? bacaKoordinasi(pusat)[fitur] : null;
   const tugas = data?.aktif ? data.pr[id] : null;
   if (!tugas || !tugas.folder || asli(tugas.folder) !== asli(akar)) {
-    throw new Tolak("Perintah ini hanya untuk worker di mode koordinasi. Di luar mode itu, commit dan merge dikerjakan manusia.");
+    throw new Tolak("Perintah ini hanya untuk worker di mode koordinasi. Di luar mode itu, commit dan push dijalankan langsung dengan git, dan merge dikerjakan manusia.");
   }
   return { pusat, fitur, id, data, tugas };
 }

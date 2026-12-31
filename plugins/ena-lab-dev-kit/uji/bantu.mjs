@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 // Daftar project dan panel Herdr ditulis di folder sementara, bukan di rumah pengguna.
 process.env.DEV_KIT_RUMAH = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-rumah-"));
 process.env.HERDR_APP_HOME = path.join(process.env.DEV_KIT_RUMAH, "tanpa-herdr");
+// Test bisa dijalankan dari Claude di Herdr. Penanda terminal dan akunnya tidak boleh ikut terbaca.
+delete process.env.HC_TERMINAL_ID;
+delete process.env.CLAUDE_CONFIG_DIR;
 export const SKRIP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 export const FITUR = "pengingat-tugas";
 export const PROFIL = {

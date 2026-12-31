@@ -68,11 +68,11 @@ Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu
 
 Kalimat pertama adalah keputusannya: siap ke gerbang 3, atau belum dan apa yang menahannya. Sebutkan jumlah temuan per tingkat, lalu jelaskan yang kritis dan tinggi dalam bahasa sederhana. Pada pemeriksaan penuh untuk fitur yang menyentuh login, peran, atau data pribadi, sarankan pengguna juga menjalankan `/security-review`.
 
-Bila masih ada temuan yang menahan, jangan meminta commit dulu.
+Bila masih ada temuan yang menahan, jangan commit dulu.
 
 Bila tidak ada lagi yang menahan, periksa dengan `git status` apakah masih ada kode atau test yang belum di-commit:
 
-- **Ada:** manusia membaca diff, lalu commit semuanya sekali dengan satu pesan yang kamu siapkan di blok tersendiri, bertipe `fix`, atau `test` bila hanya test. Perintah `git add` di luar blok itu menyebut file kodenya, tanpa `docs/fitur/` dan `docs/temuan/`.
-- **Tidak ada:** jangan meminta commit apa pun. Hasil uji, hasil review, dan catatan temuan disimpan otomatis oleh `setujui 3`.
+- **Ada:** commit semuanya sekali setelah lint dan test lulus, dengan pesan bertipe `fix`, atau `test` bila hanya test, lalu push. `git add` menyebut file kodenya, tanpa `docs/fitur/` dan `docs/temuan/`.
+- **Tidak ada:** jangan membuat commit apa pun. Hasil uji, hasil review, dan catatan temuan disimpan otomatis oleh `setujui 3`.
 
-Lalu penanggung jawab teknis mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.
+Lalu penanggung jawab teknis membaca perubahannya dan mengetik `/ena-lab-dev-kit:setujui 3 <nama-fitur>`. Merge dilakukan manusia di GitHub. Review AI membantu manusia, bukan menggantikan orang kedua yang membaca kode.

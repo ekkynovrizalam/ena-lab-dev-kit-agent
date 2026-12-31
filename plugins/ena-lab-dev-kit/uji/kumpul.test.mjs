@@ -148,7 +148,8 @@ test("Claude membuat PR hanya bila diminta, dan ke branch yang benar", () => {
   assert.equal(gh("gh pr create --fill"), "deny");
   assert.equal(gh("gh pr create --base main"), "ask");
   assert.equal(gh(`${benar} && gh pr merge 3`), "deny");
-  assert.equal(gh(`${benar} && git push`), "deny");
+  assert.equal(gh(`git push && ${benar}`), "lolos");
+  assert.equal(gh(`${benar} && git push -f`), "deny");
   assert.equal(jalankan("jaga-mcp.mjs", { tool_name: "mcp__github__create_pull_request", tool_input: { base: KUMPUL, head: cabang(akar) } }), "lolos");
   assert.equal(jalankan("jaga-mcp.mjs", { tool_name: "mcp__github__create_pull_request", tool_input: { base: "main", head: cabang(akar) } }), "ask");
   assert.equal(jalankan("jaga-mcp.mjs", { tool_name: "mcp__github__merge_pull_request", tool_input: {} }), "deny");

@@ -4,10 +4,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { pekerjaanBranchIni, versiTerbaru } from "./alur.mjs";
 import { daftarFolder, folderCatatan, folderUtama } from "./folder.mjs";
-import { sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
+import { claudeTerbuka, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
 import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
-import { branchUtama, catatAktif } from "./pr-aktif.mjs";
+import { bacaAktif, branchUtama, catatAktif } from "./pr-aktif.mjs";
 import { asalBerdokumen, asalPr, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchMemuat } from "./sumber.mjs";
 import { adalahTemuan, semuaTemuan, tulisTemuan } from "./temuan.mjs";
@@ -99,10 +99,32 @@ export function folderUntukTemuan(akar, fitur, t) {
   return jalur;
 }
 
+const branchMilik = (akar, fitur, id) => Object.entries(bacaAktif(akar, fitur)).find(([, x]) => x === id)?.[0] ?? null;
+
+// Alasan PR yang sudah punya branch belum bisa diteruskan worker, atau null bila branch-nya sedang tidak dipakai siapa pun.
+// bekasWorker: perubahan yang belum di-commit di sana milik worker sebelumnya, jadi boleh diteruskan.
+export function penghalangLanjut(akar, fitur, id, { bekasWorker = false } = {}) {
+  const branch = branchMilik(akar, fitur, id);
+  if (!branch) return "branch-nya tidak ditemukan di komputer ini";
+  const f = daftarFolder(akar).find((x) => x.branch === branch);
+  if (!f) return null;
+  if (asli(f.jalur) === asli(folderUtama(akar))) return `branch ${branch} terbuka di folder utama ${f.jalur}. Pindahkan folder itu ke branch lain dulu, supaya worker bisa memakai folder terpisah`;
+  if (bekasWorker ? sesiLainDiFolder(f.jalur, null) : claudeTerbuka(f.jalur)) return `Claude masih terbuka di folder ${f.jalur}. Lanjutkan di sana, atau tutup dulu sesinya`;
+  const belum = bekasWorker ? 0 : git(["status", "--porcelain"], f.jalur).split("\n").filter(Boolean).length;
+  return belum ? `ada ${belum} file yang belum di-commit di folder ${f.jalur}. Commit atau simpan dulu, supaya tidak ikut ter-commit oleh worker` : null;
+}
+
 // Menyiapkan folder untuk satu PR yang dikerjakan worker. Bila dokumennya belum ada di repo ini, folder dibuka di branch fitur,
 // lalu perintah kerjakan yang mengambil dokumennya dan membuat branch PR.
 export function folderUntukPr(akar, fitur, pr) {
   const profil = bacaProfil(akar);
+  // PR yang sudah pernah dimulai diteruskan di branch dan foldernya sendiri.
+  const lama = pr.status === "dikerjakan" ? branchMilik(akar, fitur, pr.id) : null;
+  if (lama) {
+    const sebab = penghalangLanjut(akar, fitur, pr.id);
+    if (sebab) throw new Tolak(`${pr.id} belum bisa diteruskan worker: ${sebab}.`);
+    return daftarFolder(akar).find((f) => f.branch === lama)?.jalur ?? bukaFolder(akar, profil, lama, null).jalur;
+  }
   const dari = rujukan(akar, fitur);
   if (dari && [1, 2].every((g) => statusGerbang(dari, fitur, g).ok)) {
     const rencana = asalPr(dari, profil, fitur, pr);

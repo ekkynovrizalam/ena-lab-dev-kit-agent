@@ -149,7 +149,7 @@ jalankan(async () => {
   }
   if (gerbang === 3) {
     const belum = filePerubahan(akar, "HEAD").filter((f) => !berkasDokumen(f));
-    if (belum.length) throw new Tolak(`Kode belum di-commit: ${belum.slice(0, 5).join(", ")}. Manusia perlu commit kodenya dulu.`);
+    if (belum.length) throw new Tolak(`Kode belum di-commit: ${belum.slice(0, 5).join(", ")}. Commit kodenya dulu, atau minta Claude melakukannya.`);
     ({ dasar, tujuan } = dasarPr(akar, profil, fitur) ?? {});
     if (!dasar) throw new Tolak("Branch utama di profil tidak ditemukan, jadi perubahan kode tidak bisa diperiksa.");
     const terbaru = versiTerbaru(akar, tujuan);

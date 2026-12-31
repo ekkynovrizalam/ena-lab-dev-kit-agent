@@ -1,5 +1,5 @@
 // Hook PreToolUse untuk Bash dan PowerShell.
-// Agent tidak boleh commit, push, tag, atau merge, tidak boleh memalsukan persetujuan,
+// Agent boleh commit dan push di branch kerjanya, tetapi tidak boleh tag atau merge, tidak boleh memalsukan persetujuan,
 // dan harus meminta izin sebelum membuka folder di luar repo.
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
@@ -7,6 +7,7 @@ import path from "node:path";
 import { cariBuang } from "./buang-perubahan.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
 import { bacaKoordinator } from "./proyek.mjs";
+import { alasanTolakCommit } from "./izin-commit.mjs";
 import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
 import { salahNamaBranch } from "./nama-branch.mjs";
@@ -28,6 +29,9 @@ const PEMBACA = new Set([
 
 // Pembuatan PR yang ditemukan, juga di dalam perintah bersarang. Diperiksa di akhir, setelah larangan lain.
 const buatPr = [];
+// Commit dan push yang ditulis langsung, bukan di dalam perintah lain. Branch-nya diperiksa di akhir.
+const kirim = [];
+let pindahBranch = false;
 
 const nama = (t) => t.replace(/\\/g, "/").split("/").pop().toLowerCase().replace(/\.(exe|cmd|bat)$/, "");
 
@@ -138,15 +142,25 @@ function aliasGit(sub, cwd) {
   }
 }
 
-function periksaGit(args, cwd, tingkat) {
+// langsung: "git" adalah kata pertama perintahnya, tanpa alias, shell, atau program lain di depannya.
+function periksaGit(args, cwd, tingkat, langsung = false) {
   let i = 0;
+  let folder = cwd;
   while (i < args.length && args[i].startsWith("-")) {
     if (args[i] === "-c" && /^alias\./i.test(args[i + 1] ?? "")) return "alias git sementara";
+    // Opsi lain bisa mengganti identitas, hook, atau repo yang dipakai.
+    if (args[i] === "-C") folder = path.resolve(folder, bukaTilde(args[i + 1] ?? ""));
+    else if (args[i] !== "--no-pager") langsung = false;
     i += GIT_OPSI_BERNILAI.has(args[i]) ? 2 : 1;
   }
   const sub = (args[i] ?? "").toLowerCase();
   const sisa = args.slice(i + 1);
   if (!sub) return null;
+  if (["switch", "checkout", "symbolic-ref", "worktree"].includes(sub) || (sub === "branch" && sisa.some((s) => /^(-[mMcCf]|--(move|copy|force))/.test(s)))) pindahBranch = true;
+  if (["commit", "push"].includes(sub) && langsung && tingkat === 0) {
+    kirim.push({ sub, args: sisa, cwd: folder });
+    return null;
+  }
   if (GIT_TERLARANG.has(sub)) {
     const batal = ["merge", "rebase", "cherry-pick", "revert", "am"].includes(sub) && sisa.includes("--abort");
     return batal ? null : `git ${sub}`;
@@ -195,12 +209,15 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     const h = periksaTeks(d, cwd, tingkat + 1);
     if (h) return h;
   }
+  let folder = cwd;
   for (const seg of segmen) {
     let mulai = 0;
     while (mulai < seg.length && /^[A-Za-z_]\w*=/.test(seg[mulai])) mulai++;
     const kata = seg.slice(mulai);
     if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
 
+    if (nama(kata[0]) === "cd") folder = path.resolve(folder, bukaTilde(kata[1] ?? "~"));
+    if (["pushd", "popd", "export", "alias", "source", "."].includes(nama(kata[0]))) pindahBranch = true;
     const gabung = kata.join(" ");
     if (/(setujui|sambungkan|sinkron|cek-urutan|paralel|jalankan-perintah|koordinasi|putar|pekerja|gabung-bagian|koordinasi-data|herdr)\.mjs/.test(gabung)) return "SETUJUI";
     // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
@@ -209,7 +226,7 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     for (let i = 0; i < kata.length; i++) {
       const n = nama(kata[i]);
       let h = null;
-      if (n === "git") h = periksaGit(kata.slice(i + 1), cwd, tingkat);
+      if (n === "git") h = periksaGit(kata.slice(i + 1), folder, tingkat, i === 0 && mulai === 0);
       else if (n === "gh") h = periksaGh(kata.slice(i + 1));
       else if (n === "npm" && /^(version|publish)$/.test(kata[i + 1] ?? "")) h = `npm ${kata[i + 1]}`;
       else if (SHELL.has(n)) {
@@ -324,7 +341,11 @@ if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
   tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Begitu juga koordinasi dan jawab. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
 }
 if (hasil) {
-  tolakHook(`${hasil} diblokir. Commit, push, tag, dan merge untuk kode dikerjakan manusia. Siapkan pesan commit dan perintahnya sebagai teks, lalu minta pengguna menjalankannya. Jangan cari jalan lain.`);
+  tolakHook(`${hasil} diblokir. Tag, merge, dan perubahan langsung di branch utama dikerjakan manusia. Commit dan push boleh kamu jalankan di branch kerja, ditulis langsung sebagai git commit atau git push. Untuk yang lain, siapkan perintahnya sebagai teks dan minta pengguna menjalankannya. Jangan cari jalan lain.`);
+}
+for (const k of kirim) {
+  const alasan = alasanTolakCommit(k, { pindah: pindahBranch });
+  if (alasan) tolakHook(`${alasan}. Perintah ini diblokir. Jangan cari jalan lain.`);
 }
 
 const hapus = cariHapusDokumen(String(masukan.command ?? ""), gitAtauNull(["rev-parse", "--show-toplevel"], cwd), cwd);
@@ -365,7 +386,7 @@ const periksa = buatPemeriksa(cwd);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
 if (luar) tanyaAtauTolak(pesanIzin(luar), { cwd, sesi });
 
-// PR boleh dibuat Claude bila diminta. Commit, push, dan merge di perintah yang sama sudah ditolak di atas.
+// PR boleh dibuat Claude bila diminta. Merge di perintah yang sama sudah ditolak di atas.
 for (const args of buatPr) {
   const lewatPr = args.includes("pr");
   const bidang = (n) => args.map((s) => s.match(new RegExp(`^${n}=(.*)$`))?.[1]).find(Boolean) ?? null;

@@ -11,7 +11,7 @@ export async function bacaJson(jalur) {
   return isi ? JSON.parse(isi) : null;
 }
 
-let koordinator = null, semuaWorker = [];
+let koordinator = null;
 // Semua project yang memasang panel. Yang datanya rusak dilewati, supaya project lain tetap tampil.
 export async function bacaSemua() {
   const hasil = [];
@@ -22,7 +22,6 @@ export async function bacaSemua() {
     } catch { /* Sedang ditulis, jadi dibaca lagi pada perubahan berikutnya. */ }
   }
   try { koordinator = await bacaJson(`${rumah()}/koordinator.json`); } catch { /* Sedang ditulis. */ }
-  semuaWorker = hasil.flatMap((p) => p.worker);
   return hasil;
 }
 
@@ -62,11 +61,12 @@ export function tabWorker(w, tab = semuaTab()) {
   return tab.find((t) => t.id === pane?.tab) ?? null;
 }
 
-// Satu koordinator untuk semua project: Claude di folder tempat pengguna terakhir mengetik koordinasi.
+// Satu koordinator untuk semua project: terminal tempat pengguna terakhir mengetik koordinasi.
+// Claude lain di folder yang sama tidak bisa membuat worker, jadi tidak diberi nama itu.
 const folderKoordinator = (p) => koordinator?.folder ?? p?.pusat;
-export function tabKoordinator(p, tab = semuaTab()) {
-  const worker = new Set(semuaWorker.map((w) => tabWorker(w, tab)?.id)), folder = folderKoordinator(p);
-  const pane = panes().find((x) => x.cwd === folder && x.program?.key === "claude" && !worker.has(x.tab));
+const paneKoordinator = () => (koordinator?.terminal ? panes().find((x) => x.terminal === koordinator.terminal && x.program?.key === "claude") ?? null : null);
+export function tabKoordinator(tab = semuaTab()) {
+  const pane = paneKoordinator();
   return pane ? tab.find((t) => t.id === pane.tab) ?? null : null;
 }
 
@@ -86,15 +86,45 @@ function tampilkan(t) {
 // Akun bawaan ditulis dengan -u, karena terminal pengguna bisa memakai akun lain.
 const argv = (akun, isi) => ["env", ...(akun ? [`CLAUDE_CONFIG_DIR=${akun}`] : ["-u", "CLAUDE_CONFIG_DIR"]), ...isi];
 
-export function bukaKoordinator(p) {
-  const ada = tabKoordinator(p), folder = folderKoordinator(p), { akun, claude } = koordinator ?? p;
-  if (ada) return tampilkan(ada);
-  const ruang = spaces().find((s) => s.folder === folder)?.id;
-  if (!ruang) return run("space.new", { name: "Koordinator", folder, tab: "Koordinator", argv: argv(akun, claude) });
-  run("tab.new", { name: "Koordinator", space: ruang, folder, argv: argv(akun, claude) });
+// Tab baru muncul beberapa saat setelah diminta. Klik berikutnya di jeda itu ditahan, supaya tidak terbuka dua kali.
+// Dicatat bersama, karena daftar di kiri dan board di kanan sama-sama bisa membukanya.
+const BUKA = "ena-dev-kit.dibuka";
+const baruDibuka = (nama) => (shared(BUKA)?.[nama] ?? 0) > Date.now();
+function tandaiBuka(nama, lama) {
+  const berlaku = Object.entries(shared(BUKA) ?? {}).filter(([, t]) => t > Date.now());
+  setShared(BUKA, { ...Object.fromEntries(berlaku), [nama]: Date.now() + lama });
 }
 
-const dibuka = new Map();
+// Membuka Claude di tab baru. isi: perintah pertama yang langsung dijalankan, karena pengguna sendiri yang menekan tombolnya.
+function claudeBaru(p, nama, folder, ruang, isi = null) {
+  if (baruDibuka(nama)) return;
+  tandaiBuka(nama, 10000);
+  const { akun, claude } = koordinator ?? p, perintah = argv(akun, [...claude, ...(isi ? [isi] : [])]);
+  if (ruang) return run("tab.new", { name: nama, space: ruang, folder, argv: perintah });
+  run("space.new", { name: nama, folder, tab: nama, argv: perintah });
+}
+
+export function bukaKoordinator(p) {
+  const ada = tabKoordinator(), folder = folderKoordinator(p);
+  if (ada) return tampilkan(ada);
+  claudeBaru(p, "Koordinator", folder, spaces().find((s) => s.folder === folder)?.id, "/ena-lab-dev-kit:koordinasi");
+}
+
+// Claude yang sudah terbuka di folder pekerjaan itu ditampilkan. Bila belum ada, dibuka di sana.
+export function bukaPekerjaan(p, k, judul, isi = null) {
+  const inti = paneKoordinator()?.terminal;
+  const pane = k.buka ? panes().find((x) => x.cwd === k.buka && x.program?.key === "claude" && x.terminal !== inti) : null;
+  const ada = pane && semuaTab().find((t) => t.id === pane.tab);
+  if (ada) return tampilkan(ada);
+  claudeBaru(p, k.id === "Fitur" ? judul : `${k.id} ${k.fitur}`, k.buka ?? k.letak, spaces().find((s) => s.active)?.id, isi);
+}
+
+// Pekerjaan yang branch-nya terbuka di folder terminal ini, walaupun tidak dipegang worker.
+export function pekerjaanFolder(proyek, folder) {
+  if (!folder) return null;
+  return proyek.flatMap((p) => p.kartu).find((k) => k.kolom === "proses" && k.buka && k.id !== "Fitur" && k.id !== "Rencana" && (folder === k.buka || folder.startsWith(`${k.buka}/`))) ?? null;
+}
+
 // Sesi yang sudah hilang dilanjutkan dulu oleh skrip, lalu nomor sesinya dibaca ulang.
 async function sesiTerbaru(p, w) {
   if (w.keadaan !== "jalan") return w;
@@ -110,21 +140,23 @@ export async function bukaWorker(p, w) {
   const ada = tabWorker(w);
   // Worker yang sudah selesai tidak punya sesi. Rinciannya tampil di board, di samping koordinator.
   if (!w.idLatar) {
-    const inti = ada ?? tabKoordinator(p);
+    const inti = ada ?? tabKoordinator();
     return inti ? tampilkan(inti) : undefined;
   }
+  const nama = namaTab(w);
+  if (!ada && baruDibuka(nama)) return;
   if (ada) {
     // Sesi yang sudah lepas meninggalkan shell kosong, jadi dibuka ulang. Yang baru dibuka diberi waktu menyala.
     const hidup = panes().some((x) => x.tab === ada.id && x.program?.key === "claude");
-    if (hidup || Date.now() - (dibuka.get(ada.name) ?? 0) < 10000) return tampilkan(ada);
+    if (hidup || baruDibuka(nama)) return tampilkan(ada);
     if (!panes().filter((x) => x.tab === ada.id).every((x) => x.program?.shell)) return tampilkan(ada);
   }
-  dibuka.set(namaTab(w), Date.now());
+  tandaiBuka(nama, 60000); // Memeriksa sesinya bisa lama.
   const semula = w.keadaan;
-  w = await sesiTerbaru(p, w);
+  try { w = await sesiTerbaru(p, w); } finally { tandaiBuka(nama, 10000); }
   // Worker sudah selesai atau tidak bisa dilanjutkan. Penjelasannya tampil di board.
   if (!w.idLatar || (semula === "jalan" && w.keadaan !== "jalan")) return;
-  const ruang = tabKoordinator(p)?.ruang ?? spaces().find((s) => s.active)?.id;
+  const ruang = tabKoordinator()?.ruang ?? spaces().find((s) => s.active)?.id;
   run("tab.new", { name: namaTab(w), ...(ruang ? { space: ruang } : {}), folder: w.folder ?? p.pusat, argv: argv(w.akun, ["claude", "attach", w.idLatar]) });
   // Yang lama ditutup setelah yang baru ada, karena menutup tab terakhir ikut menutup ruangnya.
   if (ada) run("tab.close", { id: ada.id, confirmed: true });
@@ -140,7 +172,7 @@ export function rapikanTab(proyek) {
     if (!isi.length || ditutup.has(ada.id) || !isi.every((x) => x.program?.shell) || tab.filter((t) => t.ruang === ada.ruang).length < 2) continue;
     ditutup.add(ada.id); // Daftar tab baru berubah beberapa saat setelah perintahnya dikirim.
     if (ada.tampil) {
-      const inti = tabKoordinator(p, tab);
+      const inti = tabKoordinator(tab);
       pilih(p, w);
       if (inti) tampilkan(inti);
     }

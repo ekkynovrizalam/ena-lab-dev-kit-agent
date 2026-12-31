@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { uraikan } from "../scripts/pemakaian.mjs";
-import { FITUR, baca, isiGerbang1, perintah, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { FITUR, SKRIP, baca, isiGerbang1, isiGerbang2, perintah, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 const program = (folder, nama, isi) => {
@@ -116,4 +116,41 @@ test("project contoh yang kecil siap dipakai, satu PR per repo", () => {
   const r = spawnSync(process.execPath, [path.join(import.meta.dirname, "../../../contoh/siapkan.mjs"), tujuan], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   assert.match(skrip(path.join(tujuan, "be-contoh"), "cek-urutan.mjs", "ringkasan-alat").stdout, /BE-1/);
+});
+
+test("nama Koordinator hanya untuk terminal yang perannya aktif, dan kartu membawa tombolnya", () => {
+  const { rumah } = siapkan();
+  const akar = repo();
+  isiGerbang1(akar);
+  wajibBerhasil(setujui(akar, 1));
+  isiGerbang2(akar);
+  wajibBerhasil(setujui(akar, 2));
+  wajibBerhasil(skrip(akar, "herdr.mjs"));
+  const koordinator = () => JSON.parse(baca(rumah, "ena-dev-kit/koordinator.json"));
+  const kirim = (nama, isi, terminal) => spawnSync("node", [path.join(SKRIP, nama)], { cwd: akar, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: "", HC_TERMINAL_ID: terminal }, input: JSON.stringify({ cwd: akar, ...isi }) });
+  const kejadian = (hook_event_name, session_id, terminal) => kirim("rekam.mjs", { hook_event_name, session_id, prompt: "halo" }, terminal);
+  assert.equal(koordinator().terminal, null);
+  kejadian("UserPromptSubmit", "biasa", "t9");
+  assert.equal(koordinator().terminal, null);
+  kirim("jalankan-perintah.mjs", { command_name: "ena-lab-dev-kit:koordinasi", command_args: "", session_id: "inti" }, "t1");
+  assert.equal(koordinator().terminal, "t1");
+  assert.equal(koordinator().path, process.env.PATH);
+  kejadian("SessionEnd", "biasa", "t9");
+  assert.equal(koordinator().terminal, "t1");
+  kejadian("SessionEnd", "inti", "t1");
+  assert.equal(koordinator().terminal, null);
+  // Percakapan koordinator yang dibuka lagi di terminal lain tetap dikenali.
+  kejadian("UserPromptSubmit", "inti", "t2");
+  assert.equal(koordinator().terminal, "t2");
+  // Memasang ulang panel tidak menghapusnya.
+  wajibBerhasil(skrip(akar, "herdr.mjs"));
+  assert.equal(koordinator().terminal, "t2");
+
+  const kartu = () => JSON.parse(baca(rumah, `ena-dev-kit/${JSON.parse(baca(rumah, "ena-dev-kit/proyek.json"))[0]}/papan.json`)).kartu.find((k) => k.id === "BE-1");
+  assert.deepEqual([kartu().aksi, kartu().buka], [["kerjakan"], null]);
+  wajibBerhasil(skrip(akar, "cek-urutan.mjs", FITUR));
+  wajibBerhasil(skrip(akar, "pantau.mjs"));
+  assert.deepEqual([kartu().aksi, kartu().buka], [["lanjutkan", "serahkan"], akar]);
+  assert.match(skrip(akar, "koordinasi.mjs", "serahkan", FITUR, "BE-1").stdout, /DITOLAK: BE-1 sudah dimulai[\s\S]*folder utama/);
+  assert.equal(koordinator().terminal, "t2");
 });

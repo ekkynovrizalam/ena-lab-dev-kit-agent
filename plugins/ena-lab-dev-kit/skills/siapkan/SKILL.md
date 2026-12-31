@@ -61,7 +61,7 @@ Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs"` dan perbaiki 
 1. isi profil dalam bahasa sederhana;
 2. hasil test dan lint saat ini, serta file terbesar yang perlu dicicil pemisahannya;
 3. celah yang tidak bisa dijaga plugin: proteksi branch utama, review wajib di GitHub, dan pemisahan kredensial production;
-4. perintah Git untuk meng-commit file ini. File aturan AI di-commit manusia.
+4. perintah Git untuk meng-commit file ini. File aturan AI di-commit manusia, karena isinya mengatur apa yang boleh dilakukan agent. Bila `.claude/settings.json` dari versi lama masih menolak `git commit` dan `git push`, sebutkan dua baris itu untuk dihapus pengguna.
 
 ## Project baru
 

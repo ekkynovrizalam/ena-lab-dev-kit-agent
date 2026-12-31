@@ -1,5 +1,15 @@
 # Catatan perubahan
 
+## 0.18.0
+
+- Claude boleh commit dan push sendiri di branch kerja. Merge, tag, force push, serta commit dan push langsung di branch utama tetap oleh manusia. Worker tetap memakai skripnya, yang memeriksa hal krusial lebih dulu. Untuk project yang sudah ada, hapus `"Bash(git commit *)"` dan `"Bash(git push *)"` dari `.claude/settings.json`
+- Kartu di board dan Papan Herdr punya tombol: "Kerjakan" dan "Serahkan ke worker" membuat worker setelah kamu memastikannya, "Lanjutkan" membuka Claude di folder pekerjaan itu, dan "Buka untuk disetujui" membuka folder yang menunggu gerbang 3
+- PR yang sudah punya branch bisa diserahkan ke worker bila nomornya disebut, asalkan foldernya bukan folder utama, tidak ada Claude yang terbuka di sana, dan semua perubahannya sudah di-commit
+- Nama "Koordinator" di panel hanya untuk sesi yang perannya aktif. Sebelumnya Claude mana pun di folder yang sama bisa diberi nama itu. Mengkliknya langsung menyalakan perannya
+- "Terminal lain" menampilkan folder kerjanya, dan nama PR yang kamu kerjakan sendiri di sana
+- Klik ganda pada worker tidak lagi membuka dua tab
+- "Coba lagi" di board hanya mengulang PR atau temuan itu, bukan menyalakan seluruh fitur
+
 ## 0.17.0
 
 - Koordinator tidak lagi terikat ke satu project. `koordinasi` bisa diketik dari folder mana pun, menampilkan semua project yang dikenal, dan menjalankan worker di repo yang benar

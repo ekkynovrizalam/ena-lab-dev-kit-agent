@@ -1,6 +1,6 @@
 ---
 name: bangun
-description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Tidak meng-commit apa pun.
+description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Meng-commit di branch kerja, tanpa menggabungkan.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" *)
@@ -34,8 +34,8 @@ Branch ini khusus untuk satu temuan, bukan untuk PR-nya. Sampaikan nomor temuan,
 1. Kerjakan temuan itu saja, dengan test dulu seperti di bawah. Bila masalahnya ternyata perubahan kebutuhan, berhenti dan sarankan `kebutuhan`.
 2. Jalankan lint dan seluruh test, lalu agent `ena-lab-dev-kit:reviewer` dan `ena-lab-dev-kit:security-reviewer` untuk perubahannya. Perbaiki yang kritis dan tinggi. Agent itu tidak punya file diff di sini, jadi sebutkan daftar file yang berubah.
 3. Setelah lulus, tandai: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" ubah <nomor> --status selesai`.
-4. Siapkan pesan commit `fix(...)`. Ingatkan bahwa file di `docs/temuan/` ikut di-commit, karena dari situ dev-kit tahu perbaikannya sudah digabung.
-5. Berhenti. Setelah di-commit, pengguna mengetik `bangun` lagi untuk mendapat perintah penggabungannya.
+4. Commit dengan pesan `fix(...)`, lalu push. File di `docs/temuan/` ikut di-commit, karena dari situ dev-kit tahu perbaikannya sudah digabung.
+5. Berhenti. Pengguna mengetik `bangun` lagi untuk mendapat perintah penggabungannya.
 
 Bila hasil skrip menyebut temuan yang "Ditunggu repo lain", sampaikan sebelum mulai bekerja.
 
@@ -47,13 +47,13 @@ Bila hasil skrip menyebut temuan yang "Ditunggu repo lain", sampaikan sebelum mu
 - **"BISA BERSAMAAN":** sebutkan sekali di awal bahwa PR itu bisa dikerjakan di terminal lain, beserta perintahnya.
 - Bila folder ini belum punya dependensi, minta izin memasangnya sebelum menjalankan test.
 - Port, database lokal, dan Docker dipakai bersama. Sebelum menyalakan aplikasi, menjalankan migrasi, atau test yang memakai database, tanyakan apakah folder lain sedang memakainya.
-- **"BENTROK":** tampilkan perintah merge-nya di blok kode. Setelah pengguna menjalankannya, bantu menyelesaikan isi file yang bentrok, dan pengguna yang commit.
+- **"BENTROK":** tampilkan perintah merge-nya di blok kode. Setelah pengguna menjalankannya, bantu menyelesaikan isi file yang bentrok, lalu commit hasilnya setelah test lulus.
 
 ## Bila hasil skrip berkata "PR AKHIR"
 
 Semua bagian sudah digabung ke branch fitur, jadi jangan menulis fitur baru dan jangan membuat daftar langkah. Jelaskan ke pengguna dalam satu kalimat bahwa yang tersisa adalah memeriksa gabungannya, lalu sebutkan perintah berikutnya: `/ena-lab-dev-kit:uji <nama-fitur>`. Tulis kode hanya untuk memperbaiki hal yang rusak setelah bagian-bagiannya digabung.
 
-Bila skrip menyebut branch fitur tertinggal dari branch utama, tampilkan perintahnya di blok kode. Pengguna yang menjalankannya. Bila ada bentrok, bantu mengubah filenya, dan pengguna yang commit.
+Bila skrip menyebut branch fitur tertinggal dari branch utama, tampilkan perintahnya di blok kode. Pengguna yang menjalankannya. Bila ada bentrok, bantu mengubah filenya, lalu commit hasilnya setelah test lulus.
 
 ## Per potongan di "Urutan kerja"
 
@@ -61,13 +61,14 @@ Bila skrip menyebut branch fitur tertinggal dari branch utama, tampilkan perinta
 2. **Pastikan test gagal karena alasan yang benar.** Jalankan test barunya. Gagal karena salah ketik atau impor berarti test-nya belum benar. Test yang langsung lulus belum menguji hal baru.
 3. **Tulis kode secukupnya** sampai test lulus. Ikuti pola di sekitarnya. Pakai skill `keamanan` dan `struktur-kode`, serta `desain-ui` dan `ux-layar` saat mengerjakan layar. Susunan, isi, dan tulisan layar mengikuti mockup, dibuat dengan komponen asli project.
 4. **Jalankan lint, test yang terkait, dan pemeriksa ukuran:** `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs"`. File yang terlalu besar dipisah sekarang, bukan di akhir.
-5. **Lanjut ke potongan berikutnya** tanpa meminta commit. Cukup satu kalimat: potongan apa yang jadi dan hasil test-nya.
+5. **Lanjut ke potongan berikutnya** tanpa commit. Cukup satu kalimat: potongan apa yang jadi dan hasil test-nya.
 
-Berhenti di tengah hanya bila:
+Berhenti di tengah hanya bila ada keputusan yang harus dibuat pengguna, rencananya keliru, atau test tetap gagal.
 
-- ada keputusan yang harus dibuat pengguna, rencananya keliru, atau test tetap gagal;
+Commit di tengah, tanpa berhenti, hanya bila:
+
 - kode lama baru saja dipindahkan tanpa mengubah perilaku. Pemindahan dikerjakan paling dulu dan di-commit sendiri sebagai `refactor`, supaya reviewer bisa membedakannya dari perubahan baru;
-- skrip langkah berkata "BANYAK YANG BELUM DI-COMMIT". Tawarkan satu commit di titik itu, dan lanjutkan bila pengguna tidak mau.
+- skrip langkah berkata "BANYAK YANG BELUM DI-COMMIT". Commit bila test-nya lulus.
 
 ## Commit
 
@@ -80,13 +81,13 @@ Satu PR biasanya cukup dua sampai empat commit:
 | `fix` atau `test` | Semua perbaikan dan test tambahan dari uji dan review, bila ada | Sekali, setelah review selesai |
 | `docs` | Hasil uji, review, temuan, dan persetujuan | Otomatis oleh `setujui 3` |
 
-- Jangan meminta pengguna meng-commit file di `docs/fitur/` atau `docs/temuan/`. Pengecualiannya branch khusus temuan, karena di sana tidak ada `setujui 3`. Dokumen lain milik project, misalnya daftar tugas, ikut commit kode.
-- Jangan mengusulkan menggabungkan atau menulis ulang commit yang sudah ada, karena persetujuan merujuk ke commit itu.
+- Jalankan sendiri: `git add <file>` dengan nama filenya, bukan `git add -A`, lalu `git commit`, lalu `git push -u origin <branch>`. Periksa `git status` dulu. Perubahan yang bukan buatanmu, file rahasia, dan data pribadi tidak ikut.
+- Commit hanya bila lint dan test lulus. Bila commit atau push ditolak, sampaikan pesannya dan jangan memakai `--no-verify`, `--amend`, atau force push.
+- Jangan meng-commit file di `docs/fitur/` atau `docs/temuan/`. Pengecualiannya branch khusus temuan, karena di sana tidak ada `setujui 3`. Dokumen lain milik project, misalnya daftar tugas, ikut commit kode.
+- Jangan menggabungkan atau menulis ulang commit yang sudah ada, karena persetujuan merujuk ke commit itu.
 - Kode yang belum di-commit tidak punya salinan. Untuk membatalkan perubahan percobaan, ubah kembali barisnya. Jangan memakai `git restore`, `git checkout`, `git reset --hard`, atau `git stash` untuk itu.
 
 ### Pesan commit
-
-Taruh pesannya di satu blok kode tersendiri yang isinya hanya pesan itu, supaya bisa langsung disalin. Daftar file, penjelasan, dan perintah Git ditulis di luar blok.
 
 ```text
 feat(pengingat-tugas): kirim pengingat setiap pagi
@@ -108,7 +109,7 @@ Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Ke branch ma
 
 ## Batas
 
-- Jangan commit, push, tag, atau merge. Hook memblokirnya, dan jangan mencari jalan lain. Pull request dibuat hanya bila pengguna memintanya, setelah `setujui 3`, dengan tujuan yang disebut skrip.
+- Jangan tag, merge, force push, atau commit dan push langsung di branch utama. Hook memblokirnya, dan jangan mencari jalan lain. Pull request dibuat hanya bila pengguna memintanya, setelah `setujui 3`, dengan tujuan yang disebut skrip.
 - Jangan mengubah test supaya lulus. Bila test-nya memang salah, jelaskan alasannya dan minta persetujuan.
 - Jangan menambah fitur, library, atau perapian yang tidak ada di rencana. Hal di luar rencana ditempatkan menurut skill `temuan`.
 - Jangan memakai data pribadi asli atau menulis rahasia di kode.
@@ -118,4 +119,4 @@ Kerjakan satu PR sampai gerbang 3 dan merge, baru mulai berikutnya. Ke branch ma
 
 ## Selesai
 
-Setelah semua potongan jadi, sebutkan file yang berubah, hasil test yang sebenarnya, serta kriteria yang sudah punya test lulus dan yang belum. Lalu siapkan satu pesan commit untuk semuanya. Pengguna membaca perubahannya dan commit sendiri. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:uji <nama-fitur>`.
+Setelah semua potongan jadi, sebutkan file yang berubah, hasil test yang sebenarnya, serta kriteria yang sudah punya test lulus dan yang belum. Lalu commit semuanya sekali dan push, dan sebutkan nomor commit-nya supaya pengguna bisa membaca perubahannya. Langkah berikutnya diketik pengguna: `/ena-lab-dev-kit:uji <nama-fitur>`.

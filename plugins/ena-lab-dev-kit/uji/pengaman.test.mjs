@@ -7,6 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { SKRIP, FITUR, PROFIL, RENCANA, g, tulis, baca, caraLama, skrip, hook, perintah, repo, isiGerbang1, isiGerbang2, setujui, wajibBerhasil } from "./bantu.mjs";
 
+// Dijalankan di luar repo, jadi commit dan push biasa pun ditolak karena branch-nya tidak dikenali.
 test("commit, push, tag, dan merge oleh agent diblokir dalam berbagai bentuk", () => {
   for (const c of [
     "git commit -m x", "git push", "git -C . push origin main", "git -c user.name=x commit -m y", "GIT_DIR=.git git commit",
@@ -27,6 +28,26 @@ test("perintah baca dan perintah kerja biasa tetap boleh", () => {
     "cat > catatan.md <<'EOF'\ngit commit -m x\nEOF", "gh pr view 1", "gh api repos/a/b/pulls", "ls .git", "npm run lint 2>&1 | tail -5", "node cek.js", "git show HEAD:src/a.js",
     `cat docs/fitur/x/persetujuan.json`, "git config user.name", "# git push", "git merge-base HEAD main",
   ]) assert.equal(perintah(c), "lolos", c);
+});
+
+test("agent boleh commit dan push di branch kerja, tetapi tidak ke branch utama", () => {
+  const akar = repo({ remote: true });
+  const semua = (hasil, daftar, cwd = akar) => { for (const c of daftar) assert.equal(perintah(c, cwd), hasil, c); };
+  semua("deny", ["git commit -m x", "git push", "git push origin main", `git -C ${akar} commit -m x`]);
+  g(akar, "switch", "-qc", "feat/tugas");
+  semua("lolos", [
+    "git commit -m x", "git add src/a.js && git commit -m 'feat(tugas): x'", "git commit -am 'jangan -n'", "git commit -m '-n'", `git commit -m "$(cat <<'EOF'\nfeat(tugas): git switch main\nEOF\n)"`,
+    "git push", "git push -u origin feat/tugas", "git push origin HEAD 2>&1 | tail -3", "npm test && git push", `cd ${akar} && git commit -m x`, `git -C ${akar} push`,
+  ]);
+  semua("deny", [
+    "git push -f", "git push --force-with-lease", "git push origin main", "git push origin HEAD:main", "git push origin feat/tugas:main", "git push origin +feat/tugas", "git push origin :feat/tugas", "git push --all", "git push --tags",
+    "git push https://contoh.test/x.git", "git push origin $X", "git commit --amend", "git commit --no-verify -m x", "git commit --no-ver -m x", "git commit -nm x", "git commit -anm x", "git -c user.name=y commit -m x", "GIT_DIR=x git commit -m x", "export GIT_DIR=x; git commit -m x",
+    "git switch main && git commit -m x", "git merge main", "sh -c 'git push'", "echo main | xargs git push origin", "git commit -m x && git merge main", "git commit -m x && git push -f",
+  ]);
+  g(akar, "config", "branch.feat/tugas.merge", "refs/heads/main");
+  semua("deny", ["git push"]);
+  const lain = repo();
+  semua("deny", [`cd ${lain} && git commit -m x`, `git -C ${lain} commit -m x`]);
 });
 
 test("alias git yang mengarah ke commit ikut diblokir", () => {
