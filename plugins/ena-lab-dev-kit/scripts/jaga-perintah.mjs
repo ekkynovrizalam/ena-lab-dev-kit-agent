@@ -333,7 +333,7 @@ function periksaTugaskan(teks) {
   const letak = seg.indexOf("--arahan");
   const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1));
   const id = kata.at(-1) ?? "";
-  if (!(koordinator.disebut ?? []).includes(id.toLowerCase())) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur. Branch utama tetap kamu yang menggabungkan.`);
+  if (!(koordinator.disebut ?? []).includes(id.toLowerCase())) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
 }
 periksaTugaskan(String(masukan.command ?? ""));
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);

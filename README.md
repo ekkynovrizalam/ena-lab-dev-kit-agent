@@ -66,7 +66,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 
 | Penjaga | Yang dicegah |
 | --- | --- |
-| Hook perintah | Agent menjalankan tag, merge, force push, commit atau push langsung di branch utama, atau perintah `gh` yang mengubah isi repo. Membuat pull request hanya bila diminta |
+| Hook perintah | Agent menjalankan tag, merge, force push, commit atau push langsung di branch utama, atau perintah `gh` yang mengubah isi repo. Membuat pull request hanya bila diminta, kecuali oleh skrip worker setelah pekerjaannya lolos |
 | Hook wilayah | Agent membuka folder di luar repo tanpa izin. Pengguna ditanya dulu, juga di mode otomatis |
 | Hook file | Agent menulis `persetujuan.json` atau mengubah repo terkait; `test-writer` menulis di luar folder test |
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { FITUR, PROFIL, SKRIP, URUTAN, baca, g, hook, isiGerbang1, pasangan, perintah, repo, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { FITUR, PROFIL, SKRIP, URUTAN, baca, daftarPr, g, hook, isiGerbang1, pasangan, perintah, repo, sepertiGithub, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
 const LULUS = { lint: "node -e 0", test: "node -e 0" };
@@ -215,6 +215,7 @@ test("sesi worker dicari di akun yang memulainya, dan yang hilang dilanjutkan se
 
 test("satu PR per repo: worker BE mulai walau dokumennya baru ada di branch fitur, lalu berhenti di gerbang 3", async () => {
   const { be, fe } = pasangan();
+  sepertiGithub(fe, "fe");
   pakaiPerintah(be);
   pakaiPerintah(fe);
   siapDiInduk(be, `${URUTAN}| BE-1 | contoh | Data | KP-1 | - | - | - |\n| FE-1 | frontend | Layar | KP-3 | - | BE-1 | - |\n`);
@@ -222,6 +223,12 @@ test("satu PR per repo: worker BE mulai walau dokumennya baru ada di branch fitu
   assert.match(koordinasi(be, "mulai", FITUR).stdout, /BE-1 Data: worker mulai[\s\S]*FE-1 Layar: worker mulai/);
   await tunggu(be, (d) => ["BE-1", "FE-1"].every((id) => d.pr[id]?.keadaan === "siap-manusia"), ruang);
   assert.match(skrip(be, "pantau.mjs").stdout, /BE-1 \(contoh\) Data: Lolos uji dan review, menunggu setujui 3/);
+  // BE tidak punya server, jadi hanya FE yang dibuatkan PR.
+  const [pr, ...lain] = daftarPr();
+  assert.deepEqual([lain.length, pr.isDraft, pr.tujuan], [0, true, "main"]);
+  assert.match(pr.judul, /^feat\(pengingat-tugas\): layar \(FE-1\)$/);
+  assert.match(pr.isi, /Jangan digabung sebelum gerbang 3 disetujui/);
+  assert.match(skrip(be, "pantau.mjs").stdout, /PR-nya sudah dibuat: https:\/\/github\.com\/contoh\/fe\/pull\/1/);
   const { folder } = catatan(be).pr["BE-1"];
   assert.match(g(folder, "diff", "--name-only", "main...HEAD"), /src\/data\.js/);
   // Pengguna menyetujui di folder worker. Setelah digabung ke branch utama, FE tidak lagi menunggu.
@@ -233,7 +240,10 @@ test("satu PR per repo: worker BE mulai walau dokumennya baru ada di branch fitu
   g(be, "switch", "-q", "main");
   g(be, "merge", "-q", "--no-ff", g(folder, "branch", "--show-current"), "-m", "chore(contoh): gabung BE-1");
   assert.match(skrip(be, "pantau.mjs").stdout, /Selesai[\s\S]*BE-1/);
-  wajibBerhasil(skrip(catatan(be).pr["FE-1"].folder, "setujui.mjs", "3", FITUR));
+  const setujuFe = skrip(catatan(be).pr["FE-1"].folder, "setujui.mjs", "3", FITUR);
+  wajibBerhasil(setujuFe);
+  assert.match(setujuFe.stdout, /PR-nya sudah ada: \S+\/pull\/1[\s\S]*gh pr ready \S+\/pull\/1/);
+  assert.doesNotMatch(setujuFe.stdout, /Buat pull request/);
 });
 
 test("PR yang sudah punya branch diteruskan worker di foldernya, asalkan sedang tidak dipakai", async () => {

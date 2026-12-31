@@ -22,8 +22,8 @@ export function ringkasSerah(teks) {
 }
 
 const izin = (k) => (adalahTemuan(k)
-  ? "Worker boleh commit dan push di branch perbaikannya. Penggabungannya tetap kamu."
-  : "Worker boleh commit dan push di branch PR-nya. Bila fitur ini punya branch fitur, PR yang lolos uji dan review digabung otomatis ke sana. Penggabungan ke branch utama tetap kamu.");
+  ? "Worker boleh commit dan push di branch perbaikannya, dan membuat PR-nya bila tujuannya branch utama. Penggabungannya tetap kamu."
+  : "Worker boleh commit dan push di branch PR-nya. Bila fitur ini punya branch fitur, PR yang lolos uji dan review digabung otomatis ke sana. Bila tidak, worker membuat PR draf ke branch utama. Penggabungan ke branch utama tetap kamu.");
 
 // layar: board atau Papan. Kartu yang sedang meminta kepastian dicatat di layar.konfirmasi.
 export function tombolKartu(p, k, id, layar) {

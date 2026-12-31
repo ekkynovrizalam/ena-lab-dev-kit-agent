@@ -18,10 +18,10 @@ const KRUSIAL = Object.values(JENIS_TANYA).slice(0, 5).map((t) => t.toLowerCase(
 const izinFitur = (kumpul, utama) => [
   "Yang kamu izinkan untuk fitur ini, sampai mode dimatikan:",
   "- worker commit dan push di branch PR-nya sendiri",
-  kumpul ? "- PR yang lolos lint, test, uji, dan review digabung otomatis ke branch fitur" : "- PR yang lolos berhenti dan menunggu setujui 3 darimu, karena fitur ini langsung ke branch utama",
+  kumpul ? "- PR yang lolos lint, test, uji, dan review digabung otomatis ke branch fitur" : "- PR yang lolos dibuatkan pull request draf di GitHub, lalu menunggu setujui 3 darimu, karena fitur ini langsung ke branch utama",
   `Yang tetap hanya kamu: menggabungkan ke ${utama}, dan menjawab hal krusial (${KRUSIAL}).`,
 ].join("\n");
-const izinTemuan = (id) => `Yang kamu izinkan: worker commit dan push di branch perbaikan ${id} saja. Menggabungkannya tetap kamu, dan hal krusial tetap ditanyakan (${KRUSIAL}).`;
+const izinTemuan = (id) => `Yang kamu izinkan: worker commit dan push di branch perbaikan ${id} saja, lalu membuat pull request-nya bila tujuannya branch utama. Menggabungkannya tetap kamu, dan hal krusial tetap ditanyakan (${KRUSIAL}).`;
 
 function periksaPenyetuju(email, jalur) {
   for (const [repo, letak] of jalur) {

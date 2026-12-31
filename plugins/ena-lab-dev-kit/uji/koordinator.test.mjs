@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { FITUR, SKRIP, URUTAN, baca, g, hook, isiGerbang1, pasangan, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+import { FITUR, SKRIP, URUTAN, baca, daftarPr, g, hook, isiGerbang1, pasangan, sepertiGithub, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
 const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -103,4 +103,22 @@ test("satu PR dari fitur yang dokumennya di frontend bisa dimulai dari folder ma
   await tidur(1500);
   assert.equal(catatan(be).pr["FE-2"], undefined);
   assert.match(ketik(luar, "koordinasi", "berhenti"), /MODE KOORDINASI MATI/);
+});
+
+test("perbaikan temuan ke branch utama di GitHub langsung dibuatkan PR", async () => {
+  const r = skrip(fe, "catat-temuan.mjs", "catat", FITUR, "--judul", "Batas halaman salah", "--jenis", "kebenaran", "--sifat", "catat", "--asal", "branch-utama", "--ringkasan", "Halaman terakhir kosong", "--repo", "contoh");
+  wajibBerhasil(r);
+  const id = r.stdout.match(/T-[0-9a-f]{4}/)[0];
+  const server = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-remote-"));
+  g(server, "init", "-q", "--bare");
+  g(be, "remote", "add", "origin", server);
+  g(be, "push", "-q", "origin", "main");
+  sepertiGithub(be, "be");
+  tulis(ruang, "skenario.json", JSON.stringify({ T: { file: { "src/halaman.js": "1\n" } } }));
+  wajibBerhasil(skrip(luar, "tugaskan.mjs", "INGRAM", id));
+  await tunggu(be, id, "siap-manusia");
+  const [pr, ...lain] = daftarPr();
+  assert.deepEqual([lain.length, pr.isDraft, pr.tujuan, pr.branch], [0, false, "main", `fix/${id.toLowerCase()}`]);
+  assert.equal(pr.judul, `fix(${FITUR}): batas halaman salah (${id})`);
+  assert.equal(catatan(be).pr[id].gabung, pr.url);
 });

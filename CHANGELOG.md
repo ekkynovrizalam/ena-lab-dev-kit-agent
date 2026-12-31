@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 0.19.0
+
+- Worker yang selesai langsung membuat pull request di GitHub bila pekerjaannya harus digabung ke branch utama. Untuk PR fitur bentuknya draf sampai `setujui 3`, dan untuk perbaikan temuan PR biasa. Tautannya tampil di papan. Merge tetap kamu
+- Bagian yang digabung otomatis ke branch fitur tidak dibuatkan PR, begitu juga temuan yang digabung ke branch PR lain di komputermu
+- `setujui 3` mengenali PR yang sudah ada, jadi tidak menyuruh membuatnya lagi
+- Bila PR gagal dibuat, misalnya karena `gh` belum login, pekerjaan worker tetap tersimpan dan sebabnya ditampilkan
+
 ## 0.18.2
 
 - Board dan `status.md` tetap benar bila repo punya nama berbeda di profilnya dan di `repoTerkait` project inti. Sebelumnya fitur yang dokumennya ada di repo frontend tampil sebagai satu kartu lama yang tidak pernah selesai, dan temuannya tidak punya tombol serta terus tertulis "belum digabung"

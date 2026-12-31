@@ -185,10 +185,13 @@ Dev-kit membagi PR dari `rencana.md`: satu worker untuk setiap repo, jadi backen
 
 - Worker commit dan push di branch PR-nya.
 - PR yang lolos digabung ke branch fitur. Skrip menjalankan lint dan seluruh test sendiri sebelum menggabungkan, jadi tidak hanya percaya pada laporan worker.
+- PR yang langsung ke branch utama dibuatkan pull request draf di GitHub.
 
-Untuk satu temuan, izinnya hanya commit dan push di branch perbaikannya. Penggabungannya selalu kamu.
+Untuk satu temuan, izinnya hanya commit dan push di branch perbaikannya, lalu membuat pull request bila tujuannya branch utama. Penggabungannya selalu kamu.
 
-Penggabungan ke branch utama tetap kamu yang melakukan, setelah `uji`, `review`, dan `setujui 3` untuk PR akhir. Fitur yang PR-nya langsung ke branch utama tidak digabung otomatis: worker berhenti dan menunggu `setujui 3`.
+Penggabungan ke branch utama tetap kamu yang melakukan, setelah `uji`, `review`, dan `setujui 3` untuk PR akhir. Fitur yang PR-nya langsung ke branch utama tidak digabung otomatis: worker membuat PR draf, lalu menunggu `setujui 3`. Setelah kamu setujui, Claude mengirim catatannya dan mengeluarkan PR itu dari draf.
+
+PR tidak dibuat bila memang tidak diperlukan, yaitu untuk bagian yang sudah digabung ke branch fitur, dan untuk temuan yang digabung ke branch PR lain di komputermu. Pembuatan PR membutuhkan `gh` yang sudah login. Bila gagal, pekerjaan worker tetap tersimpan dan sebabnya tampil di papan.
 
 ### Yang ditanyakan kepadamu
 
@@ -311,7 +314,7 @@ Di PR yang besar, Claude membuat satu commit di tengah bila perubahan yang belum
 
 Setelah `setujui 3`, Claude mengirim kodenya, lalu menampilkan judul, deskripsi, dan tautan PR. Buat PR lewat tautan itu atau ketik "buatkan PR-nya" ke Claude. Merge selalu kamu yang melakukan. Setelah merge, tetap di branch itu dan ketik `bangun`. Dev-kit membuat branch untuk PR berikutnya.
 
-Claude membuat PR hanya bila kamu memintanya di pesan terakhir. Selain itu, kamu ditanya dulu. Kamu juga ditanya bila branch tujuannya tidak sesuai alur atau gerbang 3-nya belum disetujui. Merge tetap ditolak. Di GitHub, Claude membutuhkan `gh` yang sudah login atau konektor GitHub.
+PR yang dikerjakan worker sudah dibuatkan sebelumnya. Di luar itu, Claude membuat PR hanya bila kamu memintanya di pesan terakhir. Selain itu, kamu ditanya dulu. Kamu juga ditanya bila branch tujuannya tidak sesuai alur atau gerbang 3-nya belum disetujui. Merge tetap ditolak. Di GitHub, Claude membutuhkan `gh` yang sudah login atau konektor GitHub.
 
 ## Celah keamanan yang belum diperbaiki
 

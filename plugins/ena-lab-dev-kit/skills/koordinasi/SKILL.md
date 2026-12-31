@@ -43,8 +43,8 @@ Baca hasilnya, sampaikan hanya yang berubah, lalu jalankan pemantau lagi di lata
 - **Pertanyaan worker:** tulis pertanyaannya, akibat setiap pilihan, dan saranmu dengan alasannya. Boleh membaca kebutuhan dan rencana untuk memberi penjelasan. Pengguna menjawab dengan `/ena-lab-dev-kit:jawab <nomor> <pilihan>`. Kamu tidak boleh menjawabnya sendiri, walaupun jawabannya tampak jelas.
 - **Worker menunggu di sesinya:** tampilkan perintah `claude attach ...` dari hasil skrip.
 - **File pribadi belum disalin, atau folder belum dipercaya:** tampilkan perintahnya di blok kode untuk dijalankan pengguna. Jangan menjalankannya dan jangan membaca isi `.env`.
-- **Perbaikan temuan selesai:** tampilkan perintah atau tautan penggabungannya. Pengguna membaca perubahannya, lalu menggabungkan sendiri.
-- **PR selesai:** satu kalimat, beserta PR yang dimulai setelahnya. Keputusan kecil worker ada di `keputusan.md` di folder hasil PR itu.
+- **Perbaikan temuan selesai:** tampilkan tautan PR yang dibuat worker, atau perintah penggabungannya. Bila PR gagal dibuat, sampaikan sebabnya. Pengguna membaca perubahannya, lalu menggabungkan sendiri.
+- **PR selesai:** satu kalimat, beserta tautan PR-nya bila ada, dan PR yang dimulai setelahnya. Keputusan kecil worker ada di `keputusan.md` di folder hasil PR itu.
 - **Semua bagian sudah digabung:** beri tahu bahwa yang tersisa adalah memeriksa gabungannya di setiap repo dengan `/ena-lab-dev-kit:bangun <nama-fitur>`, lalu `uji`, `review`, dan `setujui 3`. Bagian ini, dan penggabungan ke branch utama, tetap dikerjakan pengguna.
 
 ## Bila pengguna mengetik "berhenti"

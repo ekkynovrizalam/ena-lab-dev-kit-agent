@@ -1,20 +1,22 @@
-// Langkah terakhir worker untuk satu temuan: memeriksa, menandai selesai, dan mengirim branch-nya. Penggabungannya selalu oleh pengguna.
+// Langkah terakhir worker untuk satu temuan: memeriksa, menandai selesai, mengirim branch-nya, dan membuat PR-nya. Penggabungannya selalu oleh pengguna.
 import fs from "node:fs";
 import path from "node:path";
 import { dasarPr, versiTerbaru } from "./alur.mjs";
+import { buatPr, tautanBanding } from "./buat-pr.mjs";
 import { caraPindah, folderBranch, folderUtama, kutip } from "./folder.mjs";
 import { FOLDER_TEMUAN, Tolak, git, gitAtauNull } from "./lib.mjs";
-import { branchSekarang } from "./pr-aktif.mjs";
+import { branchSekarang, branchUtama } from "./pr-aktif.mjs";
+import { isiPrTemuan } from "./siapkan-pr.mjs";
 import { folderHasilTemuan, semuaTemuan, tulisTemuan } from "./temuan.mjs";
 
-function caraMenggabungkan(akar, t, branch, tujuan, dikirim) {
-  if (t.sifat === "wajib" && t.asal === "branch-ini") {
+// Perbaikan untuk branch PR yang masih dikerjakan digabung di komputer ini, karena branch itu belum tentu sudah dikirim.
+function caraMenggabungkan(akar, branch, tujuan, keUtama, dikirim) {
+  if (!keUtama) {
     const lain = folderBranch(akar, tujuan);
     return lain ? `git -C ${kutip(lain)} merge --no-ff ${branch}` : `cd ${kutip(folderUtama(akar))}\n${caraPindah(akar, tujuan)}\ngit merge --no-ff ${branch}`;
   }
-  const repo = gitAtauNull(["remote", "get-url", "origin"], akar)?.match(/github\.com[^:/]*[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
-  if (dikirim && repo) return `https://github.com/${repo}/compare/${encodeURI(tujuan)}...${encodeURI(branch)}?expand=1`;
-  return dikirim ? `Buat pull request dari ${branch} ke ${tujuan}` : `cd ${kutip(folderUtama(akar))}\ngit switch ${tujuan}\ngit merge --no-ff ${branch}`;
+  if (dikirim) return tautanBanding(akar, tujuan, branch) ?? `Buat pull request dari ${branch} ke ${tujuan}`;
+  return `cd ${kutip(folderUtama(akar))}\ngit switch ${tujuan}\ngit merge --no-ff ${branch}`;
 }
 
 // langkah: pemeriksaan yang sama dengan PR biasa, dikirim dari gabung-bagian.mjs.
@@ -31,5 +33,7 @@ export function selesaikanTemuan(akar, profil, { fitur, id, data }, { satukan, p
   git(["add", "--", FOLDER_TEMUAN], akar);
   if (gitAtauNull(["diff", "--cached", "--quiet"], akar) === null) git(["commit", "-m", `docs(${fitur}): hasil perbaikan ${id}`], akar);
   if (adaOrigin(akar)) kirim(akar, branch, branch);
-  return { temuan: true, manusia: true, dijalankan, tujuan, gabung: caraMenggabungkan(akar, t, branch, tujuan, adaOrigin(akar)) };
+  const keUtama = tujuan === branchUtama(profil);
+  const pr = keUtama && adaOrigin(akar) ? buatPr(akar, { branch, tujuan, ...isiPrTemuan({ fitur, t, hasil: folderHasilTemuan(id) }) }) : null;
+  return { temuan: true, manusia: true, dijalankan, tujuan, pr, gabung: pr?.url ?? caraMenggabungkan(akar, branch, tujuan, keUtama, adaOrigin(akar)) };
 }

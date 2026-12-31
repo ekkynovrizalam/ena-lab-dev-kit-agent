@@ -28,7 +28,7 @@ export function ringkasKoordinasi(pusat) {
       if (t.keadaan === "menunggu-file") perlu.push({ fitur, pr: id, judul: "Salin file pribadi", isi: `Dev-kit tidak menyalin file seperti .env. Setelah disalin, ketik /ena-lab-dev-kit:koordinasi ${fitur}`, perintah: t.salin.join("\n"), ulangi: "Sudah saya salin" });
       if (t.keadaan === "gagal-mulai") perlu.push({ fitur, pr: id, judul: "Worker belum bisa dimulai", isi: t.sebab, perintah: `/ena-lab-dev-kit:koordinasi ${fitur}`, ulangi: "Coba lagi" });
       if (t.keadaan === "siap-manusia" && t.gabung) perlu.push({ fitur, pr: id, judul: "Gabungkan perbaikannya", isi: `${t.laporan} Foldernya ${path.basename(t.folder)}.`, perintah: t.gabung });
-      else if (t.keadaan === "siap-manusia") perlu.push({ fitur, pr: id, judul: "Menunggu gerbang 3", isi: `Buka Claude di folder ${path.basename(t.folder)}, baca perubahannya, lalu setujui.`, perintah: `/ena-lab-dev-kit:setujui 3 ${fitur}` });
+      else if (t.keadaan === "siap-manusia") perlu.push({ fitur, pr: id, judul: "Menunggu gerbang 3", isi: `Buka Claude di folder ${path.basename(t.folder)}, baca perubahannya, lalu setujui.${t.tautanPr ? ` PR-nya sudah dibuat: ${t.tautanPr}` : ""}`, perintah: `/ena-lab-dev-kit:setujui 3 ${fitur}` });
     }
   }
   return { worker, perlu };

@@ -70,6 +70,15 @@ export const setujui = (akar, n, ...pr) => {
   const r = ketik();
   return r.stdout.startsWith("BELUM DICATAT") ? ketik() : r;
 };
+// Test tidak pernah memanggil gh yang asli. Origin tampak seperti GitHub, tetapi Git tetap memakai folder sementaranya.
+process.env.DEV_KIT_GH = path.join(path.dirname(fileURLToPath(import.meta.url)), "gh-tiruan.mjs");
+process.env.GH_TIRUAN = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-gh-"));
+export const daftarPr = () => JSON.parse(baca(process.env.GH_TIRUAN, "pr.json"));
+export function sepertiGithub(akar, nama) {
+  const alamat = `https://github.com/contoh/${nama}.git`;
+  g(akar, "config", `url.${g(akar, "remote", "get-url", "origin")}.insteadOf`, alamat);
+  g(akar, "remote", "set-url", "origin", alamat);
+}
 export const wajibBerhasil = (r) => assert.equal(r.status, 0, r.stdout + r.stderr);
 
 // BE sebagai induk dan FE sebagai pasangan.

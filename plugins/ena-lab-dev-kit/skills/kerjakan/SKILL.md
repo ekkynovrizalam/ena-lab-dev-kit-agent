@@ -31,7 +31,7 @@ Bila hasil skrip berkata "TEMUAN YANG DIKERJAKAN", urutan di bawah tetap berlaku
 - Mulai dengan test yang gagal karena masalah itu. Perbaiki hanya masalah itu, dan periksa tempat lain di repo ini yang memakai pola yang sama. Tempat lain yang ternyata bermasalah ditulis di ringkasan akhir.
 - Kedalamannya penuh untuk bagian yang diubah. `hasil-uji.md` dan `hasil-review.md` ditulis di folder yang disebut "Tempat hasil uji dan review", dengan template yang sama.
 - Pesan commit memakai `fix(<nama-fitur>): ...`. Untuk celah keamanan, pesan dan hasilnya tidak memuat cara memanfaatkannya.
-- `LAPOR selesai` menandai temuannya selesai dan mengirim branch-nya. Penggabungannya oleh pengguna.
+- `LAPOR selesai` menandai temuannya selesai dan mengirim branch-nya. Bila tujuannya branch utama, PR-nya juga dibuat. Penggabungannya oleh pengguna.
 
 ## Urutan kerja
 
@@ -41,7 +41,7 @@ Bila hasil skrip berkata "TEMUAN YANG DIKERJAKAN", urutan di bawah tetap berlaku
 4. **Uji** menurut `LAPOR petunjuk uji`, dengan kedalaman dari "JENIS PEMERIKSAAN". Tulis `hasil-uji.md`.
 5. **Review**: jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" <nama-fitur>`, lalu ikuti `LAPOR petunjuk review`. Agent pemeriksanya terpisah darimu. Beri mereka bahan, bukan pendapatmu. Tulis `hasil-review.md`.
 6. Perbaiki semua temuan kritis dan tinggi, serta yang sedang bila kecil. Tulis `Diperbaiki` di kolom Status hanya setelah reviewer memeriksa ulang perbaikannya. Simpan sekali dengan `LAPOR simpan "fix(<nama-fitur>): <ringkasan>"`.
-7. `LAPOR selesai`, dengan batas waktu perintah 10 menit atau di latar belakang bila test-nya lebih lama. Skrip menjalankan lint dan seluruh test sendiri, lalu menggabungkan ke branch fitur. Bila ditolak, bereskan alasannya dan ulangi.
+7. `LAPOR selesai`, dengan batas waktu perintah 10 menit atau di latar belakang bila test-nya lebih lama. Skrip menjalankan lint dan seluruh test sendiri, lalu menggabungkan ke branch fitur. Bila PR ini langsung ke branch utama, skrip membuat PR draf dan pengguna yang menggabungkan. Jangan membuat PR sendiri dengan `gh`. Bila ditolak, bereskan alasannya dan ulangi.
 
 ## Yang berbeda dari petunjuk di bangun, uji, dan review
 
@@ -85,4 +85,4 @@ Hal lain diputuskan sendiri menurut rencana dan pola di kode, lalu dicatat: `LAP
 
 ## Selesai
 
-Setelah `LAPOR selesai` berhasil, tulis paling banyak lima baris: yang jadi, hasil test, keputusan yang dicatat, dan hal yang ditunda. Lalu berhenti. PR berikutnya dimulai otomatis.
+Setelah `LAPOR selesai` berhasil, tulis paling banyak lima baris: yang jadi, hasil test, keputusan yang dicatat, tautan PR bila ada, dan hal yang ditunda. Lalu berhenti. PR berikutnya dimulai otomatis.

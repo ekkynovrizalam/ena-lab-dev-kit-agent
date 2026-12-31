@@ -64,9 +64,10 @@ function petunjuk(tahap) {
 async function selesai(akar, profil, tugas) {
   const { pusat, fitur, id } = tugas;
   const h = await selesaikan(akar, profil, tugas);
-  const laporan = h.temuan ? `${id} sudah diperbaiki dan lolos uji serta review. Baca perubahannya, lalu gabungkan ke ${h.tujuan}.` : h.menunggu ?? (h.manusia ? `${id} lolos uji dan review. PR ini langsung ke ${h.tujuan}, jadi gerbang 3 dan penggabungannya menunggu pengguna.` : `${id} lolos uji dan review, dan sudah digabung ke ${h.tujuan} (${h.digabung}).`);
+  const infoPr = h.pr?.url ? ` PR: ${h.pr.url}` : h.pr?.gagal ? ` PR belum bisa dibuat otomatis: ${h.pr.gagal}.` : "";
+  const laporan = `${h.temuan ? `${id} sudah diperbaiki dan lolos uji serta review. Baca perubahannya, lalu gabungkan ke ${h.tujuan}.` : h.menunggu ?? (h.manusia ? `${id} lolos uji dan review. PR ini langsung ke ${h.tujuan}, jadi gerbang 3 dan penggabungannya menunggu pengguna.` : `${id} lolos uji dan review, dan sudah digabung ke ${h.tujuan} (${h.digabung}).`)}${infoPr}`;
   ubahKoordinasi(pusat, fitur, (d) => {
-    d.pr[id] = { ...d.pr[id], keadaan: h.menunggu ? "menunggu-gabung" : h.manusia ? "siap-manusia" : "selesai", laporan, tujuan: h.tujuan, gabung: h.gabung ?? null, selesai: new Date().toISOString() };
+    d.pr[id] = { ...d.pr[id], keadaan: h.menunggu ? "menunggu-gabung" : h.manusia ? "siap-manusia" : "selesai", laporan, tujuan: h.tujuan, gabung: h.gabung ?? null, tautanPr: h.pr?.url ?? null, selesai: new Date().toISOString() };
   });
   catatRiwayat(akar, { fitur, pr: id, teks: h.menunggu ? "Worker selesai, menunggu PR lain digabung" : h.manusia ? "Worker selesai, menunggu persetujuanmu" : `Digabung otomatis ke ${h.tujuan}` });
   return `${laporan}${h.dijalankan ? `\nYang dijalankan skrip dan lulus: ${h.dijalankan.join(", ")}` : ""}\nTugasmu selesai. Tulis ringkasan paling banyak lima baris, lalu berhenti.`;

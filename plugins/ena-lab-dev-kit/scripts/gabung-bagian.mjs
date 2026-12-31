@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { branchPengumpul, dasarPr, pakaiKumpul, versiTerbaru } from "./alur.mjs";
+import { buatPr } from "./buat-pr.mjs";
 import { pesanCelah, rincianCelah } from "./celah.mjs";
 import { simpanDokumen } from "./dokumen.mjs";
 import { dokumenFiturLain } from "./fitur-lain.mjs";
@@ -14,6 +15,7 @@ import { adaTandaBentrok, berkasRahasia, deteksiKrusial } from "./krusial.mjs";
 import { DOKUMEN_UJI, FILE_PERSETUJUAN, FOLDER_FITUR, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileBerisi, filePerubahan, folderPr, git, gitAtauNull, sidikFile, statusGerbang } from "./lib.mjs";
 import { ambilTerbaru, branchSekarang } from "./pr-aktif.mjs";
 import { selesaikanTemuan } from "./selesai-temuan.mjs";
+import { isiPr } from "./siapkan-pr.mjs";
 import { adalahTemuan, keadaan, semuaTemuan, temuanMenahan } from "./temuan.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { jelaskanTunggu, statusUrutan } from "./urutan.mjs";
@@ -157,8 +159,10 @@ export async function selesaikan(akar, profil, tugas) {
   const dijalankan = jalankanPemeriksa(akar, profil);
 
   if (!kumpul) {
-    if (adaOrigin(akar)) kirim(akar, branch, branch);
-    return { manusia: true, dijalankan, tujuan };
+    if (!adaOrigin(akar)) return { manusia: true, dijalankan, tujuan };
+    kirim(akar, branch, branch);
+    const { dasar } = dasarPr(akar, profil, fitur);
+    return { manusia: true, dijalankan, tujuan, pr: buatPr(akar, { branch, tujuan, draf: true, ...isiPr({ akar, dasar, fitur, pr, hasil }) }) };
   }
   const catatan = {
     id, oleh: `Otomatis, atas izin ${data.oleh}`, email: data.email, pada: new Date().toISOString(), otomatis: true,
