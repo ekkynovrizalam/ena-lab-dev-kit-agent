@@ -80,6 +80,8 @@ test("hal krusial berhenti sampai pengguna menjawab, dan penolakan tidak bisa di
   wajibBerhasil(koordinasi(akar, "mulai", FITUR));
   await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "bertanya", ruang);
   assert.match(baca(ruang, "catatan.txt"), /lapor simpan: DITOLAK: Ada perubahan yang harus diputuskan/);
+  // Worker tidak bisa melewati pemeriksaan itu dengan commit langsung.
+  for (const c of ["git commit -m x", "git push"]) assert.equal(perintah(c, catatan(akar).pr["BE-1"].folder), "deny", c);
   const papan = skrip(akar, "pantau.mjs").stdout;
   assert.match(papan, /Perlu kamu jawab \(1\)\n- T1 Biaya atau library baru[\s\S]*2\. Tulis sendiri \(disarankan\)/);
   assert.match(baca(akar, ".git/dev-kit/pantau.html"), /Perlu kamu jawab[\s\S]*left-pad/);
@@ -131,7 +133,8 @@ test("di luar mode koordinasi semuanya tetap seperti semula", () => {
   wajibBerhasil(skrip(akar, "cek-urutan.mjs", FITUR));
   assert.match(skrip(akar, "lapor.mjs", "simpan", "feat(a): b").stdout, /hanya untuk worker di mode koordinasi/);
   assert.match(koordinasi(akar, "periksa", FITUR, "BE-1").stdout, /dipakai koordinator/);
-  for (const c of ["git commit -m x", "git push", "node x/koordinasi.mjs jawab T1 1", "claude --bg '/ena-lab-dev-kit:jawab T1 1'", "echo '{}' > .git/dev-kit/koordinasi.json", "sed -i s/a/b/ .git/dev-kit/koordinasi.json"]) assert.equal(perintah(c, akar), "deny", c);
+  for (const c of ["git commit -m x", "git push"]) assert.equal(perintah(c, akar), "lolos", c);
+  for (const c of ["git merge main", "node x/koordinasi.mjs jawab T1 1", "claude --bg '/ena-lab-dev-kit:jawab T1 1'", "echo '{}' > .git/dev-kit/koordinasi.json", "sed -i s/a/b/ .git/dev-kit/koordinasi.json"]) assert.equal(perintah(c, akar), "deny", c);
   assert.equal(perintah("cat .git/dev-kit/koordinasi.json", akar), "lolos");
   assert.equal(perintah('node "/p/scripts/lapor.mjs" selesai', akar), "lolos");
   assert.equal(hook("jaga-file.mjs", { cwd: akar, tool_input: { file_path: path.join(akar, ".git/dev-kit/koordinasi.json"), content: "{}" } }), "deny");
@@ -231,4 +234,27 @@ test("satu PR per repo: worker BE mulai walau dokumennya baru ada di branch fitu
   g(be, "merge", "-q", "--no-ff", g(folder, "branch", "--show-current"), "-m", "chore(contoh): gabung BE-1");
   assert.match(skrip(be, "pantau.mjs").stdout, /Selesai[\s\S]*BE-1/);
   wajibBerhasil(skrip(catatan(be).pr["FE-1"].folder, "setujui.mjs", "3", FITUR));
+});
+
+test("PR yang sudah punya branch diteruskan worker di foldernya, asalkan sedang tidak dipakai", async () => {
+  const akar = satuRepo("| BE-1 | contoh | Satu | KP-1 | - | - | - |\n| BE-2 | contoh | Dua | KP-2 | - | - | - |\n");
+  const ruang = siapkanClaude({ "BE-1": { file: { "src/data.js": "1\n" } } });
+  wajibBerhasil(skrip(akar, "paralel.mjs", FITUR, "BE-1"));
+  const folder = `${akar}-2`;
+  assert.equal(g(folder, "branch", "--show-current"), `feat/${FITUR}-be-1`);
+  tulis(folder, "src/belum.js", "1\n");
+  assert.match(koordinasi(akar, "mulai", FITUR, "BE-1").stdout, /DITOLAK: BE-1 sudah dimulai[\s\S]*1 file yang belum di-commit/);
+  fs.rmSync(path.join(folder, "src/belum.js"));
+  tulis(akar, ".git/dev-kit/sesi/lain.json", JSON.stringify({ id: "lain", folder, fitur: FITUR, pr: "BE-1", tahap: "bangun", keadaan: "menunggu", terakhir: new Date().toISOString() }));
+  assert.match(koordinasi(akar, "mulai", FITUR, "BE-1").stdout, /DITOLAK[\s\S]*Claude masih terbuka di folder/);
+  fs.rmSync(path.join(akar, ".git/dev-kit/sesi/lain.json"));
+  const r = koordinasi(akar, "serahkan", FITUR, "BE-1");
+  wajibBerhasil(r);
+  assert.match(r.stdout, /BE-1 Satu: worker mulai bekerja/);
+  const d = await tunggu(akar, (x) => x.pr["BE-1"]?.keadaan === "selesai", ruang);
+  assert.equal(d.pr["BE-1"].folder, folder);
+  await tidur(1000);
+  // Hanya yang disebut. PR lain tidak ikut dimulai.
+  assert.deepEqual(Object.keys(catatan(akar).pr), ["BE-1"]);
+  koordinasi(akar, "berhenti");
 });

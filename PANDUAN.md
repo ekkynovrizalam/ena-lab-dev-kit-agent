@@ -9,7 +9,7 @@ Setiap fitur melewati lima tahap. Kamu mengetik perintahnya, Claude mengerjakan,
 | Gerbang 1 | `/ena-lab-dev-kit:setujui 1 pengingat-tugas` | Pemilik proses | Dokumen tersimpan di Git |
 | 3 | `/ena-lab-dev-kit:rencana pengingat-tugas` | Tim teknis | `rencana.md` dan mockup layar |
 | Gerbang 2 | `/ena-lab-dev-kit:setujui 2 pengingat-tugas` | Penanggung jawab teknis | Dokumen tersimpan di Git |
-| 4 | `/ena-lab-dev-kit:bangun pengingat-tugas` | Tim teknis | Test dan kode, di-commit manusia |
+| 4 | `/ena-lab-dev-kit:bangun pengingat-tugas` | Tim teknis | Test dan kode, di-commit Claude di branch kerja |
 | 5 | `/ena-lab-dev-kit:uji pengingat-tugas` | Tim teknis | `pr/be-1/hasil-uji.md` |
 | 6 | `/ena-lab-dev-kit:review pengingat-tugas` | Tim teknis | `pr/be-1/hasil-review.md` |
 | Gerbang 3 | `/ena-lab-dev-kit:setujui 3 pengingat-tugas` | Penanggung jawab teknis | Kode boleh digabung |
@@ -156,6 +156,8 @@ Perintah itu membuka koordinator untuk semua project, dan boleh diketik dari fol
 
 Koordinator mencari project dan repo-nya, lalu membuat worker di sana. Bila nomornya tidak kamu sebut di pesan itu, kamu diminta izin sekali. Boleh juga langsung ditulis, misalnya `/ena-lab-dev-kit:koordinasi T-bca5` atau `/ena-lab-dev-kit:koordinasi INGRAM pengingat-tugas FE-2`.
 
+PR yang sudah kamu mulai sendiri juga bisa diserahkan dengan menyebut nomornya. Syaratnya: branch-nya tidak terbuka di folder utama, tidak ada Claude yang terbuka di foldernya, dan perubahannya sudah di-commit.
+
 PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang. Kebutuhan sampai rencana masih kamu kerjakan bersama Claude di folder project intinya.
 
 ### Mengenalkan project
@@ -244,7 +246,9 @@ Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. S
 
 - Klik satu worker untuk membuka sesinya di tengah. Izin yang diminta worker dijawab di sana.
 - Pertanyaan worker dijawab dengan tombol di board.
-- Klik "Koordinator" membuka Claude di folder tempat kamu terakhir mengetik `koordinasi`. Klik nama project untuk melihat board-nya.
+- Pekerjaan bisa dimulai dari kartunya, di board atau di Papan. "Kerjakan" dan "Serahkan ke worker" menampilkan izin worker dulu, lalu menunggu kamu menekan "Ya". "Lanjutkan" membuka Claude di folder pekerjaan itu dan menjalankan perintahnya. "Buka untuk disetujui" hanya membuka foldernya, dan `setujui 3` tetap kamu ketik.
+- Nama "Koordinator" menandai sesi tempat kamu mengetik `koordinasi`. Bila belum ada, klik barisnya untuk membuka Claude yang langsung menjadi koordinator.
+- "Terminal lain" berisi sesi yang bukan worker, dengan nama folder kerjanya. Klik nama project untuk melihat board-nya.
 - Menutup tab worker tidak menghentikan worker. Klik lagi untuk membukanya kembali. Bila sesinya sudah hilang, misalnya setelah laptop dimatikan, worker dilanjutkan dulu lalu sesinya dibuka.
 - Setelah worker selesai, tabnya menutup sendiri. Klik namanya di kiri untuk melihat rinciannya di board.
 - Widget di atas board menampilkan suasana hari menurut jam laptop, dan dua meteran batas paket Claude: sesi 5 jam dan mingguan. Garis tegak menandai waktu sekarang. Bila isinya sudah melewati garis itu, pemakaianmu lebih cepat daripada waktunya. Angkanya dibaca lewat `/usage` milik Claude Code, paling sering setiap lima menit dan tanpa memakai token, dari akun yang menjalankan worker.
@@ -292,22 +296,22 @@ Semua temuan dari semua branch, di BE dan FE, terkumpul di satu file: `TEMUAN.md
 
 ## Kapan commit
 
-Satu PR biasanya cukup dua sampai empat commit. Claude menyiapkan pesannya, dan kamu yang menjalankannya.
+Satu PR biasanya cukup dua sampai empat commit. Claude membuatnya sendiri di branch kerja setelah test lulus, lalu mengirimnya ke server. Kamu membaca perubahannya sebelum `setujui 3`.
 
 | Kapan | Isi |
 | --- | --- |
 | Setelah kode lama dipindah, bila ada | `refactor`, supaya mudah direview |
 | Setelah `bangun` selesai | `feat`: semua kode dan test PR itu |
 | Setelah `review` selesai, bila ada yang diperbaiki | `fix`: semua perbaikan dan test tambahan |
-| Saat `setujui 3` | `docs`: hasil uji, review, dan temuan. Otomatis, jadi tidak perlu kamu commit sendiri |
+| Saat `setujui 3` | `docs`: hasil uji, review, dan temuan. Otomatis |
 
-Di PR yang besar, Claude menawarkan satu commit di tengah bila perubahan yang belum tersimpan sudah lebih dari sekitar 400 baris. Kamu juga boleh commit kapan saja. Claude harus meminta izin dulu sebelum menjalankan perintah Git yang membuang perubahan yang belum di-commit.
+Di PR yang besar, Claude membuat satu commit di tengah bila perubahan yang belum tersimpan sudah lebih dari sekitar 400 baris. Kamu juga boleh commit kapan saja. Commit langsung di branch utama, force push, tag, dan merge tetap ditolak. Claude harus meminta izin dulu sebelum menjalankan perintah Git yang membuang perubahan yang belum di-commit.
 
 ## Setelah gerbang 3
 
-`setujui 3` menampilkan perintah untuk mengirim kode, lalu judul, deskripsi, dan tautan PR. Kirim kodenya dulu, lalu buat PR lewat tautan itu atau ketik "buatkan PR-nya" ke Claude. Merge selalu kamu yang melakukan. Setelah merge, tetap di branch itu dan ketik `bangun`. Dev-kit membuat branch untuk PR berikutnya.
+Setelah `setujui 3`, Claude mengirim kodenya, lalu menampilkan judul, deskripsi, dan tautan PR. Buat PR lewat tautan itu atau ketik "buatkan PR-nya" ke Claude. Merge selalu kamu yang melakukan. Setelah merge, tetap di branch itu dan ketik `bangun`. Dev-kit membuat branch untuk PR berikutnya.
 
-Claude membuat PR hanya bila kamu memintanya di pesan terakhir. Selain itu, kamu ditanya dulu. Kamu juga ditanya bila branch tujuannya tidak sesuai alur atau gerbang 3-nya belum disetujui. Commit, push, dan merge tetap ditolak. Di GitHub, Claude membutuhkan `gh` yang sudah login atau konektor GitHub.
+Claude membuat PR hanya bila kamu memintanya di pesan terakhir. Selain itu, kamu ditanya dulu. Kamu juga ditanya bila branch tujuannya tidak sesuai alur atau gerbang 3-nya belum disetujui. Merge tetap ditolak. Di GitHub, Claude membutuhkan `gh` yang sudah login atau konektor GitHub.
 
 ## Celah keamanan yang belum diperbaiki
 
@@ -349,7 +353,7 @@ Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi t
 
 **"Hook plugin tidak berjalan."** Persetujuan atau pemeriksaan gerbangnya belum terjadi. Perbarui plugin, tutup dan buka ulang Claude, lalu ketik perintahnya lagi.
 
-**Claude tidak mau commit.** Itu memang aturannya. Salin perintah yang disiapkan, lalu jalankan sendiri di terminal.
+**Claude tidak bisa commit atau push.** Baca alasannya. Biasanya sesi itu sedang di branch utama, atau `.claude/settings.json` dari versi lama masih memuat `"Bash(git commit *)"` dan `"Bash(git push *)"`. Hapus dua baris itu, lalu buka ulang Claude.
 
 ## Untuk anggota non-teknis
 

@@ -1,6 +1,6 @@
 // Mode koordinasi: worker mengerjakan PR sendiri, dan pengguna hanya memutuskan hal krusial.
 // Hanya dijalankan saat pengguna mengetik perintahnya, atau menekan pilihan di panel Herdr. Hook memblokir agent yang memanggil file ini.
-//   node koordinasi.mjs mulai [project] <fitur> [PR] | mulai <temuan> | berhenti [fitur] | jawab [T1] <jawaban> | periksa <fitur> <PR> | sinkron <fitur> | putar <fitur>
+//   node koordinasi.mjs mulai [project] <fitur> [PR] | mulai <temuan> | berhenti [fitur] | jawab [T1] <jawaban> | serahkan <fitur> [PR] | serahkan <temuan> | periksa <fitur> <PR> | sinkron <fitur> | putar <fitur>
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { asli } from "./folder-kerja.mjs";
@@ -8,7 +8,7 @@ import { catatRiwayat } from "./kemajuan.mjs";
 import { bacaKoordinasi, pusatKoordinasi, tanyaTerbuka, ubahKoordinasi } from "./koordinasi-data.mjs";
 import { Tolak, akarRepo, jalankan, wajibProfil } from "./lib.mjs";
 import { mulaiKoordinasi } from "./mulai-koordinasi.mjs";
-import { samakanHerdr } from "./herdr.mjs";
+import { lingkunganPanel, samakanHerdr } from "./herdr.mjs";
 import { hentikanPekerja, pakaiLingkungan } from "./pekerja.mjs";
 import { cocokProyek, folderIniProyek, kenalkanProyek, lupakanProyek, semuaPusat } from "./proyek.mjs";
 import { lanjutkan, putar } from "./putar.mjs";
@@ -113,6 +113,12 @@ jalankan(async () => {
   if (aksi === "berhenti") return berhenti(disini, arg);
   if (aksi === "jawab") return jawab(disini, arg);
   const akar = akarRepo();
+  // Tombol di panel Herdr. Sama dengan mulai, tetapi letak koordinatornya tidak ikut berpindah.
+  if (aksi === "serahkan") {
+    pakaiLingkungan(lingkunganPanel());
+    await mulaiKoordinasi(arg);
+    return tulisPapan(susunPapan(akar, wajibProfil(akar)));
+  }
   if (aksi === "periksa") return periksa(akar, arg[0], arg[1]);
   if (aksi === "putar") {
     // Hook Stop dan pencatat sesi berjalan bersamaan. Ditunggu sebentar, supaya keadaan terakhirnya sudah tertulis.
@@ -126,5 +132,5 @@ jalankan(async () => {
     tulisPapan(susunPapan(akar, wajibProfil(akar))); // Ditulis langsung, karena panel membaca nomor sesinya begitu skrip ini selesai.
     return console.log(kabar.join("\n"));
   }
-  throw new Tolak("Pakai: mulai, berhenti, jawab, periksa, sinkron, atau putar.");
+  throw new Tolak("Pakai: mulai, berhenti, jawab, serahkan, periksa, sinkron, atau putar.");
 });

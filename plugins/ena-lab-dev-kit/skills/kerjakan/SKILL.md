@@ -77,7 +77,7 @@ Hal lain diputuskan sendiri menurut rencana dan pola di kode, lalu dicatat: `LAP
 ## Batas
 
 - Kerjakan hanya PR ini, di folder ini. Repo lain dibaca saja.
-- `git commit`, `push`, dan `merge` tetap ditolak hook. Pakai `LAPOR`, dan jangan mencari jalan lain.
+- `git commit`, `push`, dan `merge` langsung tetap ditolak hook untuk worker, karena `LAPOR` memeriksa hal krusial lebih dulu. Pakai `LAPOR`, dan jangan mencari jalan lain.
 - Jangan melonggarkan test supaya lulus, dan jangan mengubah hasil review supaya lolos.
 - Migrasi hanya di database lokal berisi data buatan. Jangan menyalakan atau mematikan Docker atau layanan di laptop. Bila test membutuhkannya dan belum menyala, tanyakan dengan jenis `gagal`.
 - Jangan membaca atau menyalin `.env`.

@@ -44,7 +44,7 @@ export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, riwayat, koo
   if (!tujuan) return;
   tulisUtuh(path.join(tujuan.folder, "papan.json"), JSON.stringify({
     inti, nama: semuaProyek().find((p) => p.pusat === pusat)?.nama ?? inti, pusat, skrip: SKRIP, node: process.execPath, pada: new Date().toISOString(), repo: [...jalur.keys()], pemakaian: bacaPemakaian(pusat), claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null,
-    kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar })),
+    kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi })),
     riwayat: riwayat.slice(0, 120).map(({ pada, repo, fitur, pr, teks }) => ({ pada, repo, fitur, pr, teks })), ...koordinasi,
   }));
   segarkanPemakaian(pusat);
@@ -97,13 +97,28 @@ function daftarkan(pusat, rumah, sebelumnya) {
 }
 
 const letakKoordinator = (rumah) => path.join(rumah, PANEL, "koordinator.json");
-const catatLetakKoordinator = (rumah, folder) => tulisUtuh(letakKoordinator(rumah), JSON.stringify({ folder, claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null }));
+const bacaLetakKoordinator = (rumah) => (fs.existsSync(letakKoordinator(rumah)) ? JSON.parse(fs.readFileSync(letakKoordinator(rumah), "utf8")) : null);
+// terminal: nomor terminal Herdr tempat sesi koordinator berjalan, atau null bila tidak ada yang aktif.
+const catatLetakKoordinator = (rumah, isi) => tulisUtuh(letakKoordinator(rumah), JSON.stringify({ terminal: null, claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null, path: process.env.PATH ?? null, ...isi }));
+
+// Dipanggil saat pengguna mengetik di sesi koordinator, dan saat sesi itu ditutup.
+export function tandaiKoordinator(folder, aktif) {
+  const terminal = process.env.HC_TERMINAL_ID, rumah = rumahHerdr(), lama = terminal ? bacaLetakKoordinator(rumah) : null;
+  if (!lama || (lama.terminal === terminal) === aktif) return;
+  catatLetakKoordinator(rumah, { ...lama, ...(aktif ? { folder, terminal } : { terminal: null }) });
+}
+
+// Panel berjalan di aplikasi desktop, jadi PATH dan akun Claude diambil dari terminal koordinator.
+export function lingkunganPanel() {
+  const { akun, path: PATH } = bacaLetakKoordinator(rumahHerdr()) ?? {};
+  return { ...(PATH ? { PATH } : {}), ...(akun === undefined ? {} : { CLAUDE_CONFIG_DIR: akun }) };
+}
 
 // Semua project yang dikenal koordinator tampil di panel, kecuali yang pernah dilepas pengguna. folder: tempat sesi koordinator dibuka.
 export async function samakanHerdr(folder) {
   const rumah = rumahHerdr();
   if (!fs.existsSync(path.join(rumah, "mods", PANEL)) || !bacaDaftar(rumah).length) return;
-  catatLetakKoordinator(rumah, fs.realpathSync(folder));
+  catatLetakKoordinator(rumah, { folder: fs.realpathSync(folder), terminal: process.env.HC_TERMINAL_ID ?? null });
   const [{ susunPapan }, { tulisPapan }] = await Promise.all([import("./papan.mjs"), import("./tulis-papan.mjs")]);
   for (const { pusat } of semuaProyek()) {
     if (!fs.existsSync(letakCatatan(pusat))) daftarkan(pusat, rumah, "main");
@@ -121,7 +136,8 @@ function pasang(pusat) {
   fs.cpSync(path.join(asal, PANEL), mod, { recursive: true });
   tulisUtuh(path.join(rumah, "themes", `${PANEL}.json`), fs.readFileSync(path.join(asal, "tema.json"), "utf8"));
   const proyek = daftarkan(pusat, rumah, susunanLama(rumah) ?? sebelumnya ?? "main");
-  if (!fs.existsSync(letakKoordinator(rumah))) catatLetakKoordinator(rumah, fs.realpathSync(pusat));
+  // Catatan yang sudah ada menang. Yang belum tertulis, misalnya dari versi lama, dilengkapi.
+  catatLetakKoordinator(rumah, { folder: fs.realpathSync(pusat), ...bacaLetakKoordinator(rumah) });
   // Susunan ditulis terakhir, karena Herdr langsung memuat panel yang disebut di dalamnya.
   tulisUtuh(path.join(rumah, "layouts", `${PANEL}.json`), fs.readFileSync(path.join(asal, "susunan.json"), "utf8"));
   tutupTabLama(proyek);

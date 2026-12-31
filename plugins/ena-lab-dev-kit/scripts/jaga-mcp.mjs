@@ -7,4 +7,4 @@ if (/create_pull_request/.test(alat)) {
   periksaPembuatanPr(cwd, sesi, { dasar: masukan.base, branch: masukan.head });
   process.exit(0);
 }
-tolakHook(`${alat} diblokir. Commit dan merge dikerjakan manusia.`);
+tolakHook(`${alat} diblokir. Merge dikerjakan manusia. Untuk commit dan push, pakai git di folder kerja, supaya branch dan pesannya diperiksa.`);

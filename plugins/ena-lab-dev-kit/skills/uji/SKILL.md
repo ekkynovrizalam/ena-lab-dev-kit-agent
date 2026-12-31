@@ -80,6 +80,6 @@ Sebelum menulis sebuah celah, cari dulu di `rencana.md` dan daftar "Bagian lain 
 
 Kalimat pertama adalah keputusannya: PR ini bisa lanjut ke review, atau belum dan apa yang menahannya. Lalu yang gagal, celah, dan yang harus dicoba manusia sekarang. Sisa pekerjaan cukup satu atau dua kalimat di akhir, dan bagian yang kosong tidak ditulis. Untuk uji ringan, ringkasannya paling banyak sekitar 15 baris, dan rinciannya ada di `hasil-uji.md`.
 
-Jangan meminta commit di tahap ini. `hasil-uji.md` dan catatan temuan disimpan otomatis oleh `setujui 3`, sedangkan test tambahan dan perbaikan di-commit sekali setelah review. Bila ada, cukup katakan bahwa isinya menunggu commit setelah review. Pengecualiannya temuan wajib, yang butuh kode di-commit dulu supaya bisa pindah branch.
+Jangan commit di tahap ini. `hasil-uji.md` dan catatan temuan disimpan otomatis oleh `setujui 3`, sedangkan test tambahan dan perbaikan di-commit sekali setelah review. Bila ada, cukup katakan bahwa isinya menunggu commit setelah review. Pengecualiannya temuan wajib, yang butuh kode di-commit dulu supaya bisa pindah branch. Itu boleh kamu commit sendiri.
 
 Bila ada kriteria yang gagal, sarankan kembali ke `bangun`. Bila tidak, langkah berikutnya adalah `/ena-lab-dev-kit:review <nama-fitur>`.

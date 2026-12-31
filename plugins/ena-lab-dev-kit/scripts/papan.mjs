@@ -55,6 +55,21 @@ const kartu = (isi, r) => {
   return { ...isi, tahap: r.tahap, langkah: r.langkah, sesi: berjalan ? r.sesi : null, terputus: berjalan && terputus(r.sesi), kabar: berjalan ? keteranganSesi(r.sesi) : "" };
 };
 
+// Folder kerja yang sedang membuka branch pekerjaan ini, termasuk folder utama.
+function folderPekerjaan(letak, fitur, id) {
+  const branch = letak && Object.entries(bacaAktif(letak, fitur)).find(([, x]) => x === id)?.[0];
+  return branch ? daftarFolder(letak).find((f) => f.branch === branch)?.jalur ?? null : null;
+}
+
+// Tombol yang cocok untuk sebuah kartu di panel Herdr. Yang sudah dipegang worker diatur di susunPapan.
+const aksiMulai = (dimulai, tahap) => (!dimulai ? ["kerjakan"] : tahap === "review" ? ["setujui"] : ["lanjutkan", "serahkan"]);
+function aksiPr(p, tahap) {
+  if (!["siap", "dikerjakan"].includes(p.status)) return [];
+  // PR akhir memeriksa gabungan semua bagian, dan itu bagian pengguna.
+  const aksi = aksiMulai(p.akhir || p.status === "dikerjakan", tahap);
+  return p.akhir ? aksi.filter((a) => a !== "serahkan") : aksi;
+}
+
 function kartuPr(fitur, p, letak) {
   const r = letak ? rincian(letak, fitur, p.id) : { langkah: [], sesi: null };
   const kolom = { digabung: "selesai", disetujui: "proses", dikerjakan: "proses" }[p.status] ?? "antre";
@@ -62,7 +77,7 @@ function kartuPr(fitur, p, letak) {
   const folder = branch ? daftarFolder(letak).slice(1).find((f) => f.branch === branch)?.jalur : null;
   const tahap = p.status === "dikerjakan" ? `Tahap ${r.tahap ?? "bangun"}` : tulisStatus(p).replace(/^./, (h) => h.toUpperCase());
   const status = folder ? `${tahap}, di folder ${path.basename(folder)}` : tahap;
-  return kartu({ kolom, repo: p.repo, fitur, id: p.id, isi: p.isi, status, folder, tanpaSesi: p.status === "disetujui" }, r);
+  return kartu({ kolom, repo: p.repo, fitur, id: p.id, isi: p.isi, status, folder, letak, buka: folderPekerjaan(letak, fitur, p.id), aksi: letak ? aksiPr(p, r.tahap) : [], tanpaSesi: p.status === "disetujui" }, r);
 }
 
 // Tahap perencanaan, dan fitur yang rencananya belum memakai tabel urutan PR.
@@ -79,7 +94,7 @@ function kartuFitur(fitur, repo, letak, sampai) {
   const status = belum
     ? catatan[belum.g] ? belum.alasan : `Tahap ${r.tahap ?? NAMA_GERBANG[belum.g].toLowerCase()}. Gerbang ${belum.g} belum disetujui`
     : sampai < 3 ? "Kebutuhan dan rencana disetujui" : digabung ? "Selesai, sudah digabung" : "Lolos gerbang 3, menunggu digabung";
-  return kartu({ kolom, repo, fitur, id: sampai < 3 ? "Rencana" : "Fitur", isi: "", status, tanpaSesi: !belum || (sampai === 3 && lolosGerbang3(letak, fitur, TANPA_PR)) }, r);
+  return kartu({ kolom, repo, fitur, id: sampai < 3 ? "Rencana" : "Fitur", isi: "", status, letak, buka: letak, aksi: belum?.g === 3 ? [catatan[3] || r.tahap === "review" ? "setujui" : "lanjutkan"] : [], tanpaSesi: !belum || (sampai === 3 && lolosGerbang3(letak, fitur, TANPA_PR)) }, r);
 }
 
 export function susunPapan(akar, profil) {
@@ -108,7 +123,7 @@ export function susunPapan(akar, profil) {
     const r = letak ? rincian(letak, t.fitur, t.id) : { langkah: [], sesi: null };
     const dikerjakan = letak && Object.values(bacaAktif(letak, t.fitur)).includes(t.id);
     const kolom = t.beres ? "selesai" : dikerjakan ? "proses" : "antre";
-    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, status: `Temuan. ${keadaan(t)}`, tanpaSesi: t.status === "selesai" }, r));
+    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, status: `Temuan. ${keadaan(t)}`, letak, buka: folderPekerjaan(letak, t.fitur, t.id), aksi: !letak || t.beres || t.status === "selesai" ? [] : aksiMulai(dikerjakan).filter((a) => a !== "setujui"), tanpaSesi: t.status === "selesai" }, r));
   }
   const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
   const koordinasi = ringkasKoordinasi(pusat.jalur);
@@ -130,6 +145,10 @@ export function susunPapan(akar, profil) {
     const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
     if (k && w.dilihat) k.kabar = "Menunggu izin darimu di sesinya";
     else if (k?.sesi?.keadaan === "menunggu") k.kabar = "Worker sedang bekerja";
+  }
+  for (const w of koordinasi.worker) {
+    const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
+    if (k) k.aksi = w.keadaan === "siap-manusia" && !adalahTemuan(w.id) ? ["setujui"] : [];
   }
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
   for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => w.fitur === x.fitur && w.repo === x.repo))) {

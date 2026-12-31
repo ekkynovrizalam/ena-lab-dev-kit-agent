@@ -166,7 +166,7 @@ export function kirimDokumen(akar, profil, branch) {
     ? git(["log", "--format=", "--name-only", "-z", "--no-renames", "HEAD", "--not", "--remotes=origin"], akar).split(/[\0\n]/).filter((f) => f && !berkasDokumen(f))
     : null;
   if (kodeBelumKirim === null || kodeBelumKirim.length) {
-    console.log(`Belum dikirim ke server, karena branch ini juga membawa commit kode. Anggota teknis perlu menjalankan: git push -u origin ${branch}`);
+    console.log(`Belum dikirim ke server, karena branch ini juga membawa commit kode. Kirim dengan perintah ini, atau minta Claude menjalankannya: git push -u origin ${branch}`);
     return;
   }
   try {

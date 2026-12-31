@@ -40,5 +40,5 @@ jalankan(() => {
   segarkanPapan(akar, fitur);
   console.log(tulisLangkah(langkah));
   const besar = aksi === "selesai" && langkah.some((l) => l.status !== "selesai") ? barisBelumCommit(akar) : 0;
-  if (besar > BATAS_TAWARAN) console.log(`BANYAK YANG BELUM DI-COMMIT: sekitar ${besar} baris. Tawarkan ke pengguna satu commit di sini, supaya pekerjaannya tersimpan. Bila tidak mau, lanjutkan.`);
+  if (besar > BATAS_TAWARAN) console.log(`BANYAK YANG BELUM DI-COMMIT: sekitar ${besar} baris. Buat satu commit di sini bila test-nya lulus, supaya pekerjaannya tersimpan, lalu lanjutkan.`);
 });

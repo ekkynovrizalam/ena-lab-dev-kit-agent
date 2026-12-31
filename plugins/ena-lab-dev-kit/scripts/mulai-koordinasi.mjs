@@ -11,6 +11,7 @@ import { cariPekerjaan, folderIniProyek, kenalkanProyek, wajibAsalFitur } from "
 import { putar } from "./putar.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { daftarRepo, keadaan } from "./temuan.mjs";
+import { penghalangLanjut } from "./folder-kerja.mjs";
 import { bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
 
 const KRUSIAL = Object.values(JENIS_TANYA).slice(0, 5).map((t) => t.toLowerCase()).join(", ");
@@ -41,13 +42,18 @@ function akunWorker(lama, fitur) {
 }
 
 // PR yang disebut harus bisa dimulai sekarang, supaya permintaannya tidak menunggu diam-diam.
-function periksaPr(s, id, sudah) {
+function periksaPr(s, fitur, id, sudah, bekasWorker) {
   const p = pilihPr(s.pr, id);
   if (!p) throw new Tolak(`${id} tidak ada di rencana. Pilihannya: ${s.pr.map((x) => x.id).join(", ")}`);
   if (p.akhir) throw new Tolak(`${p.id} adalah gabungan semua bagian, jadi diperiksa kamu sendiri dengan /ena-lab-dev-kit:bangun`);
   if (sudah) return p;
   if (p.status === "menunggu") throw new Tolak(`${p.id} belum boleh dimulai. Yang ditunggu:\n${jelaskanTunggu(p.tungguMulai, s.pr)}`);
-  if (p.status !== "siap") throw new Tolak(`${p.id} ${{ digabung: "sudah selesai dan digabung", disetujui: "sudah lolos gerbang 3, tinggal digabung", dikerjakan: "sudah kamu mulai sendiri. Lanjutkan di branch-nya, supaya tidak dikerjakan dua kali" }[p.status] ?? "belum bisa dimulai"}.`);
+  if (p.status === "dikerjakan") {
+    const sebab = penghalangLanjut(s.jalur.get(p.repo), fitur, p.id, { bekasWorker });
+    if (sebab) throw new Tolak(`${p.id} sudah dimulai, dan belum bisa diteruskan worker: ${sebab}.`);
+    return p;
+  }
+  if (p.status !== "siap") throw new Tolak(`${p.id} ${{ digabung: "sudah selesai dan digabung", disetujui: "sudah lolos gerbang 3, tinggal digabung" }[p.status] ?? "belum bisa dimulai"}.`);
   return p;
 }
 
@@ -85,7 +91,7 @@ export async function mulaiKoordinasi(kata, { arahan = null } = {}) {
     const s = status();
     const hilang = [...new Set(s.pr.map((p) => p.repo))].filter((r) => !jalur.has(r));
     if (hilang.length) throw new Tolak(`Repo ${hilang.join(", ")} tidak ditemukan di komputer ini.`);
-    if (id) nomor = periksaPr(s, id, Boolean(lama?.aktif && lama.pr[id])).id;
+    if (id) nomor = periksaPr(s, fitur, id, Boolean(lama?.aktif && lama.pr[id]), Boolean(lama?.pr[id]?.folder)).id;
   }
   const lingkungan = akunWorker(lama, fitur);
   const pertama = !lama?.aktif;

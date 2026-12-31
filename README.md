@@ -1,6 +1,6 @@
 # ena-lab-dev-kit
 
-Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia. Pengecualiannya mode koordinasi, yang harus dinyalakan pengguna per fitur.
+Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, meng-commit, dan mengirim kode di branch kerja. Manusia menyetujui setiap gerbang dan menggabungkannya ke branch utama.
 
 Versi 0.17.0 mencakup tahap kebutuhan sampai review, ditambah mode koordinasi dan tampilan Herdr. Keduanya pilihan. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
@@ -66,7 +66,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 
 | Penjaga | Yang dicegah |
 | --- | --- |
-| Hook perintah | Agent menjalankan commit, push, tag, merge, atau perintah `gh` yang mengubah isi repo. Membuat pull request hanya bila diminta |
+| Hook perintah | Agent menjalankan tag, merge, force push, commit atau push langsung di branch utama, atau perintah `gh` yang mengubah isi repo. Membuat pull request hanya bila diminta |
 | Hook wilayah | Agent membuka folder di luar repo tanpa izin. Pengguna ditanya dulu, juga di mode otomatis |
 | Hook file | Agent menulis `persetujuan.json` atau mengubah repo terkait; `test-writer` menulis di luar folder test |
 | Pemeriksa gerbang | `rencana` sebelum gerbang 1, serta `bangun`, `uji`, dan `review` sebelum gerbang 2 |

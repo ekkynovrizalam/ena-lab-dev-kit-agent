@@ -4,6 +4,7 @@ import { h_flex, v_flex, TextView } from "gpui-base";
 import { closeOverlay, props, theme } from "herdr";
 import { KERTAS, gelombang, lembar } from "./kertas.js";
 import { bacaJson, bacaSemua, ikuti, jalankan, rumah } from "./data.js";
+import { ringkasSerah, tombolKartu } from "./kerja.js";
 import { WARNA, batang, fiturKartu, jam, kartu, kecil, namaKartu, singkat, tag, tombol } from "./gaya.js";
 
 const KOLOM = [["antre", "Antre", WARNA.abu], ["proses", "Diproses", WARNA.ungu], ["selesai", "Selesai", WARNA.hijau]];
@@ -12,7 +13,7 @@ const JUDUL = { dokumen: "Dokumen", papan: "Papan", riwayat: "Riwayat" };
 export default class Besar extends View {
   init(_props, cx) {
     const { bagian = "papan", proyek = null, dokumen = null } = props() ?? {};
-    Object.assign(this, { bagian, kunci: proyek, pilihan: dokumen, bab: 0, papan: null, daftar: [], dokumen: null, kabar: null, sibuk: false, lebar: 1100 });
+    Object.assign(this, { bagian, kunci: proyek, pilihan: dokumen, bab: 0, papan: null, daftar: [], dokumen: null, kabar: null, sibuk: false, konfirmasi: null, lebar: 1100 });
     ikuti(cx, (cx) => this.muat(cx));
   }
 
@@ -37,6 +38,19 @@ export default class Besar extends View {
       this.sibuk = false;
       await this.muat(cx);
     });
+  }
+
+  jalankan(p) {
+    return (skrip, arg, cx) => {
+      if (this.sibuk) return;
+      this.sibuk = true; this.kabar = "Sedang dikerjakan…";
+      cx.notify();
+      cx.spawn(async (cx) => {
+        this.kabar = ringkasSerah(await jalankan(p, skrip, arg));
+        this.sibuk = false;
+        await this.muat(cx);
+      });
+    };
   }
 
   pilih(id, teks, aktif, aksi) {
@@ -74,7 +88,8 @@ export default class Besar extends View {
         .children(milik.map((k, i) => { const n = k.langkah.filter((l) => l.status === "selesai").length;
           return div().id(`k-${kunci}-${i}`).child(kartu(`papan ${k.fitur} ${k.id}`, v_flex().gap(5).child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(namaKartu(k))).child(tag(k.repo, WARNA.abu, { asli: true })))
             .when(Boolean(fiturKartu(k)), (el) => el.child(kecil(fiturKartu(k) ?? "").truncate().text_color(WARNA.biru))).child(kecil(singkat(k.status)).text_color(t.muted)).when(kunci === "proses" && k.langkah.length > 0, (el) => el.child(batang(n, k.langkah.length, warna)).child(kecil(`Langkah ${n}/${k.langkah.length}`)))
-            .when(Boolean(k.kabar), (el) => el.child(div().text_size(12).child(k.kabar ?? ""))))); }));
+            .when(Boolean(k.kabar), (el) => el.child(div().text_size(12).child(k.kabar ?? "")))
+            .children(tombolKartu(this.papan, k, `papan-${kunci}-${i}`, this)))); }));
     }));
   }
 

@@ -2,8 +2,6 @@
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
     "deny": [
-      "Bash(git commit *)",
-      "Bash(git push *)",
       "Bash(git merge *)",
       "Bash(git tag *)",
       "Bash(gh pr merge *)",

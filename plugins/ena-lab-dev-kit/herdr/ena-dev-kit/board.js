@@ -6,6 +6,7 @@ import { PAKSA, bacaSemua, bukaWorker, ikuti, jalankan, perluWorker, pilih, pili
 import { WARNA, adalahTemuan, angka, bagian, batang, fiturKartu, jam, kartu, keadaan, kecil, lalu, lembut, mono, namaKartu, singkat, tag, tombol } from "./gaya.js";
 import { KERTAS, gelombang, lembar } from "./kertas.js";
 import { widget } from "./widget.js";
+import { ringkasSerah, tombolKartu } from "./kerja.js";
 import { kartuTanya, siapkanIsian } from "./tanya.js";
 
 const MAKS = 6; // Kartu per bagian. Board yang terlalu panjang sulit dibaca dan lambat digambar.
@@ -13,7 +14,7 @@ const TAHAP = ["bangun", "uji", "review", "gabung"];
 
 export default class Board extends View {
   init(_props, cx) {
-    this.proyek = []; this.isian = new Map(); this.kabar = null; this.sibuk = false; this.bab = "ringkas";
+    this.proyek = []; this.isian = new Map(); this.kabar = null; this.sibuk = false; this.bab = "ringkas"; this.konfirmasi = null;
     ikuti(cx, async (cx) => { this.proyek = await bacaSemua(); siapkanIsian(this.isian, this.proyek); cx.notify(); });
     cx.timer.every(60000, () => cx.notify()); // Tanda waktu di meteran dan suasana hari ikut jam.
   }
@@ -25,7 +26,7 @@ export default class Board extends View {
       cx.notify();
       cx.spawn(async (cx) => {
         const teks = await jalankan(p, skrip, arg);
-        this.kabar = skrip === "pantau.mjs" && !teks.startsWith("Gagal") ? null : teks;
+        this.kabar = skrip === "pantau.mjs" && !teks.startsWith("Gagal") ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
         this.sibuk = false;
         cx.notify();
       });
@@ -89,7 +90,8 @@ export default class Board extends View {
       .when(Boolean(fiturKartu(k)), (el) => el.child(kecil(fiturKartu(k) ?? "").truncate().text_color(WARNA.biru)))
       .child(kecil(w ? `${k.repo}. ${singkat(k.status)}` : singkat(k.status)).text_color(t.muted))
       .when(k.kolom === "proses" && k.langkah.length > 0, (el) => el.child(batang(n, k.langkah.length, warna)).child(kecil(`Langkah ${n}/${k.langkah.length}${kini ? `: ${kini.nama}` : ""}`)))
-      .when(Boolean(k.terputus), (el) => el.child(div().text_size(12).text_color(WARNA.merah).child(k.kabar)))));
+      .when(Boolean(k.terputus), (el) => el.child(div().text_size(12).text_color(WARNA.merah).child(k.kabar)))
+      .children(tombolKartu(p, k, id, this))));
   }
 
   satu(p, w, cx) {

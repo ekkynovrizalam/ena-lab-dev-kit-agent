@@ -130,7 +130,8 @@ function satuPutaran(pusat, fitur, ulangi) {
     if (tugas().some(([, t]) => ["jalan", "bertanya", "gagal-mulai", "menunggu-file"].includes(t.keadaan))) continue;
     // Yang disebut pengguna didahulukan. PR lain hanya diambil bila pengguna menyalakan mode untuk seluruh fitur.
     const { pilih = [], semua } = bacaKoordinasi(pusat)[fitur];
-    const siap = milik.filter((p) => p.status === "siap" && !p.akhir && !tugas().some(([id]) => id === p.id));
+    // PR yang sudah dimulai sendiri oleh pengguna hanya diteruskan bila nomornya disebut.
+    const siap = milik.filter((p) => (p.status === "siap" || (p.status === "dikerjakan" && pilih.includes(p.id))) && !p.akhir && !tugas().some(([id]) => id === p.id));
     const berikut = siap.find((p) => pilih.includes(p.id)) ?? (semua === false ? null : siap.find((p) => !p.temuan));
     if (berikut) kabar.push(mulai(pusat, fitur, berikut, letak));
   }

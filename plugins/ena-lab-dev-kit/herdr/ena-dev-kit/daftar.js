@@ -2,7 +2,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openOverlay, panes, run, setShared, theme } from "herdr";
-import { PAKSA, bacaSemua, bukaKoordinator, bukaWorker, ikuti, namaTab, perluWorker, pilih, rincianWorker, sedangDilihat, semuaTab, tabKoordinator, tabWorker } from "./data.js";
+import { PAKSA, bacaSemua, bukaKoordinator, bukaWorker, ikuti, namaTab, pekerjaanFolder, perluWorker, pilih, rincianWorker, sedangDilihat, semuaTab, tabKoordinator, tabWorker } from "./data.js";
 import { KERTAS, bingkai, garis, lembar, putus, stabilo } from "./kertas.js";
 import { IKON, WARNA, keadaan, lalu, kecil, tag } from "./gaya.js";
 
@@ -62,11 +62,11 @@ export default class Daftar extends View {
       return [this.kepala(p.kunci, p.nama ?? p.inti, p.worker.length, { dipilih: dilihat.p?.kunci, pilih: () => { pilih(p); setShared(PAKSA, true); } }), ...(this.lipat.has(p.kunci) ? [] : p.worker.length
         ? p.worker.map((w) => this.worker(p, w, dilihat, tab)) : [div().id(`kosong-${p.kunci}`).pl(40).pb(4).text_size(11.5).text_color(t.muted).child("Belum ada worker")])];
     });
-    const inti = this.proyek.length ? tabKoordinator(this.proyek[0], tab) : null;
+    const inti = this.proyek.length ? tabKoordinator(tab) : null;
     if (inti) dipakai.add(inti.id);
     const status = inti ? { working: ["bekerja", WARNA.ungu], blocked: ["perlu kamu", WARNA.jingga], done: ["selesai", WARNA.hijau] }[inti.status] ?? ["siaga", WARNA.abu] : ["belum dibuka", WARNA.abu];
     if (this.proyek.length) isi.unshift(this.baris("koordinator", {
-      nama: "Koordinator", isi: inti ? "Semua project" : "Klik untuk membuka Claude", tanda: [tag(...status)],
+      nama: "Koordinator", isi: inti ? "Semua project" : "Klik untuk membuka koordinator", tanda: [tag(...status)],
       waktu: lalu(inti?.changed_at), titik: inti?.status ? status[1] : null, aktif: Boolean(inti?.tampil), aksi: () => bukaKoordinator(this.proyek[0]), menu: this.menu(inti),
     }));
     const lain = tab.filter((x) => !dipakai.has(x.id));
@@ -78,9 +78,11 @@ export default class Daftar extends View {
           .on_click(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })).child(svg(IKON("plus")).size(14))))
       .child(v_flex().id("gulir-daftar").flex_1().min_h(0).overflow_y_scroll().pb(12).gap(2).children(isi)
         .when(lain.length > 0, (el) => el.child(div().px(12).pt(8).child(putus("lain"))).child(this.kepala("lain", "Terminal lain", lain.length)).children(this.lipat.has("lain") ? [] : lain.map((x) => {
-          const program = panes().find((q) => q.tab === x.id)?.program;
+          const pane = panes().find((q) => q.tab === x.id), program = pane?.program, k = pekerjaanFolder(this.proyek, pane?.cwd);
+          const folder = pane?.cwd?.split("/").filter(Boolean).at(-1) ?? x.namaRuang;
           return this.baris(`tab-${x.id}`, {
-            nama: x.named ? x.name : program?.name ?? `Terminal ${x.index}`, isi: x.namaRuang, aktif: x.tampil, menu: this.menu(x),
+            nama: x.named ? x.name : k && program?.key === "claude" ? `${k.id} ${k.fitur}` : program?.name ?? `Terminal ${x.index}`,
+            isi: k && program?.key === "claude" ? `Folder ${folder}. Kamu kerjakan sendiri, bukan worker` : `Folder ${folder}`, aktif: x.tampil, menu: this.menu(x),
             ikon: program?.icon ? (program.tint ? svg(program.icon).size(13).text_color(t.muted) : image(program.icon).size(13)).flex_none() : svg(IKON("terminal")).size(13).text_color(t.muted),
             titik: { working: WARNA.ungu, blocked: WARNA.jingga, done: WARNA.hijau }[x.status], aksi: () => { run("space.select", { id: x.ruang }); run("tab.select", { id: x.id }); },
           });

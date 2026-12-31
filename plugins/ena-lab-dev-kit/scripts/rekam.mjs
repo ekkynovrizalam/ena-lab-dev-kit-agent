@@ -8,7 +8,8 @@ import { catatIzinPr } from "./izin-pr.mjs";
 import { hapusIzin, teksIzin } from "./izin-worker.mjs";
 import { folderCatatan } from "./folder.mjs";
 import { bacaSesi, catatRiwayat, tulisSesi } from "./kemajuan.mjs";
-import { catatDisebut } from "./proyek.mjs";
+import { tandaiKoordinator } from "./herdr.mjs";
+import { bacaKoordinator, catatDisebut } from "./proyek.mjs";
 import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
 
 const KEADAAN = { PostToolUse: "bekerja", UserPromptSubmit: "bekerja", Stop: "menunggu", StopFailure: "gagal" };
@@ -19,6 +20,9 @@ try {
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], process.env.CLAUDE_PROJECT_DIR || cwd);
   if (akar && kejadian === "UserPromptSubmit") catatIzinPr(akar, id, prompt);
   if (kejadian === "UserPromptSubmit") catatDisebut(id, prompt);
+  // Panel Herdr hanya menamai "Koordinator" terminal yang sesinya masih memegang peran itu.
+  const koordinator = ["UserPromptSubmit", "SessionEnd"].includes(kejadian) && bacaKoordinator(id);
+  if (koordinator) tandaiKoordinator(koordinator.folder, kejadian === "UserPromptSubmit");
   const dijawab = akar && kejadian === "PostToolUse" && hapusIzin(cwd, teksIzin(alat, masukan));
   if (dijawab) segarkanPapan(akar, dijawab.fitur);
   const lama = akar && bacaSesi(akar, id);
