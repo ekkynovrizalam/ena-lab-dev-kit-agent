@@ -1,5 +1,21 @@
 # Catatan perubahan
 
+## 0.17.0
+
+- Koordinator tidak lagi terikat ke satu project. `koordinasi` bisa diketik dari folder mana pun, menampilkan semua project yang dikenal, dan menjalankan worker di repo yang benar
+- Di sesi koordinator, pekerjaan cukup disebut dengan bahasa biasa, misalnya "kerjakan T-bca5". Claude yang membuat workernya. Bila nomornya tidak disebut di pesan terakhir, kamu diminta izin sekali
+- Worker bisa mengerjakan satu temuan saja, atau satu PR saja, tanpa menyalakan seluruh fitur. Perbaikan temuan tidak pernah digabung otomatis
+- Fitur yang dokumennya ada di repo frontend juga bisa dikerjakan worker
+- Project dikenal otomatis setelah dev-kit dipakai di sana. `koordinasi kenalkan <nama> <folder>` memberi nama yang lebih mudah disebut
+- Perintah dijalankan di folder tempat Claude dibuka. Sebelumnya bisa salah repo bila Claude sempat berpindah folder saat membaca kode
+- Panel Herdr: satu Koordinator di atas, semua project di bawahnya, dan pilihan project di board
+
+## 0.16.1
+
+- Kartu di board dan Papan Herdr menampilkan nama fiturnya. Sebelumnya hanya tertulis "Fitur"
+- Temuan dipisah dari antrean PR, dan setiap daftar yang panjang dipotong di board. Lengkapnya ada di Papan
+- Keterangan yang menyebut banyak file dipersingkat
+
 ## 0.16.0
 
 - `koordinasi <fitur>` menyalakan worker backend dan frontend yang mengerjakan PR sendiri setelah gerbang 2, masing-masing di folder terpisah. Bila sebuah repo punya beberapa PR, bagian yang lolos lint, test, uji, dan review digabung otomatis ke branch fitur. Penggabungan ke branch utama tetap oleh manusia

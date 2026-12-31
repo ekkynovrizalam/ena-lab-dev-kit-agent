@@ -35,15 +35,34 @@ function jelaskan(t, branch, tujuan) {
   ].join("\n"));
 }
 
+const adaBranch = (akar, b) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null;
+
+// Temuan yang tertulis di branch yang belum digabung akan bentrok bila diperbaiki dari branch utama.
+function periksaCatatan(akar, profil, t) {
+  const utama = asalBranchUtama(akar, profil);
+  if (t.sifat === "catat" && adaBranch(akar, t.branch) && gitAtauNull(["merge-base", "--is-ancestor", t.branch, utama], akar) === null
+    && gitAtauNull(["cat-file", "-e", `${utama}:${FOLDER_TEMUAN}/${t.id}.md`], akar) === null) {
+    throw new Tolak(`Catatan ${t.id} masih di branch ${t.branch} yang belum digabung. Gabungkan branch itu dulu, atau minta Claude mengubah temuan ini menjadi wajib bila tidak bisa menunggu.`);
+  }
+}
+
+// Branch dan titik awal untuk worker. Yang sudah pernah dimulai dilanjutkan di branch-nya.
+export function rancangTemuan(akar, profil, fitur, t) {
+  const dariSini = t.sifat === "wajib" && t.asal === "branch-ini";
+  if (dariSini && !adaBranch(akar, t.branch)) throw new Tolak(`${t.id} dicabangkan dari ${t.branch}, dan branch itu tidak ada di komputer ini.`);
+  const ada = Object.entries(bacaAktif(akar, fitur)).find(([, id]) => id === t.id)?.[0];
+  if (!dariSini) periksaCatatan(akar, profil, t);
+  return { branch: ada ?? branchTemuan(t.id, dariSini ? fitur : null), asal: ada ? null : dariSini ? t.branch : asalBranchUtama(akar, profil) };
+}
+
 // Mengembalikan true bila branch untuk temuan sudah siap dan dikerjakan sekarang.
 export function kerjakanTemuan(akar, profil, fitur, t, sendiri) {
-  if (t.repo !== sendiri) throw new Tolak(`${t.id} diperbaiki di repo ${t.repo}, dan kamu sedang di ${sendiri}. Buka Claude di folder repo itu, lalu ketik: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`);
+  if (t.repo !== sendiri) throw new Tolak(`${t.id} diperbaiki di repo ${t.repo}, dan kamu sedang di ${sendiri}. Supaya dikerjakan worker di repo itu tanpa pindah folder, ketik:\n/ena-lab-dev-kit:koordinasi ${t.id}`);
   const sekarang = branchSekarang(akar);
-  const adaBranch = (b) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null;
-  if (t.beres) throw new Tolak(`${t.id} sudah selesai.${sekarang !== t.branch && adaBranch(t.branch) ? ` Kembali ke pekerjaan sebelumnya dengan: ${caraPindah(akar, t.branch)}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}` : ""}`);
+  if (t.beres) throw new Tolak(`${t.id} sudah selesai.${sekarang !== t.branch && adaBranch(akar, t.branch) ? ` Kembali ke pekerjaan sebelumnya dengan: ${caraPindah(akar, t.branch)}\nLalu ketik /ena-lab-dev-kit:bangun ${fitur}` : ""}`);
   if (!sekarang) throw new Tolak("Repo sedang tidak berada di branch mana pun.");
   const dariSini = t.sifat === "wajib" && t.asal === "branch-ini";
-  const tujuan = dariSini ? (adaBranch(t.branch) ? t.branch : sekarang) : branchUtama(profil);
+  const tujuan = dariSini ? (adaBranch(akar, t.branch) ? t.branch : sekarang) : branchUtama(profil);
   const ada = Object.entries(bacaAktif(akar, fitur)).find(([, id]) => id === t.id)?.[0];
   if (ada === sekarang) {
     if (t.status === "selesai") throw new Tolak(`${t.id} sudah diperbaiki di branch ini, tinggal digabung ke ${tujuan}.\n${caraGabung(akar, t, sekarang, tujuan, fitur)}`);
@@ -52,10 +71,7 @@ export function kerjakanTemuan(akar, profil, fitur, t, sendiri) {
   }
   if (ada) throw new Tolak(`${t.id} ${t.judul}: ${keadaan(t).toLowerCase()}. Branch-nya sudah ada, pindah dengan: ${caraPindah(akar, ada)}${t.status === "selesai" ? `\n${caraGabung(akar, t, ada, tujuan, fitur)}` : ""}`);
   if (dariSini && sekarang !== tujuan) throw new Tolak(`${t.id} dicabangkan dari ${t.branch}. Pindah dulu dengan: ${caraPindah(akar, t.branch)}`);
-  if (!dariSini && t.sifat === "catat" && adaBranch(t.branch) && gitAtauNull(["merge-base", "--is-ancestor", t.branch, asalBranchUtama(akar, profil)], akar) === null
-    && gitAtauNull(["cat-file", "-e", `${asalBranchUtama(akar, profil)}:${FOLDER_TEMUAN}/${t.id}.md`], akar) === null) {
-    throw new Tolak(`Catatan ${t.id} masih di branch ${t.branch} yang belum digabung. Gabungkan branch itu dulu, atau minta Claude mengubah temuan ini menjadi wajib bila tidak bisa menunggu.`);
-  }
+  if (!dariSini) periksaCatatan(akar, profil, t);
   periksaRepo(akar, fitur);
   simpanCatatan(akar, fitur, t);
   const branch = branchTemuan(t.id, dariSini ? fitur : null);

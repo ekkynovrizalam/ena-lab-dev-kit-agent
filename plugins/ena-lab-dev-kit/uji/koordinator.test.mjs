@@ -1,0 +1,106 @@
+// Koordinator yang tidak terikat ke satu project: worker dibuat di repo yang benar dari folder mana pun.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { test } from "node:test";
+import { FITUR, SKRIP, URUTAN, baca, g, hook, isiGerbang1, pasangan, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
+
+const D = `docs/fitur/${FITUR}`;
+const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
+const ruang = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-claude-"));
+const luar = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-luar-"));
+tulis(ruang, "skenario.json", JSON.stringify({ T: { file: { "src/celah.js": "1\n" } }, "FE-1": { file: { "src/layar.js": "1\n" } } }));
+Object.assign(process.env, { CLAUDE_TIRUAN: ruang, DEV_KIT_CLAUDE: path.join(import.meta.dirname, "claude-tiruan.mjs"), DEV_KIT_JEDA: "300", DEV_KIT_TANPA_LATAR: "1", DEV_KIT_TANPA_BROWSER: "1" });
+
+const ketik = (cwd, nama, args, { sesi = "s1", awal = "" } = {}) => {
+  const r = spawnSync("node", [path.join(SKRIP, "jalankan-perintah.mjs")], { cwd, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: awal }, input: JSON.stringify({ command_name: `ena-lab-dev-kit:${nama}`, command_args: args, cwd, session_id: sesi }) });
+  const h = JSON.parse(r.stdout);
+  return h.reason ?? h.hookSpecificOutput.additionalContext;
+};
+const catatan = (akar) => JSON.parse(baca(akar, ".git/dev-kit/koordinasi.json"))[FITUR];
+async function tunggu(akar, id, keadaan) {
+  for (let i = 0; i < 150 && catatan(akar).pr[id]?.keadaan !== keadaan; i++) await tidur(200);
+  assert.equal(catatan(akar).pr[id]?.keadaan, keadaan, fs.existsSync(path.join(ruang, "catatan.txt")) ? `${baca(ruang, "catatan.txt")}${baca(ruang, "galat.txt")}` : "");
+}
+
+// Fitur yang hanya untuk frontend, dengan satu temuan yang diperbaiki di backend.
+const { be, fe } = pasangan();
+for (const r of [be, fe]) {
+  tulis(r, ".claude/dev-kit.json", JSON.stringify({ ...JSON.parse(baca(r, ".claude/dev-kit.json")), ...(r === fe ? { nama: "frontend" } : {}), perintah: { lint: "node -e 0", test: "node -e 0" } }));
+  g(r, "commit", "-qam", "perintah");
+}
+g(fe, "push", "-q", "origin", "main");
+isiGerbang1(fe);
+tulis(fe, `${D}/kebutuhan.md`, "# Kebutuhan\n\nLingkup: terpisah\n");
+wajibBerhasil(setujui(fe, 1));
+tulis(fe, `${D}/rencana.md`, `# Rencana\n\n${URUTAN}| FE-1 | frontend | Layar | KP-1 | - | - | - |\n| FE-2 | frontend | Lain | KP-1 | - | - | - |\n`);
+tulis(fe, `${D}/mockup/01-daftar.html`, "<title>Daftar</title>\n");
+wajibBerhasil(setujui(fe, 2));
+const dicatat = skrip(fe, "catat-temuan.mjs", "catat", FITUR, "--judul", "Akses belum dibatasi", "--jenis", "keamanan", "--sifat", "wajib", "--asal", "branch-utama", "--ringkasan", "Rinciannya di percakapan", "--repo", "contoh");
+wajibBerhasil(dicatat);
+const T = dicatat.stdout.match(/T-[0-9a-f]{4}/)[0];
+
+test("folder tempat Claude dibuka yang berlaku, bukan folder yang sedang dibaca Claude", () => {
+  assert.match(ketik(fe, "bangun", `${FITUR} ${T}`), /diperbaiki di repo contoh, dan kamu sedang di frontend[\s\S]*ena-lab-dev-kit:koordinasi T-/);
+  // Claude dibuka di backend, tetapi sedang membaca frontend.
+  const r = ketik(fe, "bangun", `${FITUR} ${T}`, { awal: be });
+  assert.match(r, /TEMUAN YANG DIKERJAKAN/);
+  g(be, "switch", "-q", "main");
+  g(be, "branch", "-D", `fix/${T.toLowerCase()}`);
+  g(be, "clean", "-fdq", "docs");
+});
+
+test("project dikenalkan sekali, dan Claude hanya bisa membuat worker dari sesi koordinator", () => {
+  assert.match(ketik(luar, "koordinasi", `kenalkan INGRAM ${be}`), /Project INGRAM dikenal[\s\S]*KOORDINATOR UNTUK SEMUA PROJECT\n## INGRAM\nRepo: contoh di .*, frontend di /);
+  assert.match(ketik(luar, "koordinasi", `kenalkan LAIN ${luar}`), /belum memakai dev-kit/);
+  const coba = (command, sesi) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd: luar, session_id: sesi, tool_input: { command } });
+  const perintah = `node "/p/scripts/tugaskan.mjs" INGRAM ${T} --arahan "Batasi ke pemilik data"`;
+  const bilang = (prompt) => hook("rekam.mjs", { hook_event_name: "UserPromptSubmit", session_id: "s1", cwd: luar, prompt });
+  assert.equal(coba(perintah, "sesi-lain"), "deny");
+  assert.equal(coba(perintah, "s1"), "ask");
+  bilang(`tolong kerjakan ${T}`);
+  assert.equal(coba(perintah, "s1"), "lolos");
+  assert.equal(coba(`node "/p/scripts/tugaskan.mjs" INGRAM ${FITUR}`, "s1"), "ask");
+  assert.equal(coba(`${perintah} && rm -rf x`, "s1"), "deny");
+  assert.equal(coba(`sh -c 'node /p/scripts/tugaskan.mjs ${T}'`, "s1"), "deny");
+  // Claude tidak bisa mendaftarkan sesinya sendiri, dan koordinator tidak mengubah kode project.
+  const tulisFile = (file_path, session_id = "s1") => hook("jaga-file.mjs", { cwd: luar, session_id, tool_input: { file_path, content: "{}" } });
+  assert.equal(tulisFile(path.join(process.env.DEV_KIT_RUMAH, "sesi.json")), "deny");
+  assert.equal(coba("echo '{}' > ~/.config/ena-lab-dev-kit/sesi.json", "x"), "deny");
+  assert.equal(tulisFile(path.join(be, "src/a.js")), "deny");
+  const bacaFile = (session_id) => hook("jaga-baca.mjs", { tool_name: "Read", cwd: luar, session_id, tool_input: { file_path: path.join(be, "src/a.js") } }, { TMPDIR: "/tidak-ada" });
+  assert.equal(bacaFile("s1"), "lolos");
+  bilang("bagaimana kabarnya");
+  assert.equal(coba(perintah, "s1"), "ask");
+  assert.match(skrip(luar, "kabar.mjs", "ingram").stdout, new RegExp(`${T} \\(contoh\\) Akses belum dibatasi`));
+  assert.match(skrip(luar, "tugaskan.mjs", "SALAH", FITUR).stdout, /Project SALAH belum dikenal/);
+});
+
+test("temuan dikerjakan worker di repo yang benar, tanpa menyalakan PR lain", async () => {
+  const r = skrip(luar, "tugaskan.mjs", "INGRAM", T, "--arahan", "Batasi ke pemilik data");
+  wajibBerhasil(r);
+  assert.match(r.stdout, /DISERAHKAN KE WORKER di repo contoh \(INGRAM\)[\s\S]*worker mulai bekerja/);
+  await tunggu(be, T, "siap-manusia");
+  const d = catatan(be);
+  assert.deepEqual(Object.keys(d.pr), [T]);
+  assert.equal(d.arahan[T], "Batasi ke pemilik data");
+  assert.notEqual(d.pr[T].folder, be);
+  const branch = `fix/${T.toLowerCase()}`;
+  assert.match(g(be, "ls-tree", "-r", "--name-only", branch), new RegExp(`docs/temuan/${T}.md[\\s\\S]*docs/temuan/${T.toLowerCase()}/hasil-uji.md[\\s\\S]*src/celah.js`));
+  const papan = skrip(be, "pantau.mjs").stdout;
+  assert.match(papan, /Gabungkan perbaikannya[\s\S]*git merge --no-ff fix\/t-/);
+  g(be, "merge", "-q", "--no-ff", branch, "-m", "chore(contoh): gabung");
+  assert.match(skrip(be, "pantau.mjs").stdout, new RegExp(`${T} \\(contoh\\)[^\\n]*selesai dan sudah digabung`));
+  assert.match(ketik(luar, "koordinasi", T), /DITOLAK: T-.*selesai/);
+});
+
+test("satu PR dari fitur yang dokumennya di frontend bisa dimulai dari folder mana pun", async () => {
+  const r = ketik(luar, "koordinasi", `ingram ${FITUR} fe-1`);
+  assert.match(r, /hanya FE-1 \(INGRAM\)[\s\S]*FE-1 Layar: worker mulai/);
+  await tunggu(be, "FE-1", "selesai");
+  await tidur(1500);
+  assert.equal(catatan(be).pr["FE-2"], undefined);
+  assert.match(ketik(luar, "koordinasi", "berhenti"), /MODE KOORDINASI MATI/);
+});

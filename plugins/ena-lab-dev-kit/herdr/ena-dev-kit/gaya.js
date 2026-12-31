@@ -57,6 +57,12 @@ export function angka(judul, nilai, keterangan, warna, bagianBatang = null) {
     .child(kecil(keterangan, 11.5).flex_none().h(17).truncate().text_color(t.muted));
 }
 
+// Kartu untuk seluruh fitur berjudul nama fiturnya. Kartu PR dan temuan menyebut fiturnya di baris kedua.
+export const adalahTemuan = (k) => k.status.startsWith("Temuan");
+export const singkat = (teks) => (teks.length > 130 ? `${teks.slice(0, 127)}…` : teks);
+export const namaKartu = (k) => (k.id === "Fitur" ? k.fitur : k.id === "Rencana" ? `Rencana ${k.fitur}` : `${k.id} ${k.judul}`);
+export const fiturKartu = (k) => (k.id === "Fitur" || k.id === "Rencana" || !k.fitur || k.fitur === "-" ? null : k.fitur);
+
 export function batang(selesai, total, warna) {
   const t = theme(), n = Math.min(20, Math.max(1, total));
   return h_flex().gap(2).py(2).children(Array.from({ length: n }, (_, i) => div().flex_1().h(6).rounded(2).bg(i < Math.round((selesai / Math.max(1, total)) * n) ? warna : t.raised)));
@@ -67,7 +73,7 @@ export function keadaan(w) {
   if (w.dilihat) return ["minta izin", WARNA.jingga];
   return {
     jalan: ["bekerja", WARNA.ungu], bertanya: ["putusan", WARNA.jingga], selesai: ["selesai", WARNA.hijau],
-    "siap-manusia": ["gerbang 3", WARNA.jingga], disetujui: ["disetujui", WARNA.hijau], "menunggu-gabung": ["antre gabung", WARNA.abu],
+    "siap-manusia": [/^T-/.test(w.id) ? "tinggal gabung" : "gerbang 3", WARNA.jingga], disetujui: ["disetujui", WARNA.hijau], "menunggu-gabung": ["antre gabung", WARNA.abu],
     "gagal-mulai": ["gagal mulai", WARNA.merah], "menunggu-file": ["butuh file", WARNA.jingga],
   }[w.keadaan] ?? [w.keadaan, WARNA.abu];
 }

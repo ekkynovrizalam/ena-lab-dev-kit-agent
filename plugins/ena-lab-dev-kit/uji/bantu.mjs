@@ -6,6 +6,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Daftar project dan panel Herdr ditulis di folder sementara, bukan di rumah pengguna.
+process.env.DEV_KIT_RUMAH = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-rumah-"));
+process.env.HERDR_APP_HOME = path.join(process.env.DEV_KIT_RUMAH, "tanpa-herdr");
 export const SKRIP = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 export const FITUR = "pengingat-tugas";
 export const PROFIL = {

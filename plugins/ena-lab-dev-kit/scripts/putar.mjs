@@ -3,13 +3,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { folderUtama, kutip, pegangKunci } from "./folder.mjs";
-import { filePribadi, folderUntukPr } from "./folder-kerja.mjs";
+import { filePribadi, folderUntukPr, folderUntukTemuan } from "./folder-kerja.mjs";
 import { catatRiwayat, sesiLainDiFolder } from "./kemajuan.mjs";
 import { bacaKoordinasi, tambahTanya, ubahKoordinasi } from "./koordinasi-data.mjs";
 import { bacaProfil } from "./lib.mjs";
 import { segarkanPapan } from "./papan.mjs";
 import { daftarSesi, hentikanPekerja, lanjutkanPekerja, mulaiPekerja, pakaiLingkungan } from "./pekerja.mjs";
-import { statusUrutan } from "./urutan.mjs";
+import { asalFitur } from "./proyek.mjs";
+import { adalahTemuan, daftarRepo, semuaTemuan } from "./temuan.mjs";
+import { bacaUrutan, statusUrutan } from "./urutan.mjs";
 
 const MAKS_COBA = 3;
 const SUDAH_MATI = ["stopped", "failed", "done"];
@@ -31,7 +33,7 @@ function mulai(pusat, fitur, p, letak, folderLama) {
   const kabar = [];
   try {
     const buka = pegangKunci(letak, "urutan");
-    const folder = folderLama && fs.existsSync(folderLama) ? folderLama : folderUntukPr(letak, fitur, p);
+    const folder = folderLama && fs.existsSync(folderLama) ? folderLama : p.temuan ? folderUntukTemuan(letak, fitur, p.temuan) : folderUntukPr(letak, fitur, p);
     buka();
     const salin = kurangFile(folder);
     catat(pusat, fitur, p.id, { repo: p.repo, isi: p.isi, folder, keadaan: salin.length ? "menunggu-file" : "jalan", salin, sebab: null });
@@ -71,10 +73,21 @@ export function putar(pusat, fitur, { ulangi = false } = {}) {
   }
 }
 
+// PR dan temuan fitur ini, dengan letak repo-nya. Temuan bisa dikerjakan walaupun fiturnya belum punya rencana.
+function pekerjaan(pusat, fitur, d) {
+  const profil = bacaProfil(pusat);
+  const asal = asalFitur(pusat, fitur);
+  const s = asal && bacaUrutan(asal, fitur)?.length ? statusUrutan(asal, bacaProfil(asal), fitur) : null;
+  const dipilih = [...(d.pilih ?? []), ...Object.keys(d.pr)].filter(adalahTemuan);
+  const temuan = dipilih.length ? semuaTemuan(pusat, profil).daftar.filter((t) => dipilih.includes(t.id)).map((t) => ({ id: t.id, repo: t.repo, isi: t.judul, temuan: t, status: t.beres ? "digabung" : "siap", tungguGabung: [] })) : [];
+  const jalur = new Map([...daftarRepo(pusat, profil).jalur, ...(s?.jalur ?? [])]);
+  return { jalur, pr: [...temuan, ...(s?.pr ?? [])] };
+}
+
 function satuPutaran(pusat, fitur, ulangi) {
   if (!bacaKoordinasi(pusat)[fitur]?.aktif) return [];
   pakaiLingkungan(bacaKoordinasi(pusat)[fitur].lingkungan);
-  const s = statusUrutan(pusat, bacaProfil(pusat), fitur);
+  const s = pekerjaan(pusat, fitur, bacaKoordinasi(pusat)[fitur]);
   const sesi = daftarSesi();
   const kabar = [];
   for (const [repo, letak] of s.jalur) {
@@ -115,7 +128,10 @@ function satuPutaran(pusat, fitur, ulangi) {
     // Worker yang baru melapor masih menulis ringkasannya. Putaran berikutnya dipicu saat ia berhenti.
     if (tugas().some(([, t]) => ["selesai", "siap-manusia"].includes(t.keadaan) && !t.ditutup && t.idLatar)) continue;
     if (tugas().some(([, t]) => ["jalan", "bertanya", "gagal-mulai", "menunggu-file"].includes(t.keadaan))) continue;
-    const berikut = milik.find((p) => p.status === "siap" && !p.akhir && !tugas().some(([id]) => id === p.id));
+    // Yang disebut pengguna didahulukan. PR lain hanya diambil bila pengguna menyalakan mode untuk seluruh fitur.
+    const { pilih = [], semua } = bacaKoordinasi(pusat)[fitur];
+    const siap = milik.filter((p) => p.status === "siap" && !p.akhir && !tugas().some(([id]) => id === p.id));
+    const berikut = siap.find((p) => pilih.includes(p.id)) ?? (semua === false ? null : siap.find((p) => !p.temuan));
     if (berikut) kabar.push(mulai(pusat, fitur, berikut, letak));
   }
   return kabar;

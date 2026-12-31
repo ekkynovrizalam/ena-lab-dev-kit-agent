@@ -13,7 +13,8 @@ import { diizinkan } from "./koordinasi-data.mjs";
 import { adaTandaBentrok, berkasRahasia, deteksiKrusial } from "./krusial.mjs";
 import { DOKUMEN_UJI, FILE_PERSETUJUAN, FOLDER_FITUR, TANPA_FILE_SISTEM, Tolak, berkasDokumen, fileBerisi, filePerubahan, folderPr, git, gitAtauNull, sidikFile, statusGerbang } from "./lib.mjs";
 import { ambilTerbaru, branchSekarang } from "./pr-aktif.mjs";
-import { keadaan, semuaTemuan, temuanMenahan } from "./temuan.mjs";
+import { selesaikanTemuan } from "./selesai-temuan.mjs";
+import { adalahTemuan, keadaan, semuaTemuan, temuanMenahan } from "./temuan.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { jelaskanTunggu, statusUrutan } from "./urutan.mjs";
 
@@ -104,6 +105,27 @@ function majukanLokal(akar, branch, commit, wajib) {
   if (!ok && wajib) throw new Tolak(`Branch ${branch} sedang dibuka di ${folder ?? "tempat lain"} dan punya perubahan yang bertabrakan, jadi belum bisa dimajukan.`);
 }
 
+// Isi terbaru branch tujuan dibawa masuk dulu, jadi yang diuji sama dengan hasil gabungannya.
+function satukan(akar, induk, tujuan, fitur) {
+  if (gitAtauNull(["merge-base", "--is-ancestor", induk, "HEAD"], akar) !== null) return;
+  const r = spawnSync("git", ["merge", "--no-edit", "--no-ff", induk], { cwd: akar, encoding: "utf8" });
+  if (r.status === 0) return;
+  if (!sedangMerge(akar)) throw new Tolak(`Isi terbaru ${tujuan} tidak bisa diambil:\n${`${r.stdout}${r.stderr}`.trim()}`);
+  throw new Tolak(`BENTROK dengan ${tujuan} di: ${git(["diff", "--name-only", "--diff-filter=U"], akar).trim().split("\n").join(", ")}.\nSatukan isinya dengan mempertahankan maksud kedua sisi, jalankan test, lalu lapor.mjs simpan "chore(${fitur}): satukan dengan ${tujuan}" dan lapor.mjs selesai lagi.`);
+}
+
+function periksaIsi(akar, profil, tugas) {
+  const { fitur } = tugas;
+  const { dasar, tujuan } = dasarPr(akar, profil, fitur);
+  const berubah = filePerubahan(akar, dasar);
+  if (!berubah.some((f) => !berkasDokumen(f))) throw new Tolak(`Belum ada perubahan kode dibanding ${tujuan}.`);
+  periksaKrusial(akar, profil, tugas);
+  const besar = periksaPerubahan(akar, profil, dasar, berubah);
+  if (besar.length) throw new Tolak(`Ada file yang terlalu besar:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}`);
+  const lain = dokumenFiturLain(akar, dasar, fitur);
+  if (lain.size) throw new Tolak(`Branch ini membawa dokumen fitur lain: ${[...lain.keys()].join(", ")}. Tanyakan ke pengguna.`);
+}
+
 export async function selesaikan(akar, profil, tugas) {
   const { fitur, id, data } = tugas;
   const folder = path.join(akar, FOLDER_FITUR, fitur);
@@ -111,6 +133,10 @@ export async function selesaikan(akar, profil, tugas) {
   if (sedangMerge(akar)) throw new Tolak("Penggabungan belum selesai. Bereskan file yang bentrok, lalu jalankan lapor.mjs simpan.");
   const kode = kodeBerubah(akar);
   if (kode.length) throw new Tolak(`Kode belum disimpan: ${kode.slice(0, 5).join(", ")}. Jalankan lapor.mjs simpan "<pesan commit>" dulu.`);
+  if (adalahTemuan(id)) {
+    await ambilTerbaru(new Map([[profil.nama, akar]]));
+    return selesaikanTemuan(akar, profil, tugas, { satukan: (induk, ke) => satukan(akar, induk, ke, fitur), periksa: () => periksaIsi(akar, profil, tugas), periksaHasil, jalankanPemeriksa, kirim, adaOrigin });
+  }
   for (const g of [1, 2]) {
     const s = statusGerbang(akar, fitur, g);
     if (!s.ok) throw new Tolak(`${s.alasan} Tanyakan ke pengguna dengan jenis kebutuhan.`);
@@ -119,21 +145,8 @@ export async function selesaikan(akar, profil, tugas) {
   const { tujuan } = dasarPr(akar, profil, fitur) ?? {};
   const kumpul = pakaiKumpul(akar, fitur);
   const induk = versiTerbaru(akar, tujuan);
-  if (gitAtauNull(["merge-base", "--is-ancestor", induk, "HEAD"], akar) === null) {
-    const r = spawnSync("git", ["merge", "--no-edit", "--no-ff", induk], { cwd: akar, encoding: "utf8" });
-    if (r.status !== 0) {
-      if (!sedangMerge(akar)) throw new Tolak(`Isi terbaru ${tujuan} tidak bisa diambil:\n${`${r.stdout}${r.stderr}`.trim()}`);
-      throw new Tolak(`BENTROK dengan ${tujuan} di: ${git(["diff", "--name-only", "--diff-filter=U"], akar).trim().split("\n").join(", ")}.\nSatukan isinya dengan mempertahankan maksud kedua sisi, jalankan test, lalu lapor.mjs simpan "chore(${fitur}): satukan dengan ${tujuan}" dan lapor.mjs selesai lagi.`);
-    }
-  }
-  const { dasar } = dasarPr(akar, profil, fitur);
-  const berubah = filePerubahan(akar, dasar);
-  if (!berubah.some((f) => !berkasDokumen(f))) throw new Tolak(`Belum ada perubahan kode dibanding ${tujuan}.`);
-  periksaKrusial(akar, profil, tugas);
-  const besar = periksaPerubahan(akar, profil, dasar, berubah);
-  if (besar.length) throw new Tolak(`Ada file yang terlalu besar:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}`);
-  const lain = dokumenFiturLain(akar, dasar, fitur);
-  if (lain.size) throw new Tolak(`Branch ini membawa dokumen fitur lain: ${[...lain.keys()].join(", ")}. Tanyakan ke pengguna.`);
+  satukan(akar, induk, tujuan, fitur);
+  periksaIsi(akar, profil, tugas);
   const menahan = temuanMenahan(semuaTemuan(akar, profil).daftar, fitur, id);
   if (menahan.length) throw new Tolak(`Masih ada temuan yang wajib diselesaikan dulu:\n${menahan.map((t) => `- ${t.id} ${t.judul}: ${keadaan(t)}`).join("\n")}\nTanyakan ke pengguna dengan jenis keamanan.`);
   const hasil = letakHasil(akar, profil, fitur, id);

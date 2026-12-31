@@ -7,11 +7,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { folderCatatan } from "./folder.mjs";
+import { folderCatatan, folderUtama } from "./folder.mjs";
 import { tulisUtuh } from "./kemajuan.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { bacaPemakaian, segarkanPemakaian } from "./pemakaian.mjs";
 import { perintahClaude } from "./pekerja.mjs";
+import { semuaProyek } from "./proyek.mjs";
 import { Tolak, akarRepo, jalankan, wajibProfil } from "./lib.mjs";
 
 const SKRIP = path.dirname(fileURLToPath(import.meta.url));
@@ -31,16 +32,18 @@ function panggil(...arg) {
 export function folderHerdr(pusat) {
   const file = letakCatatan(pusat);
   if (!fs.existsSync(file)) return null;
-  const { rumah, proyek } = JSON.parse(fs.readFileSync(file, "utf8"));
-  return fs.existsSync(path.join(rumah, "mods", PANEL)) ? { rumah, proyek, folder: path.join(rumah, PANEL, proyek) } : null;
+  const { rumah, proyek, lepas } = JSON.parse(fs.readFileSync(file, "utf8"));
+  return !lepas && fs.existsSync(path.join(rumah, "mods", PANEL)) ? { rumah, proyek, folder: path.join(rumah, PANEL, proyek) } : null;
 }
 
 // Letak Node ikut dicatat, karena aplikasi desktop tidak selalu memakai PATH yang sama dengan terminal.
-export function tulisPapanHerdr({ inti, pusat, jalur, kartu, riwayat, koordinasi }) {
+export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, riwayat, koordinasi }) {
+  // Papan bisa disusun dari folder worker. Yang ditulis tetap folder utama project intinya.
+  const pusat = fs.realpathSync(folderUtama(letak));
   const tujuan = folderHerdr(pusat);
   if (!tujuan) return;
   tulisUtuh(path.join(tujuan.folder, "papan.json"), JSON.stringify({
-    inti, pusat, skrip: SKRIP, node: process.execPath, pada: new Date().toISOString(), repo: [...jalur.keys()], pemakaian: bacaPemakaian(pusat), claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null,
+    inti, nama: semuaProyek().find((p) => p.pusat === pusat)?.nama ?? inti, pusat, skrip: SKRIP, node: process.execPath, pada: new Date().toISOString(), repo: [...jalur.keys()], pemakaian: bacaPemakaian(pusat), claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null,
     kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar })),
     riwayat: riwayat.slice(0, 120).map(({ pada, repo, fitur, pr, teks }) => ({ pada, repo, fitur, pr, teks })), ...koordinasi,
   }));
@@ -83,6 +86,31 @@ function tutupTabLama(proyek) {
   } catch { /* Tab lama bisa ditutup sendiri oleh pengguna. */ }
 }
 
+// Mencatat satu project di panel yang sudah terpasang.
+function daftarkan(pusat, rumah, sebelumnya) {
+  const tanda = crypto.createHash("sha256").update(fs.realpathSync(pusat)).digest("hex").slice(0, 6);
+  const nama = wajibProfil(pusat).nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+  const proyek = `${nama}-${tanda}`;
+  tulisUtuh(letakCatatan(pusat), JSON.stringify({ rumah, proyek, sebelumnya }));
+  tulisUtuh(letakDaftar(rumah), JSON.stringify([...new Set([...bacaDaftar(rumah), proyek])]));
+  return proyek;
+}
+
+const letakKoordinator = (rumah) => path.join(rumah, PANEL, "koordinator.json");
+const catatLetakKoordinator = (rumah, folder) => tulisUtuh(letakKoordinator(rumah), JSON.stringify({ folder, claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null }));
+
+// Semua project yang dikenal koordinator tampil di panel, kecuali yang pernah dilepas pengguna. folder: tempat sesi koordinator dibuka.
+export async function samakanHerdr(folder) {
+  const rumah = rumahHerdr();
+  if (!fs.existsSync(path.join(rumah, "mods", PANEL)) || !bacaDaftar(rumah).length) return;
+  catatLetakKoordinator(rumah, fs.realpathSync(folder));
+  const [{ susunPapan }, { tulisPapan }] = await Promise.all([import("./papan.mjs"), import("./tulis-papan.mjs")]);
+  for (const { pusat } of semuaProyek()) {
+    if (!fs.existsSync(letakCatatan(pusat))) daftarkan(pusat, rumah, "main");
+    if (folderHerdr(pusat)) tulisPapan(susunPapan(pusat, wajibProfil(pusat)));
+  }
+}
+
 function pasang(pusat) {
   const rumah = rumahHerdr();
   if (!fs.existsSync(rumah)) throw new Tolak(`Herdr desktop belum pernah dibuka di komputer ini, karena folder ${rumah} belum ada. Pasang dan buka Herdr sekali, lalu ketik perintah ini lagi. Caranya ada di PANDUAN.md bagian "Memakai Herdr".`);
@@ -92,11 +120,8 @@ function pasang(pusat) {
   fs.mkdirSync(mod, { recursive: true });
   fs.cpSync(path.join(asal, PANEL), mod, { recursive: true });
   tulisUtuh(path.join(rumah, "themes", `${PANEL}.json`), fs.readFileSync(path.join(asal, "tema.json"), "utf8"));
-  const tanda = crypto.createHash("sha256").update(fs.realpathSync(pusat)).digest("hex").slice(0, 6);
-  const nama = wajibProfil(pusat).nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
-  const proyek = `${nama}-${tanda}`;
-  tulisUtuh(letakCatatan(pusat), JSON.stringify({ rumah, proyek, sebelumnya: susunanLama(rumah) ?? sebelumnya ?? "main" }));
-  tulisUtuh(letakDaftar(rumah), JSON.stringify([...new Set([...bacaDaftar(rumah), proyek])]));
+  const proyek = daftarkan(pusat, rumah, susunanLama(rumah) ?? sebelumnya ?? "main");
+  if (!fs.existsSync(letakKoordinator(rumah))) catatLetakKoordinator(rumah, fs.realpathSync(pusat));
   // Susunan ditulis terakhir, karena Herdr langsung memuat panel yang disebut di dalamnya.
   tulisUtuh(path.join(rumah, "layouts", `${PANEL}.json`), fs.readFileSync(path.join(asal, "susunan.json"), "utf8"));
   tutupTabLama(proyek);
@@ -115,7 +140,8 @@ function lepas(pusat) {
   }
   tulisUtuh(letakDaftar(tujuan.rumah), JSON.stringify(sisa));
   fs.rmSync(tujuan.folder, { recursive: true, force: true });
-  fs.rmSync(letakCatatan(pusat), { force: true });
+  tulisUtuh(letakCatatan(pusat), JSON.stringify({ lepas: true }));
+  if (!sisa.length) fs.rmSync(letakKoordinator(tujuan.rumah), { force: true });
   console.log(`Project ini dilepas dari Herdr. pantau dan lihat kembali memakai browser.${sisa.length ? " Susunan dev-kit tetap ada untuk project lain." : " Tampilan Herdr kembali seperti sebelum dipasang."}`);
 }
 
@@ -129,6 +155,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(file
     // Diimpor di sini, karena penulis papan juga memakai file ini.
     const [{ susunPapan }, { tulisPapan }] = await Promise.all([import("./papan.mjs"), import("./tulis-papan.mjs")]);
     tulisPapan(susunPapan(akar, profil));
+    for (const p of semuaProyek()) if (p.pusat !== pusat && folderHerdr(p.pusat)) tulisPapan(susunPapan(p.pusat, wajibProfil(p.pusat)));
     console.log(`PANEL HERDR TERPASANG di ${mod}\nTampilan Herdr berganti ke susunan "Dev-kit": koordinator dan worker di kiri, sesi Claude di tengah, board di kanan. Susunan lama tidak dihapus.\nPanel membaca papan dan dokumen project ini. Skrip dan sesi Claude dijalankan hanya saat kamu menekan tombol atau barisnya.`);
     console.log(bukaDiHerdr(pusat, { bagian: "ringkas" }) ? "Susunannya sudah tampil di jendela Herdr." : "Jendela Herdr sedang tidak terbuka. Buka Herdr, lalu ketik /ena-lab-dev-kit:pantau.");
     console.log("Mulai sekarang pantau dan lihat tampil di Herdr bila jendelanya terbuka, dan di browser bila tidak.\nUntuk melepas: /ena-lab-dev-kit:herdr lepas");

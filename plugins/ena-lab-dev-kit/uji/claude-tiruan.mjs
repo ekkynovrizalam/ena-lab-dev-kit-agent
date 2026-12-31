@@ -53,7 +53,7 @@ function kerja(id, prompt) {
     if (h.decision === "block") hook("jaga-selesai.mjs", { ...stop, stop_hook_active: true }, s.cwd);
     ubah(id, { state: "done" });
   };
-  const rencana = JSON.parse(fs.readFileSync(path.join(RUANG, "skenario.json"), "utf8"))[pr] ?? {};
+  const rencana = JSON.parse(fs.readFileSync(path.join(RUANG, "skenario.json"), "utf8"))[/^T-/.test(pr) ? "T" : pr] ?? {};
   if (rencana.mati && !fs.existsSync(path.join(RUANG, `${pr}.mati`))) {
     fs.writeFileSync(path.join(RUANG, `${pr}.mati`), "");
     return ubah(id, { state: "failed" });
@@ -69,7 +69,7 @@ function kerja(id, prompt) {
     hook("catat-izin.mjs", { tool_name: "Bash", tool_input: { command: rencana.izin } }, s.cwd);
     return ubah(id, { state: "blocked", waitingFor: "permission prompt" });
   }
-  const hasil = `docs/fitur/${fitur}/pr/${pr.toLowerCase()}`;
+  const hasil = /^T-/.test(pr) ? `docs/temuan/${pr.toLowerCase()}` : `docs/fitur/${fitur}/pr/${pr.toLowerCase()}`;
   tulis(s.cwd, `${hasil}/hasil-uji.md`, `# Hasil uji ${pr}\n\n| Kriteria | Test | Hasil |\n| --- | --- | --- |\n| KP-1 | a | lulus |\n`);
   tulis(s.cwd, `${hasil}/hasil-review.md`, `# Hasil review ${pr}\n\n| Nomor | Jenis | Tingkat | Temuan dan dampaknya | Tempat | Status |\n| --- | --- | --- | --- | --- | --- |\n| R-1 | kebenaran | ${rencana.tingkat ?? "rendah"} | x | - | terbuka |\n`);
   lapor("putuskan", `Memakai cara paling sederhana untuk ${pr}`);

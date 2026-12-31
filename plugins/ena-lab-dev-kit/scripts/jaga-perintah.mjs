@@ -5,7 +5,8 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { cariBuang } from "./buang-perubahan.mjs";
-import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tolakHook } from "./lib.mjs";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { bacaKoordinator } from "./proyek.mjs";
 import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
 import { salahNamaBranch } from "./nama-branch.mjs";
@@ -223,8 +224,9 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     }
     if (kata.some((t) => t.includes(FILE_PERSETUJUAN)) && nama(kata[0]) !== "git") return "PERSETUJUAN";
   }
-  // Catatan mode koordinasi memuat jawaban pengguna, jadi hanya boleh dibaca.
-  if (/koordinasi\.json/.test(teks) && !segmen.every((s) => !s.some((t) => /koordinasi\.json/.test(t)) || (PEMBACA.has(nama(s[0])) && !s.some((t) => />/.test(t))))) return "PERSETUJUAN";
+  // Catatan mode koordinasi memuat jawaban pengguna dan daftar sesi koordinator, jadi hanya boleh dibaca.
+  const catatan = teks.includes("ena-lab-dev-kit") ? /(koordinasi|sesi|proyek)\.json/ : /koordinasi\.json/;
+  if (catatan.test(teks) && !segmen.every((s) => !s.some((t) => catatan.test(t)) || (PEMBACA.has(nama(s[0])) && !s.some((t) => />/.test(t))))) return "PERSETUJUAN";
   // Pengalihan ke file persetujuan, termasuk dari echo atau cat.
   if (new RegExp(`>\\s*["']?[^\\s"'|;&]*${FILE_PERSETUJUAN.replace(".", "\\.")}`).test(teks)) return "PERSETUJUAN";
   return null;
@@ -302,6 +304,21 @@ function cariHapusDokumen(teks, akar, awal, tingkat = 0) {
 }
 
 const { tool_input: masukan = {}, cwd = process.cwd(), session_id: sesi } = masukanHook();
+
+// Worker hanya boleh dibuat dari sesi koordinator, dan langsung berjalan hanya bila pengguna menyebut nomornya di pesan terakhir.
+function periksaTugaskan(teks) {
+  if (!/tugaskan/.test(teks)) return;
+  const koordinator = bacaKoordinator(sesi);
+  if (!koordinator) tolakHook("Worker hanya bisa dibuat dari sesi koordinator. Minta pengguna mengetik /ena-lab-dev-kit:koordinasi di sesi ini, lalu ulangi.");
+  const { segmen, dalam } = pecah(teks);
+  const seg = segmen.length === 1 && !dalam.length ? segmen[0] : [];
+  if (nama(seg[0] ?? "") !== "node" || path.basename(seg[1] ?? "") !== "tugaskan.mjs") tolakHook("Jalankan tugaskan.mjs sendiri, tanpa digabung dengan perintah lain.");
+  const letak = seg.indexOf("--arahan");
+  const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1));
+  const id = kata.at(-1) ?? "";
+  if (!(koordinator.disebut ?? []).includes(id.toLowerCase())) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur. Branch utama tetap kamu yang menggabungkan.`);
+}
+periksaTugaskan(String(masukan.command ?? ""));
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
   tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Begitu juga koordinasi dan jawab. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");

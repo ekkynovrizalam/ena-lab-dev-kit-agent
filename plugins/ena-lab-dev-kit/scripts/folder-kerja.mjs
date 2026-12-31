@@ -5,12 +5,13 @@ import path from "node:path";
 import { pekerjaanBranchIni, versiTerbaru } from "./alur.mjs";
 import { daftarFolder, folderCatatan, folderUtama } from "./folder.mjs";
 import { sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
-import { FOLDER_FITUR, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, statusGerbang } from "./lib.mjs";
+import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
 import { branchUtama, catatAktif } from "./pr-aktif.mjs";
 import { asalBerdokumen, asalPr, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchMemuat } from "./sumber.mjs";
-import { adalahTemuan, semuaTemuan } from "./temuan.mjs";
+import { adalahTemuan, semuaTemuan, tulisTemuan } from "./temuan.mjs";
+import { rancangTemuan } from "./cabang-temuan.mjs";
 import { statusUrutan } from "./urutan.mjs";
 
 const MAKS_BAWAAN = 3;
@@ -81,6 +82,22 @@ export function bukaFolder(akar, profil, branch, asal) {
 // Folder kerja yang memuat dokumen fitur ini dengan rencana yang sudah disetujui.
 export const rujukan = (akar, fitur) => [akar, ...daftarFolder(akar).map((f) => f.jalur)].find((j) => fs.existsSync(path.join(j, FOLDER_FITUR, fitur)));
 
+
+// Menyiapkan folder untuk satu temuan yang dikerjakan worker. Gerbang fiturnya tidak diperiksa, sama seperti saat memakai bangun.
+export function folderUntukTemuan(akar, fitur, t) {
+  const profil = bacaProfil(akar);
+  const { branch, asal } = rancangTemuan(akar, profil, fitur, t);
+  const terbuka = daftarFolder(akar).find((f) => f.branch === branch);
+  if (terbuka) {
+    if (asli(terbuka.jalur) === asli(folderUtama(akar)) || alasanDipakai(akar, terbuka)?.startsWith("Claude")) throw new Tolak(`${t.id} sedang dikerjakan di folder ${terbuka.jalur}, branch ${branch}. Selesaikan di sana, supaya tidak dikerjakan dua kali.`);
+    return terbuka.jalur;
+  }
+  const { jalur } = bukaFolder(akar, profil, branch, asal);
+  catatAktif(akar, fitur, branch, t.id);
+  const { beres, ...isi } = t;
+  if (gitAtauNull(["cat-file", "-e", `HEAD:${FOLDER_TEMUAN}/${t.id}.md`], jalur) === null) tulisTemuan(jalur, isi);
+  return jalur;
+}
 
 // Menyiapkan folder untuk satu PR yang dikerjakan worker. Bila dokumennya belum ada di repo ini, folder dibuka di branch fitur,
 // lalu perintah kerjakan yang mengambil dokumennya dan membuat branch PR.

@@ -4,9 +4,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { caraPindah } from "./folder.mjs";
-import { bacaPersetujuan, bacaProfil, globKeRegex, gitAtauNull } from "./lib.mjs";
+import { FOLDER_TEMUAN, bacaPersetujuan, bacaProfil, globKeRegex, gitAtauNull } from "./lib.mjs";
 import { branchFitur, branchSerupa } from "./nama-branch.mjs";
-import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
+import { bacaAktif, branchSekarang, branchUtama, fiturTercatat } from "./pr-aktif.mjs";
 
 export const KUMPUL = "kumpul";
 const adaRef = (akar, r) => gitAtauNull(["rev-parse", "--verify", "--quiet", r], akar) !== null;
@@ -72,21 +72,28 @@ export function versiTerbaru(akar, branch) {
 
 // Fitur dan PR yang tercatat untuk branch yang sedang dibuka.
 export function pekerjaanBranchIni(akar) {
-  const folder = path.join(akar, "docs/fitur");
   const branch = branchSekarang(akar);
-  if (!branch || !fs.existsSync(folder)) return { fitur: null, id: null };
-  for (const fitur of fs.readdirSync(folder)) {
+  if (!branch) return { fitur: null, id: null };
+  for (const fitur of fiturTercatat(akar)) {
     const id = bacaAktif(akar, fitur)[branch];
     if (id) return { fitur, id };
   }
   return { fitur: null, id: null };
 }
 
+// Temuan kembali ke branch tempat ia ditemukan, atau ke branch utama bila masalahnya memang sudah ada di sana.
+function tujuanTemuan(akar, id) {
+  const file = path.join(akar, FOLDER_TEMUAN, `${id}.md`);
+  const isi = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const nilai = (k) => isi.match(new RegExp(`^${k}: (.*)$`, "m"))?.[1].trim();
+  return nilai("sifat") === "wajib" && nilai("asal") === "branch-ini" && adaRef(akar, `refs/heads/${nilai("branch")}`) ? nilai("branch") : null;
+}
+
 // Titik pisah branch ini dari branch tujuannya, supaya diff hanya berisi pekerjaan PR ini.
 export function dasarPr(akar, profil, fitur = pekerjaanBranchIni(akar).fitur) {
   const branch = branchSekarang(akar);
   const id = fitur ? bacaAktif(akar, fitur)[branch] : null;
-  let tujuan = branchTujuan(akar, profil, fitur, id);
+  let tujuan = /^T-/.test(id ?? "") ? tujuanTemuan(akar, id) ?? branchUtama(profil) : branchTujuan(akar, profil, fitur, id);
   if (tujuan === branch) tujuan = branchUtama(profil);
   const dasar = gitAtauNull(["merge-base", "HEAD", versiTerbaru(akar, tujuan)], akar);
   return dasar && { dasar, tujuan };

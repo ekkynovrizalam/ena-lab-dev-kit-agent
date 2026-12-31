@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JUDUL_PERIKSA } from "./bahan-bersamaan.mjs";
-import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
+import { catatKoordinator, kenalkanProyek } from "./proyek.mjs";
 import { adalahTemuan } from "./temuan.mjs";
 import { folderCatatanSendiri } from "./folder.mjs";
 import { catatRiwayat, mulaiTahap, prAktif, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
@@ -26,7 +27,9 @@ const PERINTAH = {
   koordinasi: (arg) => [["koordinasi.mjs", "mulai", ...arg]],
   jawab: (arg) => [["koordinasi.mjs", "jawab", ...arg]],
   // Dipakai worker. Isinya gabungan bangun, uji, dan review, jadi semua pemeriksaannya dijalankan di awal.
-  kerjakan: ([fitur = "", pr = ""]) => [["koordinasi.mjs", "periksa", fitur, pr], ["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"], ["hasil-pr.mjs", fitur]],
+  kerjakan: ([fitur = "", pr = ""]) => (adalahTemuan(pr)
+    ? [["koordinasi.mjs", "periksa", fitur, pr], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"]]
+    : [["koordinasi.mjs", "periksa", fitur, pr], ["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"], ["hasil-pr.mjs", fitur]]),
   herdr: ([aksi]) => [["herdr.mjs", ...(aksi ? [aksi] : [])]],
   pantau: () => [["pantau.mjs", "--buka"]],
   rencana: ([fitur = ""]) => [["cek-sumber.mjs", "rencana", fitur], ["cek-gerbang.mjs", "1", fitur]],
@@ -59,7 +62,10 @@ function keluar(isi) {
 }
 
 try {
-  const { command_name: perintah = "", command_args: teks = "", cwd, session_id: sesi } = masukanHook();
+  const { command_name: perintah = "", command_args: teks = "", cwd: folderKini, session_id: sesi } = masukanHook();
+  // Claude bisa sudah berpindah folder saat membaca repo lain. Yang berlaku tetap folder tempat pengguna membuka Claude.
+  const awal = process.env.CLAUDE_PROJECT_DIR;
+  const cwd = awal && gitAtauNull(["rev-parse", "--show-toplevel"], awal) ? awal : folderKini;
   const nama = perintah.replace(/^ena-lab-dev-kit:/, "");
   if (Object.hasOwn(PERINTAH, nama)) {
     const arg = teks.trim().split(/\s+/).filter(Boolean).map((a) => a.replace(/^(["'])(.*)\1$/, "$2"));
@@ -70,15 +76,17 @@ try {
       return r.status === 0 ? r.stdout.trim() : "";
     };
     const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
-    const dicatat = akar && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && !["lihat", "jawab", "herdr"].includes(nama) && fitur !== "berhenti";
+    // Koordinasi mengurus project mana pun, jadi tidak dicatat sebagai tahap di repo yang kebetulan dibuka.
+    const dicatat = akar && nama !== "koordinasi" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && !["lihat", "jawab", "herdr"].includes(nama) && fitur !== "berhenti";
     // Dicatat sebelum Claude mulai, supaya tahapnya tetap diketahui bila sesinya mati di tengah jalan.
     const catat = (fungsi) => {
       try {
-        return dicatat ? fungsi() : "";
+        return dicatat || nama === "koordinasi" ? fungsi() : "";
       } catch {
         return ""; // Pencatatan tidak boleh menahan perintah.
       }
     };
+    if (akar && bacaProfil(akar)) catat(() => kenalkanProyek(akar));
     const kejadian = (akhir) => catatRiwayat(akar, { fitur, pr: prAktif(akar, fitur), teks: `${nama}${nama === "setujui" ? ` ${arg.find((a) => /^\d$/.test(a)) ?? ""}` : ""} ${akhir}` });
     const lain = ["bangun", "kerjakan"].includes(nama) && dicatat ? sesiLain(akar, sesi) : null;
     if (lain) keluar({ decision: "block", reason: lain });
@@ -87,15 +95,16 @@ try {
       const r = spawnSync(process.execPath, [path.join(FOLDER, skrip), ...sisa], { cwd, encoding: "utf8" });
       const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
       if (r.status !== 0) {
-        catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL|BELUM DICATAT): /, "").slice(0, 200)}`));
-        if (nama !== "pantau") perbaruiStatus();
+        if (dicatat) catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL|BELUM DICATAT): /, "").slice(0, 200)}`));
+        if (!["pantau", "koordinasi"].includes(nama)) perbaruiStatus();
         keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
       }
       hasil.push(keluaran);
     }
-    hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
-    catat(() => kejadian(["setujui", "sambungkan", "koordinasi"].includes(nama) ? "berhasil" : "dimulai"));
-    if (!["pantau", "herdr"].includes(nama)) hasil.push(perbaruiStatus());
+    if (nama === "koordinasi") catat(() => catatKoordinator(sesi, cwd));
+    else hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
+    if (dicatat) catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
+    if (!["pantau", "herdr", "koordinasi"].includes(nama)) hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");
     keluar({
       ...(["setujui", "sambungkan", "paralel", "koordinasi", "jawab"].includes(nama) ? { systemMessage: nama === "paralel" && ringkas.includes(`${JUDUL_PERIKSA}:`) ? TUNGGU_PERIKSA : ringkas } : {}),

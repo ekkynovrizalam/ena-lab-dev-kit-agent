@@ -9,7 +9,7 @@ import { daftarFolder, samaRepo } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { bacaAktif, branchUtama } from "./pr-aktif.mjs";
-import { keadaan, semuaTemuan } from "./temuan.mjs";
+import { adalahTemuan, keadaan, semuaTemuan } from "./temuan.mjs";
 import { bacaUrutan, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 export const FILE_PAPAN = "pantau.html";
@@ -115,7 +115,7 @@ export function susunPapan(akar, profil) {
   // Setelah pengguna menyetujui gerbang 3, atau PR-nya digabung, worker itu tidak menunggu apa pun lagi darinya.
   for (const w of koordinasi.worker.filter((x) => x.keadaan === "siap-manusia")) {
     const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
-    const kini = k?.kolom === "selesai" ? ["selesai", "selesai dan sudah digabung"] : k?.tanpaSesi ? ["disetujui", "sudah kamu setujui, belum digabung"] : null;
+    const kini = k?.kolom === "selesai" ? ["selesai", "selesai dan sudah digabung"] : k?.tanpaSesi && !adalahTemuan(k.id) ? ["disetujui", "sudah kamu setujui, belum digabung"] : null;
     if (!kini) continue;
     [w.keadaan, w.status] = kini;
     koordinasi.perlu = koordinasi.perlu.filter((x) => x.fitur !== w.fitur || x.pr !== w.id);

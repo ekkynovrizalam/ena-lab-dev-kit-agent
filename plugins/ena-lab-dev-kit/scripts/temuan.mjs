@@ -24,6 +24,7 @@ const POLA_ID = /^T-[0-9a-f]{4}$/;
 export const adalahTemuan = (id) => /^T-[0-9a-f]{4}$/i.test(id ?? "");
 export const rapikanId = (id) => `T-${id.slice(2).toLowerCase()}`;
 const fileTemuan = (id) => `${FOLDER_TEMUAN}/${id}.md`;
+export const folderHasilTemuan = (id) => `${FOLDER_TEMUAN}/${id.toLowerCase()}`;
 const folderSalinan = (akar) => path.join(folderCatatan(akar), "temuan");
 const satuBaris = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
 

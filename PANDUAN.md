@@ -145,10 +145,32 @@ Untuk merencanakan fitur lain selama menunggu, tulis nama fiturnya: `/ena-lab-de
 Dengan cara biasa, kamu mengetik setiap tahap di setiap repo. Dengan mode koordinasi, kamu cukup menyetujui kebutuhan dan rencana, lalu menjawab hal yang krusial. Sisanya dikerjakan worker.
 
 ```
-/ena-lab-dev-kit:koordinasi pengingat-tugas
+/ena-lab-dev-kit:koordinasi
 ```
 
-Perintah itu diketik di folder project inti setelah `setujui 2`. Dev-kit membagi PR dari `rencana.md`: satu worker untuk setiap repo, jadi backend dan frontend berjalan bersamaan. PR yang saling menunggu tetap berurutan.
+Perintah itu membuka koordinator untuk semua project, dan boleh diketik dari folder mana pun. Setelah itu, sebut saja pekerjaannya:
+
+- "kerjakan T-bca5" untuk satu temuan
+- "kerjakan FE-2 di redesign-home-page" untuk satu PR
+- "lanjutkan pengingat-tugas di INGRAM" untuk seluruh fitur
+
+Koordinator mencari project dan repo-nya, lalu membuat worker di sana. Bila nomornya tidak kamu sebut di pesan itu, kamu diminta izin sekali. Boleh juga langsung ditulis, misalnya `/ena-lab-dev-kit:koordinasi T-bca5` atau `/ena-lab-dev-kit:koordinasi INGRAM pengingat-tugas FE-2`.
+
+PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang. Kebutuhan sampai rencana masih kamu kerjakan bersama Claude di folder project intinya.
+
+### Mengenalkan project
+
+Project masuk daftar sendiri setelah dev-kit dipakai di sana. Untuk memberi nama yang lebih mudah disebut, ketik sekali dengan folder project intinya:
+
+```
+/ena-lab-dev-kit:koordinasi kenalkan INGRAM ~/Repositories/be_practicum
+```
+
+`koordinasi lupakan INGRAM` mengeluarkannya dari daftar. Daftarnya ada di `~/.config/ena-lab-dev-kit`. Dev-kit tidak mencari folder lain di laptopmu.
+
+### Pembagian kerjanya
+
+Dev-kit membagi PR dari `rencana.md`: satu worker untuk setiap repo, jadi backend dan frontend berjalan bersamaan. PR yang saling menunggu tetap berurutan.
 
 | Peran | Tugasnya |
 | --- | --- |
@@ -161,6 +183,8 @@ Perintah itu diketik di folder project inti setelah `setujui 2`. Dev-kit membagi
 
 - Worker commit dan push di branch PR-nya.
 - PR yang lolos digabung ke branch fitur. Skrip menjalankan lint dan seluruh test sendiri sebelum menggabungkan, jadi tidak hanya percaya pada laporan worker.
+
+Untuk satu temuan, izinnya hanya commit dan push di branch perbaikannya. Penggabungannya selalu kamu.
 
 Penggabungan ke branch utama tetap kamu yang melakukan, setelah `uji`, `review`, dan `setujui 3` untuk PR akhir. Fitur yang PR-nya langsung ke branch utama tidak digabung otomatis: worker berhenti dan menunggu `setujui 3`.
 
@@ -189,7 +213,7 @@ Jawab dengan nomor pilihan, `/ena-lab-dev-kit:jawab T1 2`, atau dengan kalimat, 
 - `/ena-lab-dev-kit:pantau` menampilkan "Perlu kamu jawab" dan keadaan setiap worker.
 - `claude attach <kode>` membuka percakapan worker. Kodenya ada di papan.
 - Izin yang ditanyakan dev-kit, misalnya membuka folder di luar repo, langsung ditolak untuk worker, lalu worker mencari cara lain. Izin yang diminta Claude Code sendiri tetap menunggu kamu. Isinya tampil di papan, dan kamu menjawabnya lewat `claude attach <kode>`.
-- `/ena-lab-dev-kit:koordinasi berhenti` mematikan mode. Pekerjaan yang belum selesai tetap ada di foldernya, dan semua aturan biasa berlaku lagi.
+- `/ena-lab-dev-kit:koordinasi berhenti` mematikan mode di project yang sedang dibuka, atau di semua project bila diketik dari folder lain. Tambahkan nama project atau fitur untuk menghentikan sebagian. Pekerjaan yang belum selesai tetap ada di foldernya, dan semua aturan biasa berlaku lagi.
 
 Model dan izin worker bisa diatur di profil: `"koordinasi": { "model": "sonnet", "izin": "auto" }`. Tanpa itu, worker memakai model bawaanmu dan mode otomatis.
 
@@ -207,20 +231,20 @@ Herdr adalah aplikasi untuk menjalankan banyak terminal dan agent dalam satu jen
 /ena-lab-dev-kit:herdr
 ```
 
-Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. Susunan lamamu tidak dihapus, dan `ctrl-shift-l` (di Mac bisa dicari lewat "Search or run") berpindah antar susunan. Ulangi perintah ini di setiap project inti, dan setelah dev-kit diperbarui.
+Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. Susunan lamamu tidak dihapus, dan `ctrl-shift-l` (di Mac bisa dicari lewat "Search or run") berpindah antar susunan. Project lain yang sudah dikenal ikut tampil. Ulangi perintah ini setelah dev-kit diperbarui.
 
 ### Isi layar
 
 | Tempat | Isinya |
 | --- | --- |
-| Kiri | Koordinator dan para worker per project, beserta tahap dan hal yang ditunggu. Terminal lain ada di bawahnya |
+| Kiri | Satu Koordinator, lalu para worker per project, beserta tahap dan hal yang ditunggu. Terminal lain ada di bawahnya |
 | Tengah | Sesi Claude yang sedang dibuka |
 | Kanan | Board semua worker. Saat satu worker dibuka, isinya rincian worker itu: Ringkas, Detail, dan Riwayat |
 | Atas | Tombol Perlu dijawab, Dokumen, Papan, Riwayat, Files, Changes, dan Board |
 
 - Klik satu worker untuk membuka sesinya di tengah. Izin yang diminta worker dijawab di sana.
 - Pertanyaan worker dijawab dengan tombol di board.
-- Klik "Koordinator" membuka Claude di project inti bila belum ada.
+- Klik "Koordinator" membuka Claude di folder tempat kamu terakhir mengetik `koordinasi`. Klik nama project untuk melihat board-nya.
 - Menutup tab worker tidak menghentikan worker. Klik lagi untuk membukanya kembali. Bila sesinya sudah hilang, misalnya setelah laptop dimatikan, worker dilanjutkan dulu lalu sesinya dibuka.
 - Setelah worker selesai, tabnya menutup sendiri. Klik namanya di kiri untuk melihat rinciannya di board.
 - Widget di atas board menampilkan suasana hari menurut jam laptop, dan dua meteran batas paket Claude: sesi 5 jam dan mingguan. Garis tegak menandai waktu sekarang. Bila isinya sudah melewati garis itu, pemakaianmu lebih cepat daripada waktunya. Angkanya dibaca lewat `/usage` milik Claude Code, paling sering setiap lima menit dan tanpa memakai token, dari akun yang menjalankan worker.

@@ -1,8 +1,8 @@
 ---
 name: kerjakan
-description: Dipakai worker di mode koordinasi untuk mengerjakan satu PR dari test sampai digabung ke branch fitur. Bukan untuk diketik pengguna.
+description: Dipakai worker di mode koordinasi untuk mengerjakan satu PR atau satu temuan dari test sampai lolos review. Bukan untuk diketik pengguna.
 disable-model-invocation: true
-argument-hint: "<nama-fitur> <PR>"
+argument-hint: "<nama-fitur> <PR atau temuan>"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/lapor.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
 ---
 
@@ -20,6 +20,18 @@ Kamu mengerjakan satu PR di folder ini dari awal sampai lolos, tanpa ditunggui p
 
 - Bila ada "JAWABAN PENGGUNA", ikuti jawaban itu. Jawaban yang menolak berarti cari jalan lain tanpa hal yang ditolak, bukan menanyakannya lagi dengan kata lain.
 - Bila ada "Langkah PR ini" atau "PEKERJAAN SEBELUMNYA TERPUTUS", baca perubahan yang ada, jalankan test yang terkait, lalu lanjutkan dari langkah yang belum selesai.
+
+- Bila ada "ARAHAN YANG SUDAH DISEPAKATI PENGGUNA", itu batas pekerjaannya. Jangan melebarkannya.
+
+## Bila yang dikerjakan temuan
+
+Bila hasil skrip berkata "TEMUAN YANG DIKERJAKAN", urutan di bawah tetap berlaku dengan perbedaan ini:
+
+- Dasarnya ringkasan temuan, arahan pengguna, dan kode. Dokumen fiturnya bisa berada di repo lain, jadi tidak perlu dicari di sini. Bila keterangannya tidak cukup untuk memastikan masalahnya, tanyakan dengan jenis `gagal`, bukan menebak.
+- Mulai dengan test yang gagal karena masalah itu. Perbaiki hanya masalah itu, dan periksa tempat lain di repo ini yang memakai pola yang sama. Tempat lain yang ternyata bermasalah ditulis di ringkasan akhir.
+- Kedalamannya penuh untuk bagian yang diubah. `hasil-uji.md` dan `hasil-review.md` ditulis di folder yang disebut "Tempat hasil uji dan review", dengan template yang sama.
+- Pesan commit memakai `fix(<nama-fitur>): ...`. Untuk celah keamanan, pesan dan hasilnya tidak memuat cara memanfaatkannya.
+- `LAPOR selesai` menandai temuannya selesai dan mengirim branch-nya. Penggabungannya oleh pengguna.
 
 ## Urutan kerja
 

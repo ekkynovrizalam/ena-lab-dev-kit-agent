@@ -19,6 +19,12 @@ export function bacaAktif(akar, fitur) {
   return Object.fromEntries(Object.entries(isi).filter(([b]) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null));
 }
 
+// Dibaca dari catatannya, bukan dari docs/fitur, karena temuan bisa dikerjakan di repo yang tidak memuat dokumen fiturnya.
+export function fiturTercatat(akar) {
+  const file = fileAktif(akar);
+  return fs.existsSync(file) ? Object.keys(bacaJson(file)) : [];
+}
+
 export function catatAktif(akar, fitur, branch, id) {
   denganKunci(akar, "pr-aktif", () => {
     const file = fileAktif(akar);

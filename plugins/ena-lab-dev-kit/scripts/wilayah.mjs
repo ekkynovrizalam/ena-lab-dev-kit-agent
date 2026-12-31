@@ -39,7 +39,7 @@ function folderDiizinkan(akar, utama) {
   });
 }
 
-export function buatPemeriksa(cwd) {
+export function buatPemeriksa(cwd, tambahan = []) {
   // CLAUDE_PROJECT_DIR tetap menunjuk folder awal walaupun agent sudah pindah folder.
   const awal = process.env.CLAUDE_PROJECT_DIR || cwd;
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], awal) ?? awal;
@@ -47,7 +47,7 @@ export function buatPemeriksa(cwd) {
     .split("\n").filter((b) => b.startsWith("worktree ")).map((b) => b.slice(9));
   const claude = folderClaude();
   const boleh = [
-    akar, awal, PLUGIN, os.tmpdir(), ...worktree, ...folderDiizinkan(akar, worktree[0] ?? akar),
+    ...tambahan, akar, awal, PLUGIN, os.tmpdir(), ...worktree, ...folderDiizinkan(akar, worktree[0] ?? akar),
     ...["plugins", "skills", "plans"].map((n) => path.join(claude, n)),
     path.join(claude, "projects", path.resolve(awal).replace(/[^A-Za-z0-9]/g, "-")),
   ].map(jalurAsli);

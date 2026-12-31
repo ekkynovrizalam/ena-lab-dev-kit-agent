@@ -11,6 +11,7 @@ export async function bacaJson(jalur) {
   return isi ? JSON.parse(isi) : null;
 }
 
+let koordinator = null, semuaWorker = [];
 // Semua project yang memasang panel. Yang datanya rusak dilewati, supaya project lain tetap tampil.
 export async function bacaSemua() {
   const hasil = [];
@@ -20,6 +21,8 @@ export async function bacaSemua() {
       if (papan) hasil.push({ ...papan, kunci });
     } catch { /* Sedang ditulis, jadi dibaca lagi pada perubahan berikutnya. */ }
   }
+  try { koordinator = await bacaJson(`${rumah()}/koordinator.json`); } catch { /* Sedang ditulis. */ }
+  semuaWorker = hasil.flatMap((p) => p.worker);
   return hasil;
 }
 
@@ -59,10 +62,11 @@ export function tabWorker(w, tab = semuaTab()) {
   return tab.find((t) => t.id === pane?.tab) ?? null;
 }
 
-// Tab Claude yang berjalan di folder project inti. Itulah tempat pengguna berbicara dengan koordinator.
+// Satu koordinator untuk semua project: Claude di folder tempat pengguna terakhir mengetik koordinasi.
+const folderKoordinator = (p) => koordinator?.folder ?? p?.pusat;
 export function tabKoordinator(p, tab = semuaTab()) {
-  const worker = new Set(p.worker.map((w) => tabWorker(w, tab)?.id));
-  const pane = panes().find((x) => x.cwd === p.pusat && x.program?.key === "claude" && !worker.has(x.tab));
+  const worker = new Set(semuaWorker.map((w) => tabWorker(w, tab)?.id)), folder = folderKoordinator(p);
+  const pane = panes().find((x) => x.cwd === folder && x.program?.key === "claude" && !worker.has(x.tab));
   return pane ? tab.find((t) => t.id === pane.tab) ?? null : null;
 }
 
@@ -83,12 +87,11 @@ function tampilkan(t) {
 const argv = (akun, isi) => ["env", ...(akun ? [`CLAUDE_CONFIG_DIR=${akun}`] : ["-u", "CLAUDE_CONFIG_DIR"]), ...isi];
 
 export function bukaKoordinator(p) {
-  pilih(p);
-  const ada = tabKoordinator(p);
+  const ada = tabKoordinator(p), folder = folderKoordinator(p), { akun, claude } = koordinator ?? p;
   if (ada) return tampilkan(ada);
-  const ruang = spaces().find((s) => s.folder === p.pusat)?.id;
-  if (!ruang) return run("space.new", { name: p.inti, folder: p.pusat, tab: "Koordinator", argv: argv(p.akun, p.claude) });
-  run("tab.new", { name: "Koordinator", space: ruang, folder: p.pusat, argv: argv(p.akun, p.claude) });
+  const ruang = spaces().find((s) => s.folder === folder)?.id;
+  if (!ruang) return run("space.new", { name: "Koordinator", folder, tab: "Koordinator", argv: argv(akun, claude) });
+  run("tab.new", { name: "Koordinator", space: ruang, folder, argv: argv(akun, claude) });
 }
 
 const dibuka = new Map();
@@ -151,14 +154,11 @@ export function sedangDilihat(proyek) {
   for (const p of proyek) {
     const w = p.worker.find((x) => tampil && tabWorker(x, tab)?.id === tampil.id);
     if (w) return { p, w };
-    if (tampil && tabKoordinator(p, tab)?.id === tampil.id) {
-      const terpilih = pilihan();
-      // Worker yang sesinya sudah ditutup tidak punya tab, jadi rinciannya tampil di samping koordinator.
-      return { p, w: (terpilih?.proyek === p.kunci && p.worker.find((x) => !x.idLatar && namaTab(x) === terpilih.worker)) || null };
-    }
   }
+  // Koordinator tidak terikat ke satu project. Yang tampil project terakhir dipilih, atau yang menunggu pengguna.
+  // Worker yang sesinya sudah ditutup tidak punya tab, jadi rinciannya juga tampil di sini.
   const akhir = pilihan();
-  const p = proyek.find((x) => x.kunci === akhir?.proyek) ?? proyek[0] ?? null;
+  const p = proyek.find((x) => x.kunci === akhir?.proyek) ?? proyek.find((x) => x.perlu.length) ?? proyek.find((x) => x.worker.length) ?? proyek[0] ?? null;
   return { p, w: p?.worker.find((x) => namaTab(x) === akhir?.worker && !x.idLatar) ?? null };
 }
 

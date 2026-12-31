@@ -8,6 +8,7 @@ import { catatIzinPr } from "./izin-pr.mjs";
 import { hapusIzin, teksIzin } from "./izin-worker.mjs";
 import { folderCatatan } from "./folder.mjs";
 import { bacaSesi, catatRiwayat, tulisSesi } from "./kemajuan.mjs";
+import { catatDisebut } from "./proyek.mjs";
 import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
 
 const KEADAAN = { PostToolUse: "bekerja", UserPromptSubmit: "bekerja", Stop: "menunggu", StopFailure: "gagal" };
@@ -17,6 +18,7 @@ try {
   const { hook_event_name: kejadian, session_id: id, cwd, tool_name: alat, tool_input: masukan = {}, prompt } = masukanHook();
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], process.env.CLAUDE_PROJECT_DIR || cwd);
   if (akar && kejadian === "UserPromptSubmit") catatIzinPr(akar, id, prompt);
+  if (kejadian === "UserPromptSubmit") catatDisebut(id, prompt);
   const dijawab = akar && kejadian === "PostToolUse" && hapusIzin(cwd, teksIzin(alat, masukan));
   if (dijawab) segarkanPapan(akar, dijawab.fitur);
   const lama = akar && bacaSesi(akar, id);

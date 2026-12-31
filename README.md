@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, manusia menyetujui, dan kode hanya di-commit manusia. Pengecualiannya mode koordinasi, yang harus dinyalakan pengguna per fitur.
 
-Versi 0.16.0 mencakup tahap kebutuhan sampai review, ditambah mode koordinasi dan tampilan Herdr. Keduanya pilihan. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi 0.17.0 mencakup tahap kebutuhan sampai review, ditambah mode koordinasi dan tampilan Herdr. Keduanya pilihan. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
