@@ -139,6 +139,11 @@ test("nama Koordinator hanya untuk terminal yang perannya aktif, dan kartu memba
   assert.equal(koordinator().terminal, "t1");
   kejadian("SessionEnd", "inti", "t1");
   assert.equal(koordinator().terminal, null);
+  // Setelah Claude dibuka ulang, perannya kembali tanpa menunggu pengguna mengetik.
+  kejadian("SessionStart", "biasa", "t9");
+  assert.equal(koordinator().terminal, null);
+  kejadian("SessionStart", "inti", "t1");
+  assert.equal(koordinator().terminal, "t1");
   // Percakapan koordinator yang dibuka lagi di terminal lain tetap dikenali.
   kejadian("UserPromptSubmit", "inti", "t2");
   assert.equal(koordinator().terminal, "t2");

@@ -58,9 +58,11 @@ export default class Daftar extends View {
   render() {
     const t = theme(), tab = semuaTab(), dilihat = sedangDilihat(this.proyek), dipakai = new Set();
     const isi = this.proyek.flatMap((p) => {
-      for (const w of p.worker) dipakai.add(tabWorker(w, tab)?.id);
-      return [this.kepala(p.kunci, p.nama ?? p.inti, p.worker.length, { dipilih: dilihat.p?.kunci, pilih: () => { pilih(p); setShared(PAKSA, true); } }), ...(this.lipat.has(p.kunci) ? [] : p.worker.length
-        ? p.worker.map((w) => this.worker(p, w, dilihat, tab)) : [div().id(`kosong-${p.kunci}`).pl(40).pb(4).text_size(11.5).text_color(t.muted).child("Belum ada worker")])];
+      // Worker yang pekerjaannya sudah digabung keluar dari daftar. Rinciannya tetap ada di kartunya, di bagian Selesai pada board.
+      const worker = p.worker.filter((w) => w.keadaan !== "selesai");
+      for (const w of worker) dipakai.add(tabWorker(w, tab)?.id);
+      return [this.kepala(p.kunci, p.nama ?? p.inti, worker.length, { dipilih: dilihat.p?.kunci, pilih: () => { pilih(p); setShared(PAKSA, true); } }), ...(this.lipat.has(p.kunci) ? [] : worker.length
+        ? worker.map((w) => this.worker(p, w, dilihat, tab)) : [div().id(`kosong-${p.kunci}`).pl(40).pb(4).text_size(11.5).text_color(t.muted).child("Tidak ada worker yang berjalan")])];
     });
     const inti = this.proyek.length ? tabKoordinator(tab) : null;
     if (inti) dipakai.add(inti.id);

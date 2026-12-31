@@ -64,7 +64,14 @@ export function tabWorker(w, tab = semuaTab()) {
 // Satu koordinator untuk semua project: terminal tempat pengguna terakhir mengetik koordinasi.
 // Claude lain di folder yang sama tidak bisa membuat worker, jadi tidak diberi nama itu.
 const folderKoordinator = (p) => koordinator?.folder ?? p?.pusat;
-const paneKoordinator = () => (koordinator?.terminal ? panes().find((x) => x.terminal === koordinator.terminal && x.program?.key === "claude") ?? null : null);
+// Nomor terminal berganti setelah Herdr atau Claude dibuka ulang. Tab bernama Koordinator di folder yang sama tetap dikenali.
+function paneKoordinator() {
+  const claude = panes().filter((x) => x.program?.key === "claude");
+  const tepat = koordinator?.terminal && claude.find((x) => x.terminal === koordinator.terminal);
+  if (tepat) return tepat;
+  const bernama = semuaTab().filter((t) => t.named && t.name === "Koordinator").map((t) => t.id);
+  return claude.find((x) => bernama.includes(x.tab) && x.cwd === koordinator?.folder) ?? null;
+}
 export function tabKoordinator(tab = semuaTab()) {
   const pane = paneKoordinator();
   return pane ? tab.find((t) => t.id === pane.tab) ?? null : null;
@@ -72,9 +79,9 @@ export function tabKoordinator(tab = semuaTab()) {
 
 export const pilihan = () => shared(PILIH) ?? null;
 export function pilih(p, w = null) {
-  const baru = { proyek: p.kunci, worker: w ? namaTab(w) : null };
+  const baru = { proyek: p.kunci, worker: w ? namaTab(w) : null, tab: semuaTab().find((t) => t.tampil)?.id ?? null };
   const lama = pilihan();
-  if (lama?.proyek !== baru.proyek || lama?.worker !== baru.worker) setShared(PILIH, baru);
+  if (lama?.proyek !== baru.proyek || lama?.worker !== baru.worker || lama?.tab !== baru.tab) setShared(PILIH, baru);
 }
 
 function tampilkan(t) {
@@ -191,7 +198,9 @@ export function sedangDilihat(proyek) {
   // Worker yang sesinya sudah ditutup tidak punya tab, jadi rinciannya juga tampil di sini.
   const akhir = pilihan();
   const p = proyek.find((x) => x.kunci === akhir?.proyek) ?? proyek.find((x) => x.perlu.length) ?? proyek.find((x) => x.worker.length) ?? proyek[0] ?? null;
-  return { p, w: p?.worker.find((x) => namaTab(x) === akhir?.worker && !x.idLatar) ?? null };
+  // Di terminal lain, worker yang terakhir dipilih tidak ikut tampil, supaya judul dan board tidak membicarakan pekerjaan yang berbeda.
+  const inti = tabKoordinator(tab), cocok = !tampil || tampil.id === inti?.id || (!inti && tampil.id === akhir?.tab);
+  return { p, w: (cocok && p?.worker.find((x) => namaTab(x) === akhir?.worker && !x.idLatar)) || null };
 }
 
 export const rincianWorker = (p, w) => p.kartu.find((k) => k.fitur === w.fitur && k.id === w.id) ?? { langkah: [], kabar: "" };

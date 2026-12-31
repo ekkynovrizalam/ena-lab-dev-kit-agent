@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
 import { daftarFolder, samaRepo } from "./folder.mjs";
-import { repoTerkait } from "./pasangan.mjs";
+import { namaDiPeta, repoTerkait } from "./pasangan.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
-import { bacaAktif, branchUtama } from "./pr-aktif.mjs";
+import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
 import { adalahTemuan, keadaan, semuaTemuan } from "./temuan.mjs";
-import { bacaUrutan, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
+import { bacaUrutan, petaRepo, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 export const FILE_PAPAN = "pantau.html";
 export const KOLOM = { antre: "Antre", proses: "Diproses", selesai: "Selesai" };
@@ -84,12 +84,15 @@ function kartuPr(fitur, p, letak) {
 function kartuFitur(fitur, repo, letak, sampai) {
   const catatan = bacaPersetujuan(letak, fitur).gerbang;
   const r = rincian(letak, fitur, TANPA_PR);
-  const belum = [1, 2, 3].filter((g) => g <= sampai).map((g) => ({ g, ...statusGerbang(letak, fitur, g) })).find((s) => !s.ok);
+  let belum = [1, 2, 3].filter((g) => g <= sampai).map((g) => ({ g, ...statusGerbang(letak, fitur, g) })).find((s) => !s.ok);
   const utama = branchUtama(bacaProfil(letak));
-  const digabung = [`origin/${utama}`, utama].some((ref) => {
+  const diUtama = [`origin/${utama}`, utama].map((ref) => {
     const isi = gitAtauNull(["show", `${ref}:${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`], letak);
     return isi && JSON.parse(isi).gerbang?.[sampai];
-  });
+  }).filter(Boolean);
+  const digabung = diUtama.length > 0;
+  // Setelah digabung, kode di branch utama terus berubah karena fitur lain. Itu tidak membuka ulang gerbang 3 fitur ini, kecuali fiturnya sedang dikerjakan lagi di branch-nya.
+  if (belum?.g === 3 && !branchSekarang(letak)?.includes(fitur) && diUtama.some((x) => x.pada === catatan[3]?.pada)) belum = undefined;
   const kolom = belum ? "proses" : digabung || sampai < 3 ? "selesai" : "proses";
   const status = belum
     ? catatan[belum.g] ? belum.alasan : `Tahap ${r.tahap ?? NAMA_GERBANG[belum.g].toLowerCase()}. Gerbang ${belum.g} belum disetujui`
@@ -102,20 +105,28 @@ export function susunPapan(akar, profil) {
   const namaPusat = pusat.profil.nama;
   const semua = [];
   const selesaiDibaca = new Set();
+  const adaDokumen = (letak, fitur) => fs.existsSync(path.join(letak, FOLDER_FITUR, fitur));
   const gabungan = [];
   for (const [nama, letak] of jalur) {
     for (const fitur of daftarFitur(letak)) {
       const disalin = fs.existsSync(path.join(letak, FOLDER_FITUR, fitur, "sumber.json"));
       const urutan = bacaUrutan(letak, fitur);
-      const pakaiUrutan = urutan?.length && !salahUrutan(urutan, [...jalur.keys()]).length;
+      // Fitur yang dokumennya ditulis di repo pasangan memakai nama repo menurut profil repo itu.
+      const peta = petaRepo(letak, bacaProfil(letak), fitur).jalur;
+      const namaPapan = (repo) => [...jalur].find(([, l]) => peta.has(repo) && samaRepo(l, peta.get(repo)))?.[0] ?? namaDiPeta(jalur, repo);
+      const pakaiUrutan = urutan?.length && !salahUrutan(urutan, [...jalur.keys(), ...peta.keys()]).length;
       if (pakaiUrutan) {
         if (selesaiDibaca.has(fitur)) continue;
         selesaiDibaca.add(fitur);
         if (!disalin) semua.push(kartuFitur(fitur, nama, letak, 2));
-        const { pr } = statusUrutan(letak, bacaProfil(letak), fitur, urutan);
+        const pr = statusUrutan(letak, bacaProfil(letak), fitur, urutan).pr.map((p) => ({ ...p, repo: namaPapan(p.repo) }));
         semua.push(...pr.map((p) => kartuPr(fitur, p, jalur.get(p.repo))));
         gabungan.push(...pr.filter((p) => p.akhir && p.status === "siap").map((p) => ({ ...p, fitur })));
-      } else if (!selesaiDibaca.has(fitur)) semua.push(kartuFitur(fitur, nama, letak, 3));
+      } else if (!selesaiDibaca.has(fitur)) {
+        // Catatan tanpa dokumen, misalnya dari worker temuan, tidak menjadi kartu kedua untuk fitur yang dokumennya ada di repo lain.
+        if (!adaDokumen(letak, fitur) && [...jalur.values()].some((l) => adaDokumen(l, fitur))) continue;
+        semua.push(kartuFitur(fitur, nama, letak, 3));
+      }
     }
   }
   for (const t of semuaTemuan(akar, profil).daftar) {
@@ -151,7 +162,7 @@ export function susunPapan(akar, profil) {
     if (k) k.aksi = w.keadaan === "siap-manusia" && !adalahTemuan(w.id) ? ["setujui"] : [];
   }
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
-  for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => w.fitur === x.fitur && w.repo === x.repo))) {
+  for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
     koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
   }
   return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, riwayat, koordinasi };

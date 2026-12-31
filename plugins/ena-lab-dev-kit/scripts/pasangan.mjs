@@ -22,6 +22,13 @@ export function repoTerkait(folder, profil) {
   });
 }
 
+// Satu repo bisa punya dua nama: di profilnya sendiri, dan di repoTerkait milik pasangannya. Dokumen boleh memakai yang mana pun.
+// Mengembalikan nama yang dipakai di peta ini, atau nama aslinya bila repo-nya tidak dikenal.
+export function namaDiPeta(jalur, nama) {
+  if (jalur.has(nama)) return nama;
+  return [...jalur].find(([, letak]) => bacaProfil(letak)?.nama === nama)?.[0] ?? nama;
+}
+
 export function adaLayarBersama(akar, profil) {
   return repoTerkait(akar, profil).some((r) => r.ada && bacaProfil(r.jalur)?.adaLayar);
 }

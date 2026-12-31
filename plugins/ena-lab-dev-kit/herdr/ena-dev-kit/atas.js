@@ -2,7 +2,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { checking, layout, notify, openOverlay, panes, run, setShared, settings, shared, theme, window } from "herdr";
-import { PAKSA, bacaJson, bacaSemua, ikuti, rapikanTab, rumah, sedangDilihat, semuaTab } from "./data.js";
+import { PAKSA, bacaJson, bacaSemua, ikuti, jalankan, rapikanTab, rumah, sedangDilihat, semuaTab } from "./data.js";
 import { KERTAS, bingkai } from "./kertas.js";
 import { IKON, WARNA, keadaan, kecil, tag } from "./gaya.js";
 
@@ -13,15 +13,27 @@ export function cariNode(node, id) {
 }
 export const bukaBesar = (bagian, proyek, dokumen = null) => openOverlay({ mod: "ena-dev-kit", kind: "dialog", frame: "none", width: 0.94, height: 0.92, props: { part: "besar", bagian, proyek, dokumen } });
 
+const JEDA_SEGAR = 120000;
+
 export default class Atas extends View {
   init(_props, cx) {
     this.proyek = []; this.dikenal = null; this.tampil = null; this.lebar = 1200;
     cx.timer.every(5000, () => rapikanTab(this.proyek)); // Sesinya kadang baru lepas beberapa detik setelah datanya ditulis.
+    cx.spawn((cx) => this.segarkan(cx));
     ikuti(cx, async (cx) => {
       this.proyek = await bacaSemua();
       if (!checking()) { this.beritahu(); await this.permintaan(); }
       cx.notify();
     });
+  }
+
+  // Merge di GitHub tidak memberi kabar ke komputer ini, jadi papannya disusun ulang berkala. Hasilnya terbaca lewat ikuti.
+  async segarkan(cx) {
+    if (checking()) return;
+    for (;;) {
+      await cx.sleep(this.proyek.length ? JEDA_SEGAR : 5000);
+      for (const p of this.proyek) await jalankan(p, "segarkan.mjs", []);
+    }
   }
 
   // Perintah pantau dan lihat menulis tampil.json. Yang lama tidak dibuka lagi saat Herdr baru menyala.

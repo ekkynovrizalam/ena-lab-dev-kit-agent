@@ -1,5 +1,17 @@
 # Catatan perubahan
 
+## 0.18.2
+
+- Board dan `status.md` tetap benar bila repo punya nama berbeda di profilnya dan di `repoTerkait` project inti. Sebelumnya fitur yang dokumennya ada di repo frontend tampil sebagai satu kartu lama yang tidak pernah selesai, dan temuannya tidak punya tombol serta terus tertulis "belum digabung"
+- Fitur yang sudah digabung tidak kembali ke "Diproses" saat kode di branch utama berubah karena fitur lain
+- Catatan lama di repo pasangan tidak lagi menjadi kartu kedua untuk fitur yang sama
+- Panel Herdr memeriksa server dan menyusun ulang board setiap dua menit, jadi merge di GitHub terbaca tanpa menekan "Perbarui". Worker tidak dijalankan dari sini
+- Koordinator tetap dikenali setelah Claude atau Herdr dibuka ulang
+- Worker yang pekerjaannya sudah digabung hilang sendiri dari daftar kiri. Rinciannya tetap bisa dibuka dari kartunya di bagian Selesai
+- Judul dan board tidak lagi menampilkan worker lama saat kamu membuka terminal lain
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui.
+
 ## 0.18.1
 
 - Pengaman tidak lagi lolos bila jalur foldernya ditulis dengan huruf besar-kecil yang berbeda (Mac dan Windows) atau dengan nama pendek Windows seperti `RUNNER~1`. Sebelumnya Claude bisa mengubah repo terkait atau menghapus dokumen fitur tanpa ditanya

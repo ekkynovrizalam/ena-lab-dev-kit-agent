@@ -250,14 +250,14 @@ Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. S
 - Nama "Koordinator" menandai sesi tempat kamu mengetik `koordinasi`. Bila belum ada, klik barisnya untuk membuka Claude yang langsung menjadi koordinator.
 - "Terminal lain" berisi sesi yang bukan worker, dengan nama folder kerjanya. Klik nama project untuk melihat board-nya.
 - Menutup tab worker tidak menghentikan worker. Klik lagi untuk membukanya kembali. Bila sesinya sudah hilang, misalnya setelah laptop dimatikan, worker dilanjutkan dulu lalu sesinya dibuka.
-- Setelah worker selesai, tabnya menutup sendiri. Klik namanya di kiri untuk melihat rinciannya di board.
+- Setelah worker selesai, tabnya menutup sendiri. Setelah pekerjaannya digabung, namanya juga hilang dari daftar kiri. Rinciannya tetap ada di kartunya, di bagian Selesai pada board.
 - Widget di atas board menampilkan suasana hari menurut jam laptop, dan dua meteran batas paket Claude: sesi 5 jam dan mingguan. Garis tegak menandai waktu sekarang. Bila isinya sudah melewati garis itu, pemakaianmu lebih cepat daripada waktunya. Angkanya dibaca lewat `/usage` milik Claude Code, paling sering setiap lima menit dan tanpa memakai token, dari akun yang menjalankan worker.
 - Temanya terang. Bila tulisan Claude di tengah sulit dibaca, ketik `/theme` di Claude, lalu pilih "Auto (match terminal)" atau tema terang.
 - Dokumen dibuat saat kamu mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` atau menekan "Perbarui". Tombol "Buka di browser" menampilkan versi lengkapnya.
 
 ### Yang perlu diketahui
 
-- Panel Herdr adalah program yang berjalan dengan izin akunmu, bukan di ruang tertutup. Panel dev-kit hanya membaca data di foldernya. Skrip dev-kit dan sesi Claude dijalankan saat kamu menekan tombol atau barisnya. Panel juga menutup tab worker yang sudah selesai, selama tidak ada program yang berjalan di sana.
+- Panel Herdr adalah program yang berjalan dengan izin akunmu, bukan di ruang tertutup. Panel dev-kit hanya membaca data di foldernya. Skrip dev-kit dan sesi Claude dijalankan saat kamu menekan tombol atau barisnya. Pengecualiannya satu: setiap dua menit panel menjalankan `git fetch` di repo project dan menyusun ulang board, supaya merge di GitHub terbaca. Panel juga menutup tab worker yang sudah selesai, selama tidak ada program yang berjalan di sana.
 - Herdr tidak bisa menampilkan halaman web, jadi diagram dan mockup dipotret dulu. `lihat` menjalankan Chrome atau Edge tanpa jendela selama beberapa detik, dengan profil sementara. Bila keduanya tidak ada, gambarnya hanya bisa dilihat di browser.
 - Data panel ada di `~/.config/herdr-app/ena-dev-kit` dan tidak masuk Git. `/ena-lab-dev-kit:herdr lepas` menghapusnya dan mengembalikan tampilan Herdr sebelumnya.
 - Tombol jawaban berlaku sama dengan mengetik `jawab`, jadi tekan setelah membaca pilihannya.

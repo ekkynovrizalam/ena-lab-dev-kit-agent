@@ -5,6 +5,7 @@
 import { Tolak, akarRepo, jalankan, periksaNamaFitur, wajibProfil } from "./lib.mjs";
 import { TANPA_PR, prAktif } from "./kemajuan.mjs";
 import { FILE_DAFTAR, adalahTemuan, keadaan, perbaruiDaftar, rapikanId, semuaTemuan, temuanBaru, tulisTemuan } from "./temuan.mjs";
+import { namaDiPeta } from "./pasangan.mjs";
 
 function opsi(arg, boleh) {
   const hasil = {};
@@ -24,7 +25,7 @@ jalankan(() => {
   if (aksi === "catat") {
     periksaNamaFitur(sasaran);
     const isi = opsi(sisa, ["judul", "jenis", "sifat", "asal", "ringkasan", "repo"]);
-    const repo = isi.repo ?? sendiri;
+    const repo = isi.repo ? namaDiPeta(jalur, isi.repo) : sendiri;
     if (!jalur.has(repo)) throw new Tolak(`Repo "${repo}" tidak dikenal. Pilihannya: ${[...jalur.keys()].join(", ")}`);
     const pr = prAktif(akar, sasaran);
     if (adalahTemuan(pr) && isi.sifat === "wajib") throw new Tolak(`Branch ini sudah khusus untuk ${pr}. Temuan baru di sini dicatat dengan --sifat catat, atau diselesaikan di branch ini bila memang bagian dari perbaikannya.`);

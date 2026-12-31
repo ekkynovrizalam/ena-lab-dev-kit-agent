@@ -1,4 +1,4 @@
-// Hook PostToolUse, UserPromptSubmit, Stop, StopFailure, dan SessionEnd.
+// Hook SessionStart, PostToolUse, UserPromptSubmit, Stop, StopFailure, dan SessionEnd.
 // Mencatat apakah sesi yang memakai dev-kit masih bekerja, menunggu pengguna, atau terputus.
 // Isi percakapan dan isi perintah tidak pernah disimpan.
 import fs from "node:fs";
@@ -21,11 +21,12 @@ try {
   if (akar && kejadian === "UserPromptSubmit") catatIzinPr(akar, id, prompt);
   if (kejadian === "UserPromptSubmit") catatDisebut(id, prompt);
   // Panel Herdr hanya menamai "Koordinator" terminal yang sesinya masih memegang peran itu.
-  const koordinator = ["UserPromptSubmit", "SessionEnd"].includes(kejadian) && bacaKoordinator(id);
-  if (koordinator) tandaiKoordinator(koordinator.folder, kejadian === "UserPromptSubmit");
+  const koordinator = ["SessionStart", "UserPromptSubmit", "SessionEnd"].includes(kejadian) && bacaKoordinator(id);
+  if (koordinator) tandaiKoordinator(koordinator.folder, kejadian !== "SessionEnd");
   const dijawab = akar && kejadian === "PostToolUse" && hapusIzin(cwd, teksIzin(alat, masukan));
   if (dijawab) segarkanPapan(akar, dijawab.fitur);
-  const lama = akar && bacaSesi(akar, id);
+  // Percakapan yang baru dibuka lagi belum bekerja, jadi catatan tahapnya dibiarkan.
+  const lama = akar && kejadian !== "SessionStart" && bacaSesi(akar, id);
   if (lama) {
     const keadaan = kejadian === "SessionEnd" ? { bekerja: "terputus", menunggu: "ditutup" }[lama.keadaan] ?? lama.keadaan : KEADAAN[kejadian];
     const file = masukan.file_path ? path.relative(akar, path.resolve(cwd, masukan.file_path)) : lama.file;

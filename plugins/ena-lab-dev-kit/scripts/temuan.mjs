@@ -8,7 +8,7 @@ import { pakaiKumpul, refPengumpul } from "./alur.mjs";
 import { daftarFolder, folderCatatan, samaRepo } from "./folder.mjs";
 import { adaRincian } from "./celah.mjs";
 import { FOLDER_TEMUAN, Tolak, abaikanDiGit, bacaProfil, git, gitAtauNull } from "./lib.mjs";
-import { repoTerkait } from "./pasangan.mjs";
+import { namaDiPeta, repoTerkait } from "./pasangan.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
 
 export const FILE_DAFTAR = "TEMUAN.md";
@@ -81,7 +81,7 @@ export function semuaTemuan(akar, profil) {
   const repo = daftarRepo(akar, profil);
   const terbaru = new Map();
   for (const letak of repo.jalur.values()) {
-    for (const t of versiDiRepo(letak)) if (!terbaru.has(t.id) || t.diperbarui > terbaru.get(t.id).diperbarui) terbaru.set(t.id, t);
+    for (const t of versiDiRepo(letak).map((x) => ({ ...x, repo: namaDiPeta(repo.jalur, x.repo) }))) if (!terbaru.has(t.id) || t.diperbarui > terbaru.get(t.id).diperbarui) terbaru.set(t.id, t);
   }
   const daftar = [...terbaru.values()].map((t) => ({ ...t, beres: t.status === "batal" || (t.status === "selesai" && sudahSampai(t, akar, repo)) }));
   return { ...repo, daftar: daftar.sort((a, b) => a.ditemukan.localeCompare(b.ditemukan)) };
