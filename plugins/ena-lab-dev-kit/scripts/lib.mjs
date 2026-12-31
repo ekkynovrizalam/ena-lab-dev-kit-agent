@@ -48,6 +48,10 @@ export function gitAtauNull(args, cwd) {
   }
 }
 
+// Ejaan jalur seperti yang tercatat di disk. realpathSync biasa membiarkan nama pendek Windows (RUNNER~1) dan huruf
+// besar-kecil yang berbeda, sehingga satu folder tampak seperti dua dan pengaman yang membandingkannya lolos.
+export const jalurNyata = (p) => fs.realpathSync.native(p);
+
 export function akarRepo(cwd = process.cwd()) {
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
   if (!akar) throw new Tolak("Folder ini bukan repo Git. Buka Claude Code di folder project.");

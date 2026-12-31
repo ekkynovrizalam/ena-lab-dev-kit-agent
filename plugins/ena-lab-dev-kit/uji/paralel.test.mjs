@@ -56,7 +56,7 @@ test("dua PR dikerjakan di dua folder, digabung tanpa bentrok, lalu foldernya di
   assert.match(mulai(akar).stdout, /BISA BERSAMAAN: BE-2 tidak menunggu BE-1/);
   const r = paralel(akar, FITUR);
   wajibBerhasil(r);
-  assert.match(r.stdout, /cp \S*\/\.env \S*-2\/\.env\ncd \S*-2\nclaude "\/ena-lab-dev-kit:bangun pengingat-tugas"/);
+  assert.match(r.stdout, /cp \S*[\\/]\.env"? \S*-2[\\/]\.env"?\ncd \S*-2"?\nclaude "\/ena-lab-dev-kit:bangun pengingat-tugas"/);
   assert.doesNotMatch(r.stdout, /RAHASIA/);
   assert.equal(fs.existsSync(path.join(dua, ".env")), false);
   assert.equal(cabang(dua), `${KUMPUL}-be-2`);
@@ -75,7 +75,7 @@ test("dua PR dikerjakan di dua folder, digabung tanpa bentrok, lalu foldernya di
   kerjakan(akar, "be-1", "src/satu.js", "1\n");
   kerjakan(dua, "be-2", "src/dua.js", "2\n");
   const diff = skrip(dua, "siapkan-diff.mjs", FITUR).stdout;
-  assert.match(diff, /File diff: \S*-2\/\.claude\/dev-kit-diff\//);
+  assert.match(diff, /File diff: \S*-2[\\/]\.claude[\\/]dev-kit-diff[\\/]/);
   assert.doesNotMatch(diff, /src\/satu\.js/);
   assert.match(skrip(dua, "hasil-pr.mjs", FITUR).stdout, /pr\/be-2\//);
   wajibBerhasil(setujui(akar, 3));
@@ -200,7 +200,7 @@ test("PR yang dimulai tanpa paralel tetap diperiksa, dengan bahan di dalam folde
   assert.match(mulai(akar).stdout, /PR yang dikerjakan: BE-2[\s\S]*PERIKSA KODE DULU: BE-2[\s\S]*- BE-1, sedang dikerjakan/);
   const diDua = mulai(dua).stdout;
   const jalur = diDua.match(/Rencana: (\S+)/)[1];
-  assert.ok(jalur.startsWith(fs.realpathSync(dua)), jalur);
+  assert.ok(jalur.startsWith(fs.realpathSync.native(dua)), jalur);
   assert.equal(g(dua, "status", "--porcelain").includes("dev-kit-diff"), false);
 });
 

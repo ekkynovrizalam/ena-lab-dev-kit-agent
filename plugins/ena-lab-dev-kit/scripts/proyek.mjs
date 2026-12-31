@@ -6,7 +6,7 @@ import path from "node:path";
 import { daftarFolder, folderUtama } from "./folder.mjs";
 import { tulisUtuh } from "./kemajuan.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
-import { FILE_SUMBER, FOLDER_FITUR, Tolak, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
+import { FILE_SUMBER, FOLDER_FITUR, Tolak, bacaProfil, gitAtauNull, jalurNyata, statusGerbang } from "./lib.mjs";
 import { repoPantauan } from "./papan.mjs";
 import { adaFitur, branchMemuat } from "./sumber.mjs";
 import { adalahTemuan, rapikanId, semuaTemuan } from "./temuan.mjs";
@@ -28,7 +28,7 @@ export const semuaProyek = () => bacaIsi("proyek.json", []).filter((p) => fs.exi
 
 // Nama dari pengguna menang atas nama di profil.
 export function kenalkanProyek(akar, nama = null) {
-  const pusat = fs.realpathSync(folderUtama(pusatKoordinasi(akar)));
+  const pusat = jalurNyata(folderUtama(pusatKoordinasi(akar)));
   const daftar = bacaIsi("proyek.json", []);
   const lama = daftar.find((p) => p.pusat === pusat);
   if (lama && (!nama || lama.nama === nama)) return lama;
@@ -115,7 +115,7 @@ export function catatDisebut(sesi, pesan) {
 
 export const folderSemuaProyek = () => semuaProyek().flatMap((p) => [...jalurRepo(p).values()].flatMap((j) => [j, ...daftarFolder(j).map((f) => f.jalur)]));
 // Project yang sedang dibuka ikut dihitung, walaupun belum pernah dikenalkan.
-export const semuaPusat = (akar) => [...new Set([...(akar ? [fs.realpathSync(folderUtama(pusatKoordinasi(akar)))] : []), ...semuaProyek().map((p) => p.pusat)])];
+export const semuaPusat = (akar) => [...new Set([...(akar ? [jalurNyata(folderUtama(pusatKoordinasi(akar)))] : []), ...semuaProyek().map((p) => p.pusat)])];
 export const folderIniProyek = (cwd) => {
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
   return akar && bacaProfil(akar) ? akar : null;

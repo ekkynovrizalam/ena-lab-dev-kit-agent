@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bacaJson, gitAtauNull } from "./lib.mjs";
+import { bacaJson, gitAtauNull, jalurNyata } from "./lib.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Tempat file pribadi berada. Folder sistem seperti /usr dan /opt tidak perlu izin.
@@ -17,7 +17,7 @@ export function jalurAsli(file) {
     sisa.unshift(path.basename(ada));
     ada = path.dirname(ada);
   }
-  return path.join(fs.realpathSync(ada), ...sisa);
+  return path.join(jalurNyata(ada), ...sisa);
 }
 
 const didalam = (file, folder) => {

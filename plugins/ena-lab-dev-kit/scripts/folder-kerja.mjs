@@ -5,7 +5,7 @@ import path from "node:path";
 import { pekerjaanBranchIni, versiTerbaru } from "./alur.mjs";
 import { daftarFolder, folderCatatan, folderUtama } from "./folder.mjs";
 import { claudeTerbuka, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
-import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, statusGerbang } from "./lib.mjs";
+import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, jalurNyata, statusGerbang } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
 import { bacaAktif, branchUtama, catatAktif } from "./pr-aktif.mjs";
 import { asalBerdokumen, asalPr, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
@@ -15,7 +15,7 @@ import { rancangTemuan } from "./cabang-temuan.mjs";
 import { statusUrutan } from "./urutan.mjs";
 
 const MAKS_BAWAAN = 3;
-export const asli = (p) => (fs.existsSync(p) ? fs.realpathSync(p) : path.resolve(p));
+export const asli = (p) => (fs.existsSync(p) ? jalurNyata(p) : path.resolve(p));
 export const fileDaftar = (akar) => path.join(folderCatatan(akar), "paralel.json");
 export const bacaDaftar = (akar) => (fs.existsSync(fileDaftar(akar)) ? JSON.parse(fs.readFileSync(fileDaftar(akar), "utf8")) : []);
 // Hanya folder yang dibuat dev-kit. Folder kerja yang dibuat orang dengan cara lain tidak disentuh.

@@ -2,7 +2,7 @@
 // Ditulis ke .claude/dev-kit.local.json di pasangan, yang tidak ikut di-commit. Dijalankan di akhir siapkan: node kenalkan.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { abaikanDiGit, akarRepo, bacaJson, bacaProfil, jalankan, wajibProfil } from "./lib.mjs";
+import { abaikanDiGit, akarRepo, bacaJson, bacaProfil, jalankan, jalurNyata, wajibProfil } from "./lib.mjs";
 import { folderUtama, samaRepo } from "./folder.mjs";
 import { FILE_LOKAL, repoTerkait } from "./pasangan.mjs";
 
@@ -28,7 +28,7 @@ jalankan(() => {
     }
     const file = path.join(r.jalur, FILE_LOKAL);
     const isi = fs.existsSync(file) ? bacaJson(file) : {};
-    const jalur = path.relative(fs.realpathSync(r.jalur), fs.realpathSync(folderUtama(akar))).split(path.sep).join("/");
+    const jalur = path.relative(jalurNyata(r.jalur), jalurNyata(folderUtama(akar))).split(path.sep).join("/");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, `${JSON.stringify({ ...isi, induk: { nama: profil.nama, jalur } }, null, 2)}\n`);
     abaikanDiGit(r.jalur, `/${FILE_LOKAL}`);

@@ -1,15 +1,14 @@
 // Memeriksa apakah PR ini menyentuh file yang sama dengan PR lain yang sedang dikerjakan di folder kerja lain.
-import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { dasarPr, pekerjaanBranchIni } from "./alur.mjs";
 import { catatanPeriksa, tulisPeriksa } from "./catatan-periksa.mjs";
-import { bacaProfil, berkasDokumen, filePerubahan } from "./lib.mjs";
+import { bacaProfil, berkasDokumen, filePerubahan, jalurNyata } from "./lib.mjs";
 import { daftarFolder } from "./folder.mjs";
 import { berkasPr } from "./urutan.mjs";
 
 const MAKS_TAMPIL = 15;
-const asli = (p) => fs.realpathSync(p);
+const asli = (p) => jalurNyata(p);
 const tulis = (f) => `${f.slice(0, MAKS_TAMPIL).join(", ")}${f.length > MAKS_TAMPIL ? `, dan ${f.length - MAKS_TAMPIL} lainnya` : ""}`;
 
 // Mengembalikan keterangan untuk Claude dan pengguna, atau teks kosong. sudahSelesai berisi nama PR fitur ini yang sudah digabung.

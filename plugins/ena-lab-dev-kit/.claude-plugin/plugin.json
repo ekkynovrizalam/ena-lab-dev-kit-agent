@@ -1,6 +1,6 @@
 {
   "name": "ena-lab-dev-kit",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Alur pengembangan software lima tahap dan empat gerbang. Claude mengerjakan dan meng-commit, manusia menyetujui dan menggabungkan.",
   "author": { "name": "ENA Lab" },
   "keywords": ["workflow", "review", "security", "ux"]
