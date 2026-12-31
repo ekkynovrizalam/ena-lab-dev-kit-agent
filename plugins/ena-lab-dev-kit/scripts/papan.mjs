@@ -7,6 +7,7 @@ import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProf
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
 import { daftarFolder, samaRepo } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
+import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { bacaAktif, branchUtama } from "./pr-aktif.mjs";
 import { keadaan, semuaTemuan } from "./temuan.mjs";
 import { bacaUrutan, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
@@ -51,7 +52,7 @@ function keteranganSesi(sesi) {
 
 const kartu = (isi, r) => {
   const berjalan = isi.kolom === "proses" && !isi.tanpaSesi;
-  return { ...isi, langkah: r.langkah, sesi: berjalan ? r.sesi : null, terputus: berjalan && terputus(r.sesi), kabar: berjalan ? keteranganSesi(r.sesi) : "" };
+  return { ...isi, tahap: r.tahap, langkah: r.langkah, sesi: berjalan ? r.sesi : null, terputus: berjalan && terputus(r.sesi), kabar: berjalan ? keteranganSesi(r.sesi) : "" };
 };
 
 function kartuPr(fitur, p, letak) {
@@ -86,6 +87,7 @@ export function susunPapan(akar, profil) {
   const namaPusat = pusat.profil.nama;
   const semua = [];
   const selesaiDibaca = new Set();
+  const gabungan = [];
   for (const [nama, letak] of jalur) {
     for (const fitur of daftarFitur(letak)) {
       const disalin = fs.existsSync(path.join(letak, FOLDER_FITUR, fitur, "sumber.json"));
@@ -97,6 +99,7 @@ export function susunPapan(akar, profil) {
         if (!disalin) semua.push(kartuFitur(fitur, nama, letak, 2));
         const { pr } = statusUrutan(letak, bacaProfil(letak), fitur, urutan);
         semua.push(...pr.map((p) => kartuPr(fitur, p, jalur.get(p.repo))));
+        gabungan.push(...pr.filter((p) => p.akhir && p.status === "siap").map((p) => ({ ...p, fitur })));
       } else if (!selesaiDibaca.has(fitur)) semua.push(kartuFitur(fitur, nama, letak, 3));
     }
   }
@@ -108,14 +111,38 @@ export function susunPapan(akar, profil) {
     semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, status: `Temuan. ${keadaan(t)}`, tanpaSesi: t.status === "selesai" }, r));
   }
   const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
-  return { inti: namaPusat, jalur, kartu: semua, riwayat };
+  const koordinasi = ringkasKoordinasi(pusat.jalur);
+  // Setelah pengguna menyetujui gerbang 3, atau PR-nya digabung, worker itu tidak menunggu apa pun lagi darinya.
+  for (const w of koordinasi.worker.filter((x) => x.keadaan === "siap-manusia")) {
+    const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
+    const kini = k?.kolom === "selesai" ? ["selesai", "selesai dan sudah digabung"] : k?.tanpaSesi ? ["disetujui", "sudah kamu setujui, belum digabung"] : null;
+    if (!kini) continue;
+    [w.keadaan, w.status] = kini;
+    koordinasi.perlu = koordinasi.perlu.filter((x) => x.fitur !== w.fitur || x.pr !== w.id);
+  }
+  // Pekerjaan worker sudah selesai, jadi yang ditulis langkah pengguna, bukan tahap terakhirnya.
+  for (const w of koordinasi.worker.filter((x) => x.keadaan === "siap-manusia")) {
+    const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id && x.kolom === "proses" && !x.tanpaSesi);
+    if (k) Object.assign(k, { status: `Lolos uji dan review, menunggu setujui 3 darimu${k.folder ? ` di folder ${path.basename(k.folder)}` : ""}`, kabar: "", terputus: false });
+  }
+  // Giliran worker yang berhenti sebentar, misalnya menunggu test di latar, bukan berarti menunggu pengguna.
+  for (const w of koordinasi.worker.filter((x) => x.keadaan === "jalan")) {
+    const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
+    if (k && w.dilihat) k.kabar = "Menunggu izin darimu di sesinya";
+    else if (k?.sesi?.keadaan === "menunggu") k.kabar = "Worker sedang bekerja";
+  }
+  // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
+  for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => w.fitur === x.fitur && w.repo === x.repo))) {
+    koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
+  }
+  return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, riwayat, koordinasi };
 }
 
 const tandaKartu = (k) => (k.id === "Fitur" ? k.fitur : `${k.fitur} ${k.id}`);
 
 // Bentuk teks untuk terminal.
-export function papanTeks({ kartu: semua }) {
-  const baris = [];
+export function papanTeks({ kartu: semua, koordinasi }) {
+  const baris = [teksKoordinasi(koordinasi)].filter(Boolean);
   for (const [kolom, judul] of Object.entries(KOLOM)) {
     const isi = semua.filter((k) => k.kolom === kolom);
     baris.push(`${judul} (${isi.length})`, ...isi.map((k) => {

@@ -23,6 +23,11 @@ const PERINTAH = {
   kebutuhan: ([fitur = ""]) => [["cek-sumber.mjs", "kebutuhan", fitur]],
   analisis: ([fitur = ""]) => [["cek-sumber.mjs", "analisis", fitur]],
   paralel: (arg) => [["paralel.mjs", ...arg]],
+  koordinasi: (arg) => [["koordinasi.mjs", "mulai", ...arg]],
+  jawab: (arg) => [["koordinasi.mjs", "jawab", ...arg]],
+  // Dipakai worker. Isinya gabungan bangun, uji, dan review, jadi semua pemeriksaannya dijalankan di awal.
+  kerjakan: ([fitur = "", pr = ""]) => [["koordinasi.mjs", "periksa", fitur, pr], ["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"], ["hasil-pr.mjs", fitur]],
+  herdr: ([aksi]) => [["herdr.mjs", ...(aksi ? [aksi] : [])]],
   pantau: () => [["pantau.mjs", "--buka"]],
   rencana: ([fitur = ""]) => [["cek-sumber.mjs", "rencana", fitur], ["cek-gerbang.mjs", "1", fitur]],
   // Temuan dikerjakan di branch perbaikannya sendiri, jadi gerbang fiturnya tidak diperiksa di sini.
@@ -65,7 +70,7 @@ try {
       return r.status === 0 ? r.stdout.trim() : "";
     };
     const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
-    const dicatat = akar && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && nama !== "lihat";
+    const dicatat = akar && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && !["lihat", "jawab", "herdr"].includes(nama) && fitur !== "berhenti";
     // Dicatat sebelum Claude mulai, supaya tahapnya tetap diketahui bila sesinya mati di tengah jalan.
     const catat = (fungsi) => {
       try {
@@ -75,7 +80,7 @@ try {
       }
     };
     const kejadian = (akhir) => catatRiwayat(akar, { fitur, pr: prAktif(akar, fitur), teks: `${nama}${nama === "setujui" ? ` ${arg.find((a) => /^\d$/.test(a)) ?? ""}` : ""} ${akhir}` });
-    const lain = nama === "bangun" && dicatat ? sesiLain(akar, sesi) : null;
+    const lain = ["bangun", "kerjakan"].includes(nama) && dicatat ? sesiLain(akar, sesi) : null;
     if (lain) keluar({ decision: "block", reason: lain });
     const hasil = [];
     for (const [skrip, ...sisa] of PERINTAH[nama](arg, akar)) {
@@ -88,12 +93,12 @@ try {
       }
       hasil.push(keluaran);
     }
-    hasil.push(catat(() => mulaiTahap(akar, sesi, nama, fitur)));
-    catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
-    if (nama !== "pantau") hasil.push(perbaruiStatus());
+    hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
+    catat(() => kejadian(["setujui", "sambungkan", "koordinasi"].includes(nama) ? "berhasil" : "dimulai"));
+    if (!["pantau", "herdr"].includes(nama)) hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");
     keluar({
-      ...(["setujui", "sambungkan", "paralel"].includes(nama) ? { systemMessage: nama === "paralel" && ringkas.includes(`${JUDUL_PERIKSA}:`) ? TUNGGU_PERIKSA : ringkas } : {}),
+      ...(["setujui", "sambungkan", "paralel", "koordinasi", "jawab"].includes(nama) ? { systemMessage: nama === "paralel" && ringkas.includes(`${JUDUL_PERIKSA}:`) ? TUNGGU_PERIKSA : ringkas } : {}),
       hookSpecificOutput: {
         hookEventName: "UserPromptExpansion",
         additionalContext: `[HASIL SKRIP ena-lab-dev-kit:${nama}]\n${ringkas}`,

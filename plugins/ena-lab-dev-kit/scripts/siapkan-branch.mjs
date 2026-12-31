@@ -6,7 +6,7 @@ import { branchTujuan, caraAmbilUtama, pakaiKumpul, tertinggalDariUtama, versiTe
 import { caraPindah } from "./folder.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, Tolak, git, gitAtauNull } from "./lib.mjs";
 import { branchFitur, branchSerupa } from "./nama-branch.mjs";
-import { adaKodeBaru } from "./pr-aktif.mjs";
+import { adaKodeBaru, asalBranchUtama } from "./pr-aktif.mjs";
 
 const adaRef = (akar, r) => gitAtauNull(["rev-parse", "--verify", r], akar) !== null;
 
@@ -24,6 +24,14 @@ export function asalPr(akar, profil, fitur, pr) {
   const lama = branchSerupa(akar, profil, tujuan);
   if (lama) throw new Tolak(`Branch untuk ${pr.id} sudah ada. Pindah dulu dengan: ${caraPindah(akar, lama)}`);
   return { asal, tujuan, induk, kumpul };
+}
+
+// PR yang langsung ke branch utama bisa dimulai sebelum dokumennya ada di sana. Titik awalnya branch tempat dokumen itu disetujui,
+// asalkan belum berisi kode PR lain dan sudah memuat branch utama yang terbaru.
+export function asalBerdokumen(akar, profil, fitur, { asal, kumpul }) {
+  const file = `${FOLDER_FITUR}/${fitur}/${FILE_PERSETUJUAN}`;
+  if (kumpul || adaRef(akar, `${asal}:${file}`) || !adaRef(akar, `HEAD:${file}`) || adaKodeBaru(akar, profil)) return asal;
+  return gitAtauNull(["merge-base", "--is-ancestor", asalBranchUtama(akar, profil), "HEAD"], akar) === null ? asal : git(["rev-parse", "HEAD"], akar).trim();
 }
 
 export function wajibAdaDokumen(akar, fitur, pr, asal) {

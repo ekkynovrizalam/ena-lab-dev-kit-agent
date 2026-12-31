@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## 0.16.0
+
+- `koordinasi <fitur>` menyalakan worker backend dan frontend yang mengerjakan PR sendiri setelah gerbang 2, masing-masing di folder terpisah. Bila sebuah repo punya beberapa PR, bagian yang lolos lint, test, uji, dan review digabung otomatis ke branch fitur. Penggabungan ke branch utama tetap oleh manusia
+- Worker bertanya hanya untuk hal krusial: kebutuhan atau kontrak berubah, data bisa hilang, celah serius, library baru, aturan atau test yang dilonggarkan, dan pekerjaan yang buntu. Dijawab dengan `jawab`
+- Keputusan kecil yang diambil worker dicatat di `keputusan.md` per PR
+- `pantau` menampilkan "Perlu kamu jawab" dan daftar worker, termasuk izin yang sedang diminta
+- `herdr` memasang tampilan dev-kit di aplikasi Herdr desktop: koordinator dan worker di kiri, sesi Claude di tengah, board di kanan. Dokumen, diagram, dan mockup tampil di sana. `herdr lepas` mengembalikan tampilan semula. Tanpa Herdr, semuanya tetap di browser
+- Board Herdr menampilkan meteran sesi 5 jam dan mingguan milik akun Claude yang menjalankan worker
+- Sesi worker dibuka dengan akun Claude yang memulainya, dan sesi yang hilang dilanjutkan otomatis
+- Project contoh untuk mencoba mode koordinasi: `node contoh/siapkan.mjs <folder baru>`
+
 ## 0.15.0
 
 - Commit per PR lebih sedikit: satu untuk semua kode dan test setelah `bangun` selesai, satu untuk semua perbaikan setelah `review`, dan dokumennya disimpan otomatis oleh `setujui 3`. Pemindahan kode lama tetap commit tersendiri

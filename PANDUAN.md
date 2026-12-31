@@ -140,6 +140,100 @@ Untuk merencanakan fitur lain selama menunggu, tulis nama fiturnya: `/ena-lab-de
 - Bila dua PR mengubah file yang sama, dev-kit memberi tahu di awal. `setujui 3` berhenti bila PR-nya bentrok dengan yang sudah digabung, lengkap dengan cara menyelesaikannya.
 - Untuk menyalin file rahasia selain `.env`, daftarkan namanya di `.worktreeinclude`.
 
+## Mode koordinasi
+
+Dengan cara biasa, kamu mengetik setiap tahap di setiap repo. Dengan mode koordinasi, kamu cukup menyetujui kebutuhan dan rencana, lalu menjawab hal yang krusial. Sisanya dikerjakan worker.
+
+```
+/ena-lab-dev-kit:koordinasi pengingat-tugas
+```
+
+Perintah itu diketik di folder project inti setelah `setujui 2`. Dev-kit membagi PR dari `rencana.md`: satu worker untuk setiap repo, jadi backend dan frontend berjalan bersamaan. PR yang saling menunggu tetap berurutan.
+
+| Peran | Tugasnya |
+| --- | --- |
+| Koordinator | Claude di terminalmu. Memberi tahu bila ada yang perlu kamu jawab |
+| Worker backend dan frontend | Menulis test dan kode, menguji, memperbaiki temuan, lalu menyerahkan PR-nya |
+| Pemeriksa | Agent terpisah yang membaca kode worker, sama seperti di `review` |
+| Kamu | Menyetujui kebutuhan dan rencana, menjawab hal krusial, memeriksa gabungannya, dan merge ke branch utama |
+
+### Yang kamu izinkan saat menyalakannya
+
+- Worker commit dan push di branch PR-nya.
+- PR yang lolos digabung ke branch fitur. Skrip menjalankan lint dan seluruh test sendiri sebelum menggabungkan, jadi tidak hanya percaya pada laporan worker.
+
+Penggabungan ke branch utama tetap kamu yang melakukan, setelah `uji`, `review`, dan `setujui 3` untuk PR akhir. Fitur yang PR-nya langsung ke branch utama tidak digabung otomatis: worker berhenti dan menunggu `setujui 3`.
+
+### Yang ditanyakan kepadamu
+
+| Hal | Contoh |
+| --- | --- |
+| Kebutuhan atau kontrak berubah | Kolom baru di jawaban API |
+| Data bisa hilang | Migrasi yang menghapus kolom |
+| Celah keamanan serius | Temuan tinggi yang tidak bisa ditutup di PR itu |
+| Biaya atau library baru | Paket yang tidak ada di rencana |
+| Aturan atau test dilonggarkan | Test dihapus, atau CI diubah |
+| Pekerjaan buntu | Test tetap gagal setelah beberapa cara |
+
+Jawab dengan nomor pilihan, `/ena-lab-dev-kit:jawab T1 2`, atau dengan kalimat, `/ena-lab-dev-kit:jawab T1 pakai CSV saja`. Kalimat yang diawali "tidak" atau "jangan" berarti perubahannya ditolak. Worker lain tetap berjalan selama kamu belum menjawab. Hal kecil yang diputuskan worker tercatat di `pr/<pr>/keputusan.md`, jadi baca itu saat memeriksa PR akhir.
+
+### Yang perlu disiapkan
+
+- **Kepercayaan folder:** buka `claude` sekali di folder utama setiap repo dan pilih "Yes". Dev-kit memberi tahu bila belum.
+- **`.env`:** dev-kit tidak menyalinnya. Bila repo punya `.env`, perintah `cp` ditampilkan untuk kamu jalankan sekali per folder kerja.
+- **Kuota:** dua worker dan pemeriksanya berjalan bersamaan, jadi kuota Claude lebih cepat habis daripada cara biasa.
+- **Laptop:** worker berjalan di komputermu dan berhenti saat komputer mati atau tidur. Ketik `koordinasi` lagi untuk melanjutkan.
+
+### Melihat dan menghentikan
+
+- `/ena-lab-dev-kit:pantau` menampilkan "Perlu kamu jawab" dan keadaan setiap worker.
+- `claude attach <kode>` membuka percakapan worker. Kodenya ada di papan.
+- Izin yang ditanyakan dev-kit, misalnya membuka folder di luar repo, langsung ditolak untuk worker, lalu worker mencari cara lain. Izin yang diminta Claude Code sendiri tetap menunggu kamu. Isinya tampil di papan, dan kamu menjawabnya lewat `claude attach <kode>`.
+- `/ena-lab-dev-kit:koordinasi berhenti` mematikan mode. Pekerjaan yang belum selesai tetap ada di foldernya, dan semua aturan biasa berlaku lagi.
+
+Model dan izin worker bisa diatur di profil: `"koordinasi": { "model": "sonnet", "izin": "auto" }`. Tanpa itu, worker memakai model bawaanmu dan mode otomatis.
+
+## Memakai Herdr
+
+Herdr adalah aplikasi untuk menjalankan banyak terminal dan agent dalam satu jendela. Dev-kit bisa menampilkan papan, dokumen, diagram, dan mockup di sana. Ini pilihan: tanpa Herdr, `pantau` dan `lihat` tetap memakai browser.
+
+### Memasang sekali
+
+1. Pasang **Herdr desktop**, bukan versi terminalnya. Di Mac dengan chip Apple: `brew install --cask herdr-app`, atau unduh dari situs resminya. Untuk Mac Intel belum ada unduhan siap pakai.
+2. Buka aplikasinya, lalu buat space di folder project inti. Pengiriman data pemakaian menyala dari awal. Bila tidak mau, matikan di Settings, bagian Privacy.
+3. Buka Claude di terminal Herdr itu, lalu ketik:
+
+```
+/ena-lab-dev-kit:herdr
+```
+
+Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. Susunan lamamu tidak dihapus, dan `ctrl-shift-l` (di Mac bisa dicari lewat "Search or run") berpindah antar susunan. Ulangi perintah ini di setiap project inti, dan setelah dev-kit diperbarui.
+
+### Isi layar
+
+| Tempat | Isinya |
+| --- | --- |
+| Kiri | Koordinator dan para worker per project, beserta tahap dan hal yang ditunggu. Terminal lain ada di bawahnya |
+| Tengah | Sesi Claude yang sedang dibuka |
+| Kanan | Board semua worker. Saat satu worker dibuka, isinya rincian worker itu: Ringkas, Detail, dan Riwayat |
+| Atas | Tombol Perlu dijawab, Dokumen, Papan, Riwayat, Files, Changes, dan Board |
+
+- Klik satu worker untuk membuka sesinya di tengah. Izin yang diminta worker dijawab di sana.
+- Pertanyaan worker dijawab dengan tombol di board.
+- Klik "Koordinator" membuka Claude di project inti bila belum ada.
+- Menutup tab worker tidak menghentikan worker. Klik lagi untuk membukanya kembali. Bila sesinya sudah hilang, misalnya setelah laptop dimatikan, worker dilanjutkan dulu lalu sesinya dibuka.
+- Setelah worker selesai, tabnya menutup sendiri. Klik namanya di kiri untuk melihat rinciannya di board.
+- Widget di atas board menampilkan suasana hari menurut jam laptop, dan dua meteran batas paket Claude: sesi 5 jam dan mingguan. Garis tegak menandai waktu sekarang. Bila isinya sudah melewati garis itu, pemakaianmu lebih cepat daripada waktunya. Angkanya dibaca lewat `/usage` milik Claude Code, paling sering setiap lima menit dan tanpa memakai token, dari akun yang menjalankan worker.
+- Temanya terang. Bila tulisan Claude di tengah sulit dibaca, ketik `/theme` di Claude, lalu pilih "Auto (match terminal)" atau tema terang.
+- Dokumen dibuat saat kamu mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` atau menekan "Perbarui". Tombol "Buka di browser" menampilkan versi lengkapnya.
+
+### Yang perlu diketahui
+
+- Panel Herdr adalah program yang berjalan dengan izin akunmu, bukan di ruang tertutup. Panel dev-kit hanya membaca data di foldernya. Skrip dev-kit dan sesi Claude dijalankan saat kamu menekan tombol atau barisnya. Panel juga menutup tab worker yang sudah selesai, selama tidak ada program yang berjalan di sana.
+- Herdr tidak bisa menampilkan halaman web, jadi diagram dan mockup dipotret dulu. `lihat` menjalankan Chrome atau Edge tanpa jendela selama beberapa detik, dengan profil sementara. Bila keduanya tidak ada, gambarnya hanya bisa dilihat di browser.
+- Data panel ada di `~/.config/herdr-app/ena-dev-kit` dan tidak masuk Git. `/ena-lab-dev-kit:herdr lepas` menghapusnya dan mengembalikan tampilan Herdr sebelumnya.
+- Tombol jawaban berlaku sama dengan mengetik `jawab`, jadi tekan setelah membaca pilihannya.
+
 ## Nama branch
 
 Semua repo memakai aturan yang sama, dengan huruf kecil dan tanda hubung. Branch-nya dibuat dev-kit, jadi kamu tidak perlu mengetik namanya.

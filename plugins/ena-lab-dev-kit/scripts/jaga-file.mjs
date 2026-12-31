@@ -14,6 +14,7 @@ if (tujuan) {
   if (path.basename(file).toLowerCase() === FILE_PERSETUJUAN) {
     tolakHook(`${FILE_PERSETUJUAN} hanya ditulis oleh /ena-lab-dev-kit:setujui yang diketik manusia.`);
   }
+  if (path.basename(file) === "koordinasi.json") tolakHook("Catatan koordinasi hanya ditulis skrip dev-kit. Jawaban pengguna dicatat lewat /ena-lab-dev-kit:jawab yang diketik manusia.");
   if (/^hasil-(review|uji)\.md$/.test(path.basename(file)) && typeof masukan.content === "string") {
     const { salah } = rincianCelah(masukan.content);
     if (salah.length) tolakHook(pesanCelah(path.basename(file), salah));

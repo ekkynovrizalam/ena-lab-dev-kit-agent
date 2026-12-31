@@ -92,7 +92,7 @@
   function mockupBingkai(m) {
     const bingkai = el("iframe", { title: `Mockup ${m.judul}` });
     bingkai.setAttribute("sandbox", "allow-same-origin");
-    bingkai.addEventListener("load", () => sesuaikan(bingkai));
+    bingkai.addEventListener("load", () => { bingkai.dataset.siap = "1"; sesuaikan(bingkai); });
     bingkai.srcdoc = m.isi;
     return bingkai;
   }
@@ -111,11 +111,14 @@
 
   const semuaGambar = tambahTab("gambar", "Semua gambar", () => semuaGambar.querySelectorAll("iframe").forEach(sesuaikan));
   const tugas = [];
+  // Dibaca pemotret gambar untuk panel Herdr.
+  const daftarGambar = window.daftarGambar = [];
   if (data.urutan) {
     const wadah = el("div", { className: "gambar" });
     semuaGambar.append(el("figure", {}, el("h2", { textContent: "Urutan kerja dan statusnya" }),
       el("p", { textContent: "Panah penuh berarti harus digabung sebelum yang berikutnya dimulai. Panah putus-putus berarti boleh dikerjakan bersamaan, tetapi digabung belakangan. Status dibaca saat halaman ini dibuat." }),
       wadah, el("div", { className: "alat" }, el("button", { textContent: "Perbesar", onclick: () => perbesar(wadah) }))));
+    daftarGambar.push({ jenis: "urutan", judul: "Urutan kerja dan statusnya", penjelasan: "Panah penuh berarti harus digabung sebelum yang berikutnya dimulai. Panah putus-putus berarti boleh bersamaan, tetapi digabung belakangan.", el: wadah });
     tugas.push(() => gambarkan(wadah, data.urutan));
   }
   for (const d of data.dokumen) {
@@ -150,12 +153,18 @@
       pre.replaceWith(asal);
       const kembali = el("button", { textContent: `Baca di ${d.judul}`, onclick: () => { pilih(id); asal.scrollIntoView({ block: "center" }); } });
       semuaGambar.append(el("figure", {}, el("h2", { textContent: judul.replace(/^[\d.]+\s*/, "") }), ...(jelas ? [el("p", { textContent: jelas })] : []), diGambar, el("div", { className: "alat" }, tombol2, kembali)));
+      daftarGambar.push({ jenis: "diagram", judul: judul.replace(/^[\d.]+\s*/, ""), kode: teks, el: diGambar });
       tugas.push(() => gambarkan(diDokumen, teks), () => gambarkan(diGambar, teks));
     }
   }
-  for (const m of data.mockup) semuaGambar.append(el("figure", {}, el("h2", { textContent: `Mockup: ${m.judul}` }), mockupBingkai(m)));
+  for (const m of data.mockup) {
+    const bingkai = mockupBingkai(m);
+    daftarGambar.push({ jenis: "mockup", judul: `Mockup: ${m.judul}`, el: bingkai });
+    tugas.push(() => new Promise((r) => (bingkai.dataset.siap ? r() : bingkai.addEventListener("load", r))));
+    semuaGambar.append(el("figure", {}, el("h2", { textContent: `Mockup: ${m.judul}` }), bingkai));
+  }
   if (!semuaGambar.children.length) semuaGambar.append(el("p", { textContent: "Belum ada diagram atau mockup untuk fitur ini." }));
   addEventListener("resize", () => semuaGambar.querySelectorAll("iframe").forEach(sesuaikan));
   pilih("gambar");
-  tugas.reduce((p, t) => p.then(t), Promise.resolve());
+  tugas.reduce((p, t) => p.then(t), Promise.resolve()).finally(() => { document.documentElement.dataset.siap = "1"; });
 })();

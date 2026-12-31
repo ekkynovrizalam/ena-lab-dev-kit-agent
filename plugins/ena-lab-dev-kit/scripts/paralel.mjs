@@ -4,59 +4,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { siapkanBahan } from "./bahan-bersamaan.mjs";
 import { kabarBersamaan } from "./bersamaan.mjs";
-import { daftarFolder, folderCatatan, folderUtama, kutip, pegangKunci } from "./folder.mjs";
-import { claudeTerbuka, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
-import { FOLDER_FITUR, Tolak, akarRepo, bacaProfil, cocokGlob, git, gitAtauNull, jalankan, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil } from "./lib.mjs";
+import { folderUtama, kutip, pegangKunci } from "./folder.mjs";
+import { alasanDipakai, asli, bacaDaftar, belumDipakai, bukaFolder, fileDaftar, filePribadi, folderDevKit, hapusBranchKosong, rujukan } from "./folder-kerja.mjs";
+import { claudeTerbuka, tulisUtuh } from "./kemajuan.mjs";
+import { Tolak, akarRepo, bacaProfil, gitAtauNull, jalankan, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
 import { repoTerkait } from "./pasangan.mjs";
-import { pekerjaanBranchIni, versiTerbaru } from "./alur.mjs";
+import { versiTerbaru } from "./alur.mjs";
 import { ambilTerbaru, bacaAktif, branchUtama, catatAktif, catatanGagalAmbil } from "./pr-aktif.mjs";
 import { asalPr, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchMemuat, versiResmi } from "./sumber.mjs";
-import { adalahTemuan, semuaTemuan } from "./temuan.mjs";
 import { bacaUrutan, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
-
-const MAKS_BAWAAN = 3;
-const asli = (p) => (fs.existsSync(p) ? fs.realpathSync(p) : path.resolve(p));
-const fileDaftar = (akar) => path.join(folderCatatan(akar), "paralel.json");
-const bacaDaftar = (akar) => (fs.existsSync(fileDaftar(akar)) ? JSON.parse(fs.readFileSync(fileDaftar(akar), "utf8")) : []);
-// Hanya folder yang dibuat dev-kit. Folder kerja yang dibuat orang dengan cara lain tidak disentuh.
-const folderDevKit = (akar) => daftarFolder(akar).filter((f) => bacaDaftar(akar).some((d) => asli(d) === asli(f.jalur)));
-
-// File yang tidak ikut Git tetapi dibutuhkan untuk menjalankan aplikasi. Isinya tidak pernah dibaca atau ditampilkan.
-function filePribadi(jalur) {
-  const daftar = path.join(jalur, ".worktreeinclude");
-  const pola = fs.existsSync(daftar) ? fs.readFileSync(daftar, "utf8").split(/\r?\n/).map((b) => b.trim()).filter((b) => b && !b.startsWith("#")) : [];
-  const semua = (gitAtauNull(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], jalur) ?? "").split("\0").filter((f) => f && !f.endsWith("/"));
-  return semua.filter((f) => /^\.env(\.|$)/.test(path.basename(f)) || cocokGlob(f, pola) || cocokGlob(path.basename(f), pola.filter((p) => !p.includes("/"))));
-}
-
-// Folder yang sudah disiapkan tetapi belum dipakai: branch-nya belum pernah berubah sejak dibuka, dan tidak ada file yang ditulis.
-function belumDipakai(f) {
-  const jejak = f.branch ? gitAtauNull(["reflog", "show", "--format=%H", `refs/heads/${f.branch}`, "--"], f.jalur) : null;
-  return Boolean(jejak) && jejak.split("\n").length === 1 && !git(["status", "--porcelain"], f.jalur).trim();
-}
-
-// Branch yang tidak jadi dipakai dihapus juga, supaya PR-nya kembali tercatat belum dimulai. Yang isinya hanya ada di situ dibiarkan.
-function hapusBranchKosong(akar, branch) {
-  const lain = (gitAtauNull(["for-each-ref", "--format=%(refname)", "--contains", `refs/heads/${branch}`, "refs/heads", "refs/remotes"], akar) ?? "").split("\n").filter((r) => r && r !== `refs/heads/${branch}`);
-  const punyaServer = gitAtauNull(["config", `branch.${branch}.merge`], akar);
-  return lain.length > 0 && !punyaServer && gitAtauNull(["branch", "--quiet", "-D", branch], akar) !== null;
-}
-
-// Folder boleh dipakai lagi atau dihapus bila pekerjaannya sudah digabung dan tidak ada yang tertinggal di dalamnya.
-function alasanDipakai(akar, f) {
-  if (sesiLainDiFolder(f.jalur, null)) return "Claude masih bekerja di sana";
-  const belum = git(["status", "--porcelain"], f.jalur).split("\n").filter(Boolean).length;
-  if (belum) return `ada ${belum} file yang belum di-commit`;
-  const profil = bacaProfil(f.jalur);
-  if (!profil || !f.branch) return "branch-nya tidak dikenali";
-  const { fitur, id } = pekerjaanBranchIni(f.jalur);
-  if (id && adalahTemuan(id)) return semuaTemuan(f.jalur, profil).daftar.find((t) => t.id === id)?.beres ? null : `${id} belum digabung`;
-  if (id) return statusUrutan(f.jalur, profil, fitur).pr.find((p) => p.id === id)?.status === "digabung" ? null : `${id} belum digabung`;
-  const digabung = [`origin/${branchUtama(profil)}`, branchUtama(profil)].some((r) => gitAtauNull(["merge-base", "--is-ancestor", "HEAD", r], f.jalur) !== null);
-  return digabung ? null : `branch ${f.branch} belum digabung`;
-}
 
 function tutup(akar) {
   const daftar = folderDevKit(akar);
@@ -76,29 +34,6 @@ function tutup(akar) {
     return `- ${nama} dihapus. Branch ${f.branch} tetap ada.`;
   });
   console.log(`Folder kerja tambahan:\n${hasil.join("\n")}`);
-}
-
-// Folder lama yang sudah bebas dipakai lagi, supaya dependensinya tidak perlu dipasang ulang.
-function bukaFolder(akar, profil, branch, asal) {
-  const utama = folderUtama(akar);
-  const milikKita = folderDevKit(akar).filter((f) => asli(f.jalur) !== asli(akar));
-  const bebas = milikKita.find((f) => !belumDipakai(f) && alasanDipakai(akar, f) === null);
-  const maks = profil.paralel?.maks ?? MAKS_BAWAAN;
-  if (!bebas && milikKita.length + (asli(utama) === asli(akar) ? 1 : 2) >= maks) {
-    throw new Tolak(`Sudah ada ${maks} folder yang dipakai bersamaan:\n${[{ jalur: utama }, ...folderDevKit(akar)].map((f) => `- ${f.jalur}`).join("\n")}\nSelesaikan salah satunya dulu. Batasnya bisa diubah di "paralel": { "maks": ${maks} } pada profil.`);
-  }
-  const buat = asal ? ["--no-track", "-c", branch, asal] : [branch];
-  if (bebas) {
-    git(["switch", "--quiet", ...buat], bebas.jalur);
-    return { jalur: bebas.jalur, lama: true };
-  }
-  let n = 2;
-  while (fs.existsSync(`${utama}-${n}`)) n++;
-  const jalur = `${utama}-${n}`;
-  gitAtauNull(["worktree", "prune"], akar);
-  git(["worktree", "add", "--quiet", ...(asal ? ["--no-track", "-b", branch, jalur, asal] : [jalur, branch])], akar);
-  tulisUtuh(fileDaftar(akar), JSON.stringify([...bacaDaftar(akar), jalur]));
-  return { jalur, lama: false };
 }
 
 function petunjuk(akar, { jalur, lama, siap }, perintah) {
@@ -122,9 +57,6 @@ function petunjuk(akar, { jalur, lama, siap }, perintah) {
     "\nYang masih dipakai bersama oleh semua folder: port, database lokal, dan Docker. Jalankan aplikasi, migrasi, dan test yang memakai database di satu folder dulu, atau beri port dan database yang berbeda.",
   ].join("\n"));
 }
-
-// Folder kerja yang memuat dokumen fitur ini dengan rencana yang sudah disetujui.
-const rujukan = (akar, fitur) => [akar, ...daftarFolder(akar).map((f) => f.jalur)].find((j) => fs.existsSync(path.join(j, FOLDER_FITUR, fitur)));
 
 // PR yang akan dipilih bangun di folder itu, supaya kodenya bisa diperiksa sebelum terminalnya dibuka.
 function periksaPrPertama(akar, jalur, fitur) {

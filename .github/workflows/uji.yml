@@ -19,3 +19,7 @@ jobs:
           node-version: 22
       - run: node --test uji/pengaman.test.mjs uji/pasangan.test.mjs uji/wilayah.test.mjs uji/perintah.test.mjs uji/gambar.test.mjs uji/urutan.test.mjs uji/kumpul.test.mjs uji/jenis-uji.test.mjs uji/commit.test.mjs uji/paralel.test.mjs uji/temuan.test.mjs
         working-directory: plugins/ena-lab-dev-kit
+      # Pengganti perintah claude dan herdr di test ini memakai baris #!, yang tidak dikenal Windows.
+      - if: runner.os != 'Windows'
+        run: node --test uji/koordinasi.test.mjs uji/herdr.test.mjs
+        working-directory: plugins/ena-lab-dev-kit

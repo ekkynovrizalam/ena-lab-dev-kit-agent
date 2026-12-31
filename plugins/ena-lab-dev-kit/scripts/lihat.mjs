@@ -1,10 +1,13 @@
 // Membuat satu halaman HTML berisi dokumen, diagram, dan mockup sebuah fitur, supaya bisa ditinjau di browser.
-// Pemakaian: node lihat.mjs <fitur> [--buka]
+// Pemakaian: node lihat.mjs <fitur> [--buka | --browser | --herdr]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bukaDiBrowser } from "./buka.mjs";
 import { folderCatatanSendiri } from "./folder.mjs";
+import { tulisDokumenHerdr } from "./dokumen-herdr.mjs";
+import { bukaDiHerdr, saranHerdr } from "./herdr.mjs";
+import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { dokumenMd, isiPihakKetiga, periksaGambar } from "./gambar.mjs";
 import {
   DOKUMEN_UJI, FILE_STATUS, FOLDER_FITUR, FOLDER_PR, NAMA_GERBANG, Tolak, akarRepo, bacaPersetujuan, daftarMockup, jalankan, periksaNamaFitur, statusGerbang, wajibProfil,
@@ -34,7 +37,7 @@ function gambarDokumen(folder, teks) {
 
 const hasilPr = (folder) => {
   const pr = path.join(folder, FOLDER_PR);
-  return fs.existsSync(pr) ? fs.readdirSync(pr).flatMap((d) => DOKUMEN_UJI.filter((n) => fs.existsSync(path.join(pr, d, n))).map((n) => `${FOLDER_PR}/${d}/${n}`)) : [];
+  return fs.existsSync(pr) ? fs.readdirSync(pr).flatMap((d) => [...DOKUMEN_UJI, "keputusan.md"].filter((n) => fs.existsSync(path.join(pr, d, n))).map((n) => `${FOLDER_PR}/${d}/${n}`)) : [];
 };
 
 // Urutan PR digambar dari tabel di rencana.md, satu kotak besar per repo.
@@ -96,9 +99,14 @@ jalankan(async () => {
   fs.mkdirSync(tujuan, { recursive: true });
   const file = path.join(tujuan, `tinjau-${fitur}.html`);
   fs.writeFileSync(file, html);
-  if (process.argv.includes("--buka")) bukaDiBrowser(file);
+  const pusat = pusatKoordinasi(akar, profil);
+  const herdr = process.argv.some((a) => ["--buka", "--herdr"].includes(a)) ? await tulisDokumenHerdr(pusat, { fitur, repo: profil.nama, akar, halaman: file, dokumen, gerbang }) : null;
+  const diHerdr = herdr !== null && process.argv.includes("--buka") && bukaDiHerdr(pusat, { bagian: "dokumen", dokumen: herdr });
+  if (process.argv.includes("--browser") || (process.argv.includes("--buka") && !diHerdr)) bukaDiBrowser(file);
+  if (diHerdr) console.log("Dibuka di panel Herdr.");
   console.log(`Halaman tinjau: ${pathToFileURL(file).href}`);
   console.log(`Isinya: ${dokumen.map((d) => d.judul).join(", ")}, dan ${mockup.length} mockup layar.`);
+  if (saranHerdr(pusat)) console.log(saranHerdr(pusat));
   if (gagal) console.log(gagal);
   if (salah.length) console.log(`Gambar yang bermasalah:\n${salah.map((s) => `- ${s}`).join("\n")}`);
 });

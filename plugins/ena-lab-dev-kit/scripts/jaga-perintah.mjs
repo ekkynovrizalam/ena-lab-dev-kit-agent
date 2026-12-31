@@ -5,7 +5,8 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { cariBuang } from "./buang-perubahan.mjs";
-import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
+import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tolakHook } from "./lib.mjs";
+import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
 import { salahNamaBranch } from "./nama-branch.mjs";
 import { buatPemeriksa, bukaTilde, jalurAsli, pesanIzin } from "./wilayah.mjs";
@@ -200,9 +201,9 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
 
     const gabung = kata.join(" ");
-    if (/(setujui|sambungkan|sinkron|cek-urutan|paralel|jalankan-perintah)\.mjs/.test(gabung)) return "SETUJUI";
+    if (/(setujui|sambungkan|sinkron|cek-urutan|paralel|jalankan-perintah|koordinasi|putar|pekerja|gabung-bagian|koordinasi-data|herdr)\.mjs/.test(gabung)) return "SETUJUI";
     // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
-    if (kata.some((t) => nama(t) === "claude") && /setujui|sambungkan/.test(teks)) return "SETUJUI";
+    if (kata.some((t) => nama(t) === "claude") && /setujui|sambungkan|koordinasi|jawab|kerjakan|dangerously|bypassPermissions/.test(teks)) return "SETUJUI";
 
     for (let i = 0; i < kata.length; i++) {
       const n = nama(kata[i]);
@@ -222,6 +223,8 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     }
     if (kata.some((t) => t.includes(FILE_PERSETUJUAN)) && nama(kata[0]) !== "git") return "PERSETUJUAN";
   }
+  // Catatan mode koordinasi memuat jawaban pengguna, jadi hanya boleh dibaca.
+  if (/koordinasi\.json/.test(teks) && !segmen.every((s) => !s.some((t) => /koordinasi\.json/.test(t)) || (PEMBACA.has(nama(s[0])) && !s.some((t) => />/.test(t))))) return "PERSETUJUAN";
   // Pengalihan ke file persetujuan, termasuk dari echo atau cat.
   if (new RegExp(`>\\s*["']?[^\\s"'|;&]*${FILE_PERSETUJUAN.replace(".", "\\.")}`).test(teks)) return "PERSETUJUAN";
   return null;
@@ -301,17 +304,17 @@ function cariHapusDokumen(teks, akar, awal, tingkat = 0) {
 const { tool_input: masukan = {}, cwd = process.cwd(), session_id: sesi } = masukanHook();
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
-  tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
+  tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Begitu juga koordinasi dan jawab. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");
 }
 if (hasil) {
   tolakHook(`${hasil} diblokir. Commit, push, tag, dan merge untuk kode dikerjakan manusia. Siapkan pesan commit dan perintahnya sebagai teks, lalu minta pengguna menjalankannya. Jangan cari jalan lain.`);
 }
 
 const hapus = cariHapusDokumen(String(masukan.command ?? ""), gitAtauNull(["rev-parse", "--show-toplevel"], cwd), cwd);
-if (hapus) tanyaHook(`Claude ingin menghapus atau memindahkan ${hapus}, yang memuat dokumen fitur. Izinkan hanya bila kamu memang memintanya.`);
+if (hapus) tanyaAtauTolak(`Claude ingin menghapus atau memindahkan ${hapus}, yang memuat dokumen fitur. Izinkan hanya bila kamu memang memintanya.`, { cwd, sesi });
 
 const buang = cariBuang(buangHeredoc(String(masukan.command ?? "")), pecah, cwd);
-if (buang) tanyaHook(`Claude ingin membuang perubahan yang belum di-commit di: ${buang.slice(0, 5).join(", ")}${buang.length > 5 ? `, dan ${buang.length - 5} lainnya` : ""}. Isinya tidak bisa dikembalikan.`);
+if (buang) tanyaAtauTolak(`Claude ingin membuang perubahan yang belum di-commit di: ${buang.slice(0, 5).join(", ")}${buang.length > 5 ? `, dan ${buang.length - 5} lainnya` : ""}. Isinya tidak bisa dikembalikan.`, { cwd, sesi });
 
 // Branch yang dibuat agent mengikuti aturan nama yang sama dengan yang dibuat dev-kit.
 function branchSalahAwalan(teks) {
@@ -343,7 +346,7 @@ if (seharusnya) tolakHook(seharusnya);
 
 const periksa = buatPemeriksa(cwd);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
-if (luar) tanyaHook(pesanIzin(luar));
+if (luar) tanyaAtauTolak(pesanIzin(luar), { cwd, sesi });
 
 // PR boleh dibuat Claude bila diminta. Commit, push, dan merge di perintah yang sama sudah ditolak di atas.
 for (const args of buatPr) {

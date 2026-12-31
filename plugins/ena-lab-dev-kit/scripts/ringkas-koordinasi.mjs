@@ -1,0 +1,44 @@
+// Ringkasan mode koordinasi untuk papan, terminal, dan panel Herdr.
+import path from "node:path";
+import { kutip } from "./folder.mjs";
+import { JENIS_TANYA, bacaKoordinasi, tanyaTerbuka } from "./koordinasi-data.mjs";
+
+const TULISAN = {
+  jalan: "bekerja", bertanya: "menunggu jawabanmu", selesai: "selesai dan sudah digabung", "siap-manusia": "selesai, menunggu kamu",
+  "menunggu-gabung": "selesai, menunggu PR lain digabung", "gagal-mulai": "belum bisa dimulai", "menunggu-file": "menunggu file pribadi disalin",
+};
+
+// Sesi worker hanya terlihat dari akun Claude yang memulainya.
+// Akun bawaan juga ditulis bila terminal pengguna memakai akun lain. Dibaca di awal, karena putaran menggantinya.
+const AKUN_TERMINAL = process.env.CLAUDE_CONFIG_DIR;
+const akun = (d) => (d.lingkungan?.CLAUDE_CONFIG_DIR ? `CLAUDE_CONFIG_DIR=${kutip(d.lingkungan.CLAUDE_CONFIG_DIR)} ` : AKUN_TERMINAL ? "env -u CLAUDE_CONFIG_DIR " : "");
+
+// Hanya fitur yang modenya menyala. perlu berisi hal yang menunggu tindakan pengguna, yang paling penting lebih dulu.
+export function ringkasKoordinasi(pusat) {
+  const worker = [];
+  const perlu = [];
+  for (const [fitur, d] of Object.entries(bacaKoordinasi(pusat)).filter(([, x]) => x.aktif)) {
+    for (const t of tanyaTerbuka(d)) {
+      perlu.push({ fitur, pr: t.pr, nomor: t.nomor, judul: JENIS_TANYA[t.jenis], isi: t.isi, pilihan: t.pilihan, saran: t.saran, perintah: `/ena-lab-dev-kit:jawab ${t.nomor} <nomor pilihan atau jawabanmu>` });
+    }
+    for (const [id, t] of Object.entries(d.pr)) {
+      const dilihat = t.keadaan === "jalan" && t.perluDilihat;
+      worker.push({ fitur, id, repo: t.repo, isi: t.isi, keadaan: t.keadaan, dilihat: Boolean(dilihat), status: dilihat ? `berhenti di sesinya: ${t.perluDilihat}` : TULISAN[t.keadaan] ?? t.keadaan, folder: t.folder, mulai: t.mulai, pada: t.selesai ?? t.mulai, idLatar: t.ditutup ? null : t.idLatar, laporan: t.laporan, akun: d.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat: t.idLatar && !t.ditutup ? `${akun(d)}claude attach ${t.idLatar}` : null });
+      if (dilihat) perlu.push({ fitur, pr: id, judul: "Worker menunggu di sesinya", sesi: true, isi: t.izin ? `${id} meminta izin menjalankan ${t.izin}` : `${id} meminta izin atau masukan: ${t.perluDilihat}.`, perintah: `${akun(d)}claude attach ${t.idLatar}` });
+      if (t.keadaan === "menunggu-file") perlu.push({ fitur, pr: id, judul: "Salin file pribadi", isi: `Dev-kit tidak menyalin file seperti .env. Setelah disalin, ketik /ena-lab-dev-kit:koordinasi ${fitur}`, perintah: t.salin.join("\n"), ulangi: "Sudah saya salin" });
+      if (t.keadaan === "gagal-mulai") perlu.push({ fitur, pr: id, judul: "Worker belum bisa dimulai", isi: t.sebab, perintah: `/ena-lab-dev-kit:koordinasi ${fitur}`, ulangi: "Coba lagi" });
+      if (t.keadaan === "siap-manusia") perlu.push({ fitur, pr: id, judul: "Menunggu gerbang 3", isi: `Buka Claude di folder ${path.basename(t.folder)}, baca perubahannya, lalu setujui.`, perintah: `/ena-lab-dev-kit:setujui 3 ${fitur}` });
+    }
+  }
+  return { worker, perlu };
+}
+
+export function teksKoordinasi({ worker, perlu }) {
+  if (!worker.length && !perlu.length) return "";
+  return [
+    `Perlu kamu jawab (${perlu.length})`,
+    ...perlu.map((p) => [`- ${p.nomor ? `${p.nomor} ` : ""}${p.judul}, ${p.fitur} ${p.pr}: ${p.isi}`, ...(p.pilihan ?? []).map((x, i) => `  ${i + 1}. ${x}${p.saran === i + 1 ? " (disarankan)" : ""}`), `  ${p.perintah.replace(/\n/g, "\n  ")}`].join("\n")),
+    `Worker (${worker.length})`,
+    ...worker.map((w) => `- ${w.id} (${w.repo}) ${w.isi}: ${w.status}${w.idLatar && w.keadaan === "jalan" ? `, lihat dengan: ${w.lihat}` : ""}`),
+  ].join("\n");
+}

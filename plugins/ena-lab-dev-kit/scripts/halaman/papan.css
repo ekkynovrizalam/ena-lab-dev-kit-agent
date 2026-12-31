@@ -1,6 +1,12 @@
 .redup { color: var(--redup); font-size: .9rem; }
 header .redup { margin: 0; }
 #putus { margin: 14px 0 0; padding: 10px 14px; background: #ffe2a8; font-weight: 600; }
+#perlu:not(:empty) { margin-bottom: 28px; }
+#perlu ul { margin: 0; padding: 0; list-style: none; }
+#perlu ul > li { padding: 14px 0; border-top: 1px solid var(--garis); overflow-wrap: anywhere; }
+#perlu h2 { margin: 28px 0 8px; font-size: 1.1rem; }
+#perlu h2 span { color: var(--redup); font-weight: 400; }
+#perlu ol { margin: 6px 0; padding-left: 1.4em; font-size: .94rem; }
 #papan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 #papan section h2 { margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--teks); font-size: 1.1rem; }
 #papan h2 span { color: var(--redup); font-weight: 400; }

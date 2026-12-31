@@ -26,7 +26,15 @@ function kartuHtml(k) {
 ${k.kabar ? `<p class="kabar">${aman(k.kabar)}</p>` : ""}${file}${k.terputus ? `<p>${aman(lanjutkan(k))}</p>` : ""}</li>`;
 }
 
-export function halamanPapan({ inti, kartu, riwayat }) {
+// Hal yang menunggu pengguna di mode koordinasi, beserta worker yang sedang berjalan.
+function koordinasiHtml({ perlu, worker }) {
+  if (!perlu.length && !worker.length) return "";
+  const item = perlu.map((p) => `<li class="kartu"><h3>${p.nomor ? `${aman(p.nomor)} ` : ""}${aman(p.judul)}</h3><p class="redup">${aman(p.fitur)} · ${aman(p.pr)}</p><p>${aman(p.isi)}</p>${p.pilihan ? `<ol>${p.pilihan.map((x, i) => `<li>${aman(x)}${p.saran === i + 1 ? " <span class=\"redup\">(disarankan)</span>" : ""}</li>`).join("")}</ol>` : ""}<p><code>${aman(p.perintah).replace(/\n/g, "<br>")}</code></p></li>`).join("");
+  const baris = worker.map((w) => `<tr><td>${aman(w.id)}</td><td>${aman(w.repo)}</td><td>${aman(w.isi)}</td><td>${aman(w.status)}</td></tr>`).join("");
+  return `<section id="perlu"><h2>Perlu kamu jawab <span>${perlu.length}</span></h2><ul>${item || '<li class="redup">Tidak ada. Worker berjalan sendiri.</li>'}</ul></section><h2>Worker</h2><div class="tabel"><table><thead><tr><th>PR</th><th>Repo</th><th>Isi</th><th>Keadaan</th></tr></thead><tbody>${baris || '<tr><td colspan="4">Belum ada worker.</td></tr>'}</tbody></table></div>`;
+}
+
+export function halamanPapan({ inti, kartu, riwayat, koordinasi }) {
   const kolom = Object.entries(KOLOM).map(([kunci, judul]) => {
     const isi = kartu.filter((k) => k.kolom === kunci).sort((a, b) => Number(b.terputus) - Number(a.terputus));
     return `<section><h2>${judul} <span>${isi.length}</span></h2><ul>${isi.map(kartuHtml).join("") || `<li class="redup">${KOSONG[kunci]}</li>`}</ul></section>`;
@@ -34,7 +42,7 @@ export function halamanPapan({ inti, kartu, riwayat }) {
   const baris = riwayat.slice(0, MAKS_RIWAYAT).map((r) => `<tr><td>${aman(jam(r.pada))}</td><td>${aman(r.repo)}</td><td>${aman([r.fitur, r.pr === "-" ? "" : r.pr].filter(Boolean).join(" "))}</td><td>${aman(r.teks)}</td></tr>`).join("");
   const putus = kartu.filter((k) => terputus(k.sesi) && k.terputus).length;
   const bagian = {
-    INTI: aman(inti), DETIK: DETIK_MUAT_ULANG, MENIT: MENIT_TANPA_KABAR, WAKTU: aman(jam(new Date())), KOLOM: kolom,
+    INTI: aman(inti), DETIK: DETIK_MUAT_ULANG, MENIT: MENIT_TANPA_KABAR, WAKTU: aman(jam(new Date())), KOLOM: kolom, KOORDINASI: koordinasiHtml(koordinasi),
     PUTUS: putus ? `<p id="putus" role="status">${putus} pekerjaan terputus. Lihat kolom Diproses.</p>` : '<p id="putus" role="status" hidden></p>',
     RIWAYAT: baris || '<tr><td colspan="4">Belum ada riwayat.</td></tr>',
     GAYA: ["halaman.css", "papan.css"].map((f) => fs.readFileSync(path.join(HALAMAN, f), "utf8")).join("\n"),
