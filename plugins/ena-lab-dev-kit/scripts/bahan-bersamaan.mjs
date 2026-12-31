@@ -6,11 +6,11 @@ import path from "node:path";
 import { dasarPr, pekerjaanBranchIni } from "./alur.mjs";
 import { catatanPeriksa } from "./catatan-periksa.mjs";
 import { daftarFolder, folderCatatan, folderTambahan } from "./folder.mjs";
-import { FOLDER_FITUR, abaikanDiGit, bacaProfil, berkasDokumen, filePerubahan, git, gitAtauNull } from "./lib.mjs";
+import { FOLDER_FITUR, abaikanDiGit, bacaProfil, berkasDokumen, filePerubahan, git, gitAtauNull, jalurNyata } from "./lib.mjs";
 import { berkasPr } from "./urutan.mjs";
 
 export const JUDUL_PERIKSA = "PERIKSA KODE DULU";
-const asli = (p) => fs.realpathSync(p);
+const asli = (p) => jalurNyata(p);
 const aman = (f) => !berkasDokumen(f) && !/^\.env(\.|$)/.test(path.basename(f));
 
 // Folder yang bisa dibaca agent dari tempat Claude dibuka. Folder Git milik folder kerja tambahan ada di luar jangkauannya.

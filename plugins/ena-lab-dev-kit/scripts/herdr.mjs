@@ -13,7 +13,7 @@ import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { bacaPemakaian, segarkanPemakaian } from "./pemakaian.mjs";
 import { perintahClaude } from "./pekerja.mjs";
 import { semuaProyek } from "./proyek.mjs";
-import { Tolak, akarRepo, jalankan, wajibProfil } from "./lib.mjs";
+import { Tolak, akarRepo, jalankan, jalurNyata, wajibProfil } from "./lib.mjs";
 
 const SKRIP = path.dirname(fileURLToPath(import.meta.url));
 const PANEL = "ena-dev-kit";
@@ -39,7 +39,7 @@ export function folderHerdr(pusat) {
 // Letak Node ikut dicatat, karena aplikasi desktop tidak selalu memakai PATH yang sama dengan terminal.
 export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, riwayat, koordinasi }) {
   // Papan bisa disusun dari folder worker. Yang ditulis tetap folder utama project intinya.
-  const pusat = fs.realpathSync(folderUtama(letak));
+  const pusat = jalurNyata(folderUtama(letak));
   const tujuan = folderHerdr(pusat);
   if (!tujuan) return;
   tulisUtuh(path.join(tujuan.folder, "papan.json"), JSON.stringify({
@@ -88,7 +88,7 @@ function tutupTabLama(proyek) {
 
 // Mencatat satu project di panel yang sudah terpasang.
 function daftarkan(pusat, rumah, sebelumnya) {
-  const tanda = crypto.createHash("sha256").update(fs.realpathSync(pusat)).digest("hex").slice(0, 6);
+  const tanda = crypto.createHash("sha256").update(jalurNyata(pusat)).digest("hex").slice(0, 6);
   const nama = wajibProfil(pusat).nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
   const proyek = `${nama}-${tanda}`;
   tulisUtuh(letakCatatan(pusat), JSON.stringify({ rumah, proyek, sebelumnya }));
@@ -118,7 +118,7 @@ export function lingkunganPanel() {
 export async function samakanHerdr(folder) {
   const rumah = rumahHerdr();
   if (!fs.existsSync(path.join(rumah, "mods", PANEL)) || !bacaDaftar(rumah).length) return;
-  catatLetakKoordinator(rumah, { folder: fs.realpathSync(folder), terminal: process.env.HC_TERMINAL_ID ?? null });
+  catatLetakKoordinator(rumah, { folder: jalurNyata(folder), terminal: process.env.HC_TERMINAL_ID ?? null });
   const [{ susunPapan }, { tulisPapan }] = await Promise.all([import("./papan.mjs"), import("./tulis-papan.mjs")]);
   for (const { pusat } of semuaProyek()) {
     if (!fs.existsSync(letakCatatan(pusat))) daftarkan(pusat, rumah, "main");
@@ -137,7 +137,7 @@ function pasang(pusat) {
   tulisUtuh(path.join(rumah, "themes", `${PANEL}.json`), fs.readFileSync(path.join(asal, "tema.json"), "utf8"));
   const proyek = daftarkan(pusat, rumah, susunanLama(rumah) ?? sebelumnya ?? "main");
   // Catatan yang sudah ada menang. Yang belum tertulis, misalnya dari versi lama, dilengkapi.
-  catatLetakKoordinator(rumah, { folder: fs.realpathSync(pusat), ...bacaLetakKoordinator(rumah) });
+  catatLetakKoordinator(rumah, { folder: jalurNyata(pusat), ...bacaLetakKoordinator(rumah) });
   // Susunan ditulis terakhir, karena Herdr langsung memuat panel yang disebut di dalamnya.
   tulisUtuh(path.join(rumah, "layouts", `${PANEL}.json`), fs.readFileSync(path.join(asal, "susunan.json"), "utf8"));
   tutupTabLama(proyek);
@@ -161,7 +161,7 @@ function lepas(pusat) {
   console.log(`Project ini dilepas dari Herdr. pantau dan lihat kembali memakai browser.${sisa.length ? " Susunan dev-kit tetap ada untuk project lain." : " Tampilan Herdr kembali seperti sebelum dipasang."}`);
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) {
+if (process.argv[1] && jalurNyata(process.argv[1]) === jalurNyata(fileURLToPath(import.meta.url))) {
   jalankan(async () => {
     const akar = akarRepo();
     const profil = wajibProfil(akar);

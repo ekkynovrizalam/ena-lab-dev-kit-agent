@@ -1,5 +1,10 @@
 # Catatan perubahan
 
+## 0.18.1
+
+- Pengaman tidak lagi lolos bila jalur foldernya ditulis dengan huruf besar-kecil yang berbeda (Mac dan Windows) atau dengan nama pendek Windows seperti `RUNNER~1`. Sebelumnya Claude bisa mengubah repo terkait atau menghapus dokumen fitur tanpa ditanya
+- Di Windows, test-writer tidak lagi ditolak saat menulis di folder test, dan folder yang sudah kamu izinkan tidak lagi meminta izin
+
 ## 0.18.0
 
 - Claude boleh commit dan push sendiri di branch kerja. Merge, tag, force push, serta commit dan push langsung di branch utama tetap oleh manusia. Worker tetap memakai skripnya, yang memeriksa hal krusial lebih dulu. Untuk project yang sudah ada, hapus `"Bash(git commit *)"` dan `"Bash(git push *)"` dari `.claude/settings.json`

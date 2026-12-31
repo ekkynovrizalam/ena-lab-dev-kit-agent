@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { folderCatatan } from "./folder.mjs";
 import { tulisUtuh } from "./kemajuan.mjs";
 import { bacaKoordinasi } from "./koordinasi-data.mjs";
-import { jalankan, wajibProfil } from "./lib.mjs";
+import { jalankan, jalurNyata, wajibProfil } from "./lib.mjs";
 import { pakaiLingkungan } from "./pekerja.mjs";
 
 const SEGAR = 5 * 60000;
@@ -89,4 +89,4 @@ async function ambil(pusat) {
   tulisPapan(susunPapan(pusat, wajibProfil(pusat)));
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))) jalankan(() => ambil(path.resolve(process.argv[2])));
+if (process.argv[1] && jalurNyata(process.argv[1]) === jalurNyata(fileURLToPath(import.meta.url))) jalankan(() => ambil(path.resolve(process.argv[2])));

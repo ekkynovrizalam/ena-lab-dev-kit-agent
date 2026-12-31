@@ -1,7 +1,6 @@
 // Hook PreToolUse untuk Edit dan Write.
-import fs from "node:fs";
 import path from "node:path";
-import { FILE_PERSETUJUAN, bacaProfil, cocokGlob, gitAtauNull, masukanHook, tolakHook } from "./lib.mjs";
+import { FILE_PERSETUJUAN, bacaProfil, cocokGlob, gitAtauNull, jalurNyata, masukanHook, tolakHook } from "./lib.mjs";
 import { pesanCelah, rincianCelah } from "./celah.mjs";
 import { daftarFolder } from "./folder.mjs";
 import { repoTerkait } from "./pasangan.mjs";
@@ -27,10 +26,10 @@ if (tujuan) {
   const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
   const profil = akar && bacaProfil(akar);
   // Folder kerja lain milik repo ini sedang dipakai PR lain, di terminal lain.
-  const folderLain = profil && !(file + path.sep).startsWith(fs.realpathSync(akar) + path.sep)
-    && daftarFolder(akar).map((f) => fs.realpathSync(f.jalur)).find((f) => file.startsWith(f + path.sep));
+  const folderLain = profil && !(file + path.sep).startsWith(jalurNyata(akar) + path.sep)
+    && daftarFolder(akar).map((f) => jalurNyata(f.jalur)).find((f) => file.startsWith(f + path.sep));
   if (folderLain) tolakHook(`File ini ada di folder kerja ${folderLain}, yang dipakai untuk PR lain. Kerjakan hanya di folder ${akar}.`);
-  const lain = profil && repoTerkait(akar, profil).find((r) => r.ada && daftarFolder(r.jalur).some((f) => file.startsWith(fs.realpathSync(f.jalur) + path.sep)));
+  const lain = profil && repoTerkait(akar, profil).find((r) => r.ada && daftarFolder(r.jalur).some((f) => file.startsWith(jalurNyata(f.jalur) + path.sep)));
   if (lain) {
     tolakHook(`File ini milik repo ${lain.nama}, yang punya profil dan gerbang sendiri. Repo terkait hanya dibaca dari sini; ubah lewat sesi Claude di repo itu.`);
   }
@@ -41,7 +40,7 @@ if (tujuan) {
   if (/(^|:)test-writer$/.test(agen)) {
     const daftar = profil?.folderTest ?? [];
     if (!daftar.length) tolakHook("folderTest di .claude/dev-kit.json masih kosong, jadi test-writer belum boleh menulis.");
-    const rel = path.relative(fs.realpathSync(akar), file).split(path.sep).join("/");
+    const rel = path.relative(jalurNyata(akar), file).split(path.sep).join("/");
     if (rel.startsWith("..") || path.isAbsolute(rel) || !cocokGlob(rel, daftar)) {
       tolakHook(`test-writer hanya boleh menulis di folder test (${daftar.join(", ")}), bukan ${rel}. Laporkan kebutuhan perubahan kode ke sesi utama.`);
     }

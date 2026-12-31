@@ -2,7 +2,7 @@
 // Catatan dev-kit disimpan di folder Git bersama, supaya semua folder kerja melihat pekerjaan yang sama.
 import fs from "node:fs";
 import path from "node:path";
-import { Tolak, git, gitAtauNull } from "./lib.mjs";
+import { Tolak, git, gitAtauNull, jalurNyata } from "./lib.mjs";
 
 const ingat = new Map();
 function letakGit(akar) {
@@ -19,7 +19,7 @@ export const folderCatatanSendiri = (akar) => path.join(letakGit(akar).sendiri, 
 export const folderTambahan = (akar) => letakGit(akar).sendiri !== letakGit(akar).bersama;
 export const folderUtama = (akar) => (folderTambahan(akar) && path.basename(letakGit(akar).bersama) === ".git" ? path.dirname(letakGit(akar).bersama) : akar);
 
-const asli = (p) => (fs.existsSync(p) ? fs.realpathSync(p) : path.resolve(p));
+const asli = (p) => (fs.existsSync(p) ? jalurNyata(p) : path.resolve(p));
 export function samaRepo(a, b) {
   if (asli(a) === asli(b)) return true;
   try {

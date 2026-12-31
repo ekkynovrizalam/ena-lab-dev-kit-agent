@@ -143,6 +143,19 @@ test("agent tidak bisa mengubah repo terkait atau menjalankan sambungkan", () =>
   assert.equal(perintah('claude -p "/ena-lab-dev-kit:sambungkan a"'), "deny");
 });
 
+// Mac dan Windows menganggap keduanya folder yang sama, jadi pengamannya juga harus begitu.
+test("jalur dengan huruf besar-kecil berbeda tidak meloloskan pengaman", (t) => {
+  const { be, fe } = pasangan();
+  const besar = (akar) => path.join(path.dirname(akar), path.basename(akar).toUpperCase());
+  if (!fs.existsSync(besar(fe))) return t.skip("huruf besar-kecil dibedakan di sini");
+  isiGerbang1(be);
+  const tulisKe = (file_path) => hook("jaga-file.mjs", { cwd: be, tool_input: { file_path } });
+  assert.equal(tulisKe(path.join(besar(fe), "src/a.js")), "deny");
+  assert.equal(tulisKe(path.join(besar(be), "src/a.js")), "lolos");
+  assert.equal(perintah(`rm "${besar(be)}/${D}/analisis.md"`, be), "ask");
+  assert.equal(perintah(`cat "${besar(be)}/src/a.js"`, be), "lolos");
+});
+
 test("file otomatis dari Finder dan Explorer tidak menahan gerbang dan tidak ikut di-commit", () => {
   const { be, fe } = pasangan();
   const kotori = (akar) => {
