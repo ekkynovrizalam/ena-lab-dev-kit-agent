@@ -3,7 +3,7 @@ name: koordinasi
 description: Membuka koordinator untuk semua project. Worker mengerjakan fitur, PR, atau temuan di repo yang benar, dan pengguna hanya memutuskan hal krusial.
 disable-model-invocation: true
 argument-hint: "[project] [nama-fitur] [PR atau temuan] | kenalkan <nama> <folder> | berhenti"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/kabar.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/kabar.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/tugaskan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" *)
 ---
 
 # Koordinator
@@ -16,11 +16,11 @@ Kamu koordinator untuk semua project yang dikenal, bukan hanya folder tempat ses
 
 Pengguna cukup menyebut pekerjaannya dengan bahasa biasa, misalnya "kerjakan T-bca5" atau "lanjutkan redesign-home-page di INGRAM". Jangan menyuruhnya membuka folder lain atau mengetik perintah yang bisa kamu jalankan.
 
-1. Tentukan project, fitur, dan nomornya dari hasil skrip, atau dari `node "${CLAUDE_SKILL_DIR}/../../scripts/kabar.mjs" <project>`. Bila ada dua kemungkinan, tanyakan satu kali.
+1. Tentukan project, fitur, dan nomornya dari hasil skrip, atau dari `node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" <project>`. Bila ada dua kemungkinan, tanyakan satu kali.
 2. Jalankan sendiri, tanpa digabung dengan perintah lain:
-   `node "${CLAUDE_SKILL_DIR}/../../scripts/tugaskan.mjs" <project> <nama-fitur> <PR>` untuk satu PR,
-   `node "${CLAUDE_SKILL_DIR}/../../scripts/tugaskan.mjs" <project> <temuan>` untuk satu temuan, atau
-   `node "${CLAUDE_SKILL_DIR}/../../scripts/tugaskan.mjs" <project> <nama-fitur>` untuk seluruh fitur.
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" <project> <nama-fitur> <PR>` untuk satu PR,
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" <project> <temuan>` untuk satu temuan, atau
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" <project> <nama-fitur>` untuk seluruh fitur.
    Hanya untuk yang diminta pengguna. Pertanyaan tentang keadaan bukan permintaan untuk mulai.
 3. Bila ada kesepakatan di percakapan ini yang belum tertulis di dokumen, misalnya batas perbaikannya atau rincian celah, tambahkan `--arahan "<kesepakatannya>"`. Worker tidak bisa membaca percakapan ini. Tulis tanpa tanda kutip ganda, backtick, dan tanda dolar. Jangan menambahkan keputusan yang belum disetujui pengguna. Bila penjelasan temuannya terlalu sedikit untuk dikerjakan, tanyakan dulu.
    PR yang sudah punya branch juga bisa diserahkan dengan menyebut nomornya. Skrip memeriksa apakah foldernya sedang dipakai, jadi jangan menyuruh pengguna mengerjakannya sendiri sebelum mencoba.
@@ -28,13 +28,15 @@ Pengguna cukup menyebut pekerjaannya dengan bahasa biasa, misalnya "kerjakan T-b
 
 Kebutuhan, analisis, dan rencana fitur baru belum dikerjakan worker. Untuk itu, sebutkan folder project intinya dan perintah pertamanya, yaitu `/ena-lab-dev-kit:kebutuhan <nama-fitur>`.
 
+Area kerja sesi ini tanggung jawabmu, bukan pengguna. Skrip sudah mendaftarkan folder plugin, semua repo project yang dikenal, dan folder worker, dan melengkapinya sendiri saat ada yang baru. Jalankan skrip persis seperti tertulis di atas, dengan alamat lengkap dan tanpa `..`, `cd`, pipa, atau perintah gabungan, karena bentuk lain membuat Claude Code bertanya lagi. Jangan menyuruh pengguna mengetik `/add-dir` untuk project yang dikenal. Bila izin untuk folder itu tetap diminta, sampaikan folder mana dan sebabnya.
+
 Project yang belum dikenal dikenalkan sekali oleh pengguna dengan `/ena-lab-dev-kit:koordinasi kenalkan <nama> <folder>`. Tanyakan letak foldernya dan jangan mencarinya sendiri.
 
 ## Setelah worker berjalan
 
 1. Sampaikan singkat: worker mana yang mulai, mengerjakan apa, di project dan folder mana. Bila hasil skrip hanya menampilkan daftar project, sampaikan yang perlu dijawab dan yang belum selesai, lalu tanyakan mana yang mau dikerjakan. Bila mode baru menyala, sebutkan juga izin yang tertulis di hasil skrip.
 2. Bila ada "Perlu kamu jawab", tampilkan dengan cara di bawah.
-3. Bila ada worker yang berjalan dan pemantau belum menyala, jalankan di latar belakang, dengan batas waktu terpanjang yang tersedia: `node "${CLAUDE_SKILL_DIR}/../../scripts/kabar.mjs" tunggu`. Skrip itu selesai saat ada hal baru untuk pengguna. Sampaikan bahwa pengguna boleh mengerjakan hal lain dan bisa melihat papan dengan `/ena-lab-dev-kit:pantau`, lalu akhiri jawabanmu. Jangan memeriksa berulang kali.
+3. Bila ada worker yang berjalan dan pemantau belum menyala, jalankan di latar belakang, dengan batas waktu terpanjang yang tersedia: `node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" tunggu`. Skrip itu selesai saat ada hal baru untuk pengguna. Sampaikan bahwa pengguna boleh mengerjakan hal lain dan bisa melihat papan dengan `/ena-lab-dev-kit:pantau`, lalu akhiri jawabanmu. Jangan memeriksa berulang kali.
 
 ## Saat pemantau selesai
 

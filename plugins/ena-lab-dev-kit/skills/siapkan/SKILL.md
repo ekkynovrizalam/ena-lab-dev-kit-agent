@@ -3,14 +3,14 @@ name: siapkan
 description: Menyiapkan project agar memakai alur ena-lab-dev-kit. Membaca repo lalu mengusulkan profil, atau membantu memilih stack bila project masih kosong. Dijalankan sekali per repo.
 disable-model-invocation: true
 argument-hint: "[catatan singkat tentang project]"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/kenalkan.mjs")
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-profil.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-ukuran.mjs" --semua) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kenalkan.mjs")
 ---
 
 # Siapkan project
 
 Catatan pengguna: $ARGUMENTS
 
-Hasil akhir: `.claude/dev-kit.json`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `TRACKER.md`, dan `DESIGN.md` bila project punya layar. Contohnya ada di `${CLAUDE_SKILL_DIR}/../../template/`.
+Hasil akhir: `.claude/dev-kit.json`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `TRACKER.md`, dan `DESIGN.md` bila project punya layar. Contohnya ada di `${CLAUDE_PLUGIN_ROOT}/template/`.
 
 ## 1. Kenali keadaannya
 
@@ -37,9 +37,9 @@ Isi `dev-kit.json` dari bukti di repo. Untuk setiap isian, sebutkan file yang me
 - data apa yang tidak boleh masuk ke sesi Claude;
 - level ASVS. Usulkan 2, dan 3 untuk bagian yang sangat sensitif seperti login dan hak akses admin;
 - plugin dan konektor yang diizinkan;
-- folder project lain dari langkah 1. Bila tidak ada, isi `repoTerkait` dengan daftar kosong. Bila ada dan repo ini project intinya, minta pengguna mengetik `/add-dir <folder>` dan memilih supaya diingat, karena rencana nanti perlu membaca kode di sana. Letak yang berbeda di satu komputer ditulis di `.claude/dev-kit.local.json` dengan bentuk `{"repoTerkait": {"<nama>": "<jalur>"}}`, dan file itu dimasukkan ke `.gitignore`.
+- folder project lain dari langkah 1. Bila tidak ada, isi `repoTerkait` dengan daftar kosong. Bila ada dan repo ini project intinya, tidak perlu meminta pengguna mengetik `/add-dir`: izin bacanya disiapkan otomatis oleh dev-kit setelah kedua repo memakai dev-kit. Letak yang berbeda di satu komputer ditulis di `.claude/dev-kit.local.json` dengan bentuk `{"repoTerkait": {"<nama>": "<jalur>"}}`, dan file itu dimasukkan ke `.gitignore`.
 
-Untuk `ukuranFile`, mulai dari 300 baris berisi. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs" --semua` untuk melihat file yang sudah melewatinya, lalu usulkan angka lain hanya bila kebiasaan stack-nya memang berbeda. Pakai `khusus` untuk folder tertentu dan `kecuali` untuk file buatan mesin. File lama yang besar tidak perlu didaftarkan, karena pemeriksanya membandingkan dengan branch utama. Bila lint project bisa membatasi kerumitan dan panjang fungsi, usulkan aturannya juga.
+Untuk `ukuranFile`, mulai dari 300 baris berisi. Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-ukuran.mjs" --semua` untuk melihat file yang sudah melewatinya, lalu usulkan angka lain hanya bila kebiasaan stack-nya memang berbeda. Pakai `khusus` untuk folder tertentu dan `kecuali` untuk file buatan mesin. File lama yang besar tidak perlu didaftarkan, karena pemeriksanya membandingkan dengan branch utama. Bila lint project bisa membatasi kerumitan dan panjang fungsi, usulkan aturannya juga.
 
 Untuk `versi`, isi hanya versi alat yang tidak tertulis di file project atau CI, misalnya `{"flutter": "3.38.2"}`. File seperti `.fvmrc`, `.nvmrc`, dan alur kerja CI dibaca otomatis saat `uji`.
 
@@ -49,14 +49,14 @@ Jalankan perintah test dan lint yang kamu usulkan. Catat hasil sebenarnya, terma
 
 - `AGENTS.md` paling banyak 200 baris: tujuan aplikasi, struktur, aturan arsitektur, cara menjalankan, istilah bisnis, dan larangan. Tulis hanya yang tidak bisa disimpulkan dari kode.
 - `CLAUDE.md` cukup berisi `@AGENTS.md`. Bila sudah ada isinya, usulkan pemindahan dan tunggu persetujuan.
-- `.claude/settings.json`: gabungkan larangan dari template dengan isi yang sudah ada. Jangan menghapus izin milik tim. `blockReadsOutsideWorkingDirectories` membuat Claude tidak bisa membaca folder di luar repo tanpa `/add-dir`, juga saat plugin tidak aktif.
+- `.claude/settings.json`: gabungkan larangan dari template dengan isi yang sudah ada. Jangan menghapus izin milik tim. `blockReadsOutsideWorkingDirectories` membuat Claude tidak bisa membaca folder di luar area kerjanya, juga saat plugin tidak aktif. Folder project yang dikenal ditambahkan dev-kit sendiri di `.claude/settings.local.json`, yang tidak ikut di-commit.
 - `DESIGN.md`: isi dari token, tema, dan komponen yang benar-benar ada. Minta dua atau tiga tangkapan layar aplikasi yang disukai tim sebagai arah.
 
 Jangan menimpa file yang sudah ada tanpa menunjukkan perubahannya dulu.
 
 ## 4. Periksa dan serahkan
 
-Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-profil.mjs"` dan perbaiki sampai benar. Bila `repoTerkait` terisi, jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/kenalkan.mjs"`. Skrip itu menulis satu file yang tidak ikut di-commit di repo pasangan, supaya repo itu tahu project intinya; sebutkan ini ke pengguna sebelum menjalankannya. Lalu laporkan:
+Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-profil.mjs"` dan perbaiki sampai benar. Bila `repoTerkait` terisi, jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/kenalkan.mjs"`. Skrip itu menulis satu file yang tidak ikut di-commit di repo pasangan, supaya repo itu tahu project intinya; sebutkan ini ke pengguna sebelum menjalankannya. Lalu laporkan:
 
 1. isi profil dalam bahasa sederhana;
 2. hasil test dan lint saat ini, serta file terbesar yang perlu dicicil pemisahannya;

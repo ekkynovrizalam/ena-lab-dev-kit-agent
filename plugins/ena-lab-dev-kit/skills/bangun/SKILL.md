@@ -3,7 +3,7 @@ name: bangun
 description: Menulis test lalu kode sebuah fitur sesuai rencana yang sudah disetujui di gerbang 2. Meng-commit di branch kerja, tanpa menggabungkan.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-bersamaan.mjs" *)
 ---
 
 # Tahap 3: Bangun
@@ -22,7 +22,7 @@ Baca `rencana.md`, `kebutuhan.md`, file di folder `mockup/` bila ada, `.claude/d
 
 Pengguna memantau pekerjaan lewat papan, dan catatan ini yang dipakai untuk melanjutkan setelah crash.
 
-- Sebelum menulis kode, daftarkan semua langkah PR ini sekali, dengan nama singkat dari "Urutan kerja": `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" <nama-fitur> daftar "<langkah 1>" "<langkah 2>"`. Bila hasil skrip sudah memuat "Langkah PR ini", pakai daftar itu dan jangan membuat yang baru.
+- Sebelum menulis kode, daftarkan semua langkah PR ini sekali, dengan nama singkat dari "Urutan kerja": `node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-langkah.mjs" <nama-fitur> daftar "<langkah 1>" "<langkah 2>"`. Bila hasil skrip sudah memuat "Langkah PR ini", pakai daftar itu dan jangan membuat yang baru.
 - Tepat sebelum mengerjakan langkah: `... <nama-fitur> mulai <nomor>`. Setelah test-nya benar-benar lulus: `... <nama-fitur> selesai <nomor>`. Langkah yang test-nya gagal tidak ditandai selesai.
 
 **Bila hasil skrip berkata "PEKERJAAN SEBELUMNYA TERPUTUS":** jangan langsung menulis kode. Baca perubahan yang belum di-commit, jalankan test yang terkait, lalu sampaikan ke pengguna apa yang sudah jadi, apa yang setengah jadi, dan dari langkah mana kamu melanjutkan. Jangan membuang perubahan itu. Langkah yang bertanda diproses dianggap belum selesai.
@@ -33,7 +33,7 @@ Branch ini khusus untuk satu temuan, bukan untuk PR-nya. Sampaikan nomor temuan,
 
 1. Kerjakan temuan itu saja, dengan test dulu seperti di bawah. Bila masalahnya ternyata perubahan kebutuhan, berhenti dan sarankan `kebutuhan`.
 2. Jalankan lint dan seluruh test, lalu agent `ena-lab-dev-kit:reviewer` dan `ena-lab-dev-kit:security-reviewer` untuk perubahannya. Perbaiki yang kritis dan tinggi. Agent itu tidak punya file diff di sini, jadi sebutkan daftar file yang berubah.
-3. Setelah lulus, tandai: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" ubah <nomor> --status selesai`.
+3. Setelah lulus, tandai: `node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" ubah <nomor> --status selesai`.
 4. Commit dengan pesan `fix(...)`, lalu push. File di `docs/temuan/` ikut di-commit, karena dari situ dev-kit tahu perbaikannya sudah digabung.
 5. Berhenti. Pengguna mengetik `bangun` lagi untuk mendapat perintah penggabungannya.
 
@@ -43,7 +43,7 @@ Bila hasil skrip menyebut temuan yang "Ditunggu repo lain", sampaikan sebelum mu
 
 - **"DIKERJAKAN BERSAMAAN":** PR lain sedang berjalan di folder dan terminal lain. Bandingkan file yang sudah diubah di sana dengan file yang akan kamu ubah menurut `rencana.md`. Bila ada yang sama, sampaikan sebelum menulis kode dan tanyakan apakah tetap dilanjutkan. Jangan mengubah file di folder itu.
 - **"Hasil periksa kode":** PR ini sudah dibandingkan dengan PR lain di kode. Sebutkan yang terbukti sebelum mulai, dan jaga hal itu selama menulis kode. Pastikan yang masih dugaan saat kamu sampai di bagian itu, lalu sampaikan hasilnya. Bila simpulannya sebaiknya berurutan, tanyakan dulu apakah tetap dilanjutkan.
-- **"PERIKSA KODE DULU":** ada PR berjalan yang belum dibandingkan. Sebelum menulis kode, jalankan agent `ena-lab-dev-kit:parallel-checker` dengan seluruh isi bagian itu, buka sendiri baris yang disebut terbukti, lalu simpan: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" <nama-fitur> <PR> --dengan <PR lain> --simpulan aman|catatan|berurutan --terbukti "<kalimat>" --dugaan "<kalimat>"`. PR dari fitur lain ditulis `<fitur>/<PR>`, dan kalimatnya tanpa tanda kutip, backtick, dan tanda dolar. Sampaikan yang terbukti dan yang masih dugaan secara terpisah.
+- **"PERIKSA KODE DULU":** ada PR berjalan yang belum dibandingkan. Sebelum menulis kode, jalankan agent `ena-lab-dev-kit:parallel-checker` dengan seluruh isi bagian itu, buka sendiri baris yang disebut terbukti, lalu simpan: `node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-bersamaan.mjs" <nama-fitur> <PR> --dengan <PR lain> --simpulan aman|catatan|berurutan --terbukti "<kalimat>" --dugaan "<kalimat>"`. PR dari fitur lain ditulis `<fitur>/<PR>`, dan kalimatnya tanpa tanda kutip, backtick, dan tanda dolar. Sampaikan yang terbukti dan yang masih dugaan secara terpisah.
 - **"BISA BERSAMAAN":** sebutkan sekali di awal bahwa PR itu bisa dikerjakan di terminal lain, beserta perintahnya.
 - Bila folder ini belum punya dependensi, minta izin memasangnya sebelum menjalankan test.
 - Port, database lokal, dan Docker dipakai bersama. Sebelum menyalakan aplikasi, menjalankan migrasi, atau test yang memakai database, tanyakan apakah folder lain sedang memakainya.
@@ -60,7 +60,7 @@ Bila skrip menyebut branch fitur tertinggal dari branch utama, tampilkan perinta
 1. **Test dulu.** Jalankan agent `ena-lab-dev-kit:test-writer` dengan nama fitur, potongan yang dikerjakan, dan daftar kriterianya. Agent ini hanya bisa menulis di folder test.
 2. **Pastikan test gagal karena alasan yang benar.** Jalankan test barunya. Gagal karena salah ketik atau impor berarti test-nya belum benar. Test yang langsung lulus belum menguji hal baru.
 3. **Tulis kode secukupnya** sampai test lulus. Ikuti pola di sekitarnya. Pakai skill `keamanan` dan `struktur-kode`, serta `desain-ui` dan `ux-layar` saat mengerjakan layar. Susunan, isi, dan tulisan layar mengikuti mockup, dibuat dengan komponen asli project.
-4. **Jalankan lint, test yang terkait, dan pemeriksa ukuran:** `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs"`. File yang terlalu besar dipisah sekarang, bukan di akhir.
+4. **Jalankan lint, test yang terkait, dan pemeriksa ukuran:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-ukuran.mjs"`. File yang terlalu besar dipisah sekarang, bukan di akhir.
 5. **Lanjut ke potongan berikutnya** tanpa commit. Cukup satu kalimat: potongan apa yang jadi dan hasil test-nya.
 
 Berhenti di tengah hanya bila ada keputusan yang harus dibuat pengguna, rencananya keliru, atau test tetap gagal.

@@ -1,5 +1,14 @@
 # Catatan perubahan
 
+## 0.20.0
+
+- Koordinator menyiapkan area kerjanya sendiri: folder plugin, semua repo project yang dikenal, dan folder worker. Sebelumnya Claude Code meminta izin setiap kali pekerjaan diserahkan ke worker. Project dan worker baru ikut ditambahkan otomatis
+- Sesi biasa dan worker mendapat folder plugin dan repo lain di project yang sama, jadi tidak perlu lagi mengetik `/add-dir` untuk repo pasangan
+- Skrip dev-kit dipanggil dengan alamat tanpa `..`, karena Claude Code selalu bertanya untuk alamat seperti itu, juga bila foldernya sudah diizinkan
+- Isi plugin yang terpasang tidak bisa diubah Claude lewat alat edit file
+
+Area kerja ditulis di `.claude/settings.local.json` di komputermu. Izin lain di file itu tidak diubah, dan file yang dilacak Git tidak disentuh.
+
 ## 0.19.0
 
 - Worker yang selesai langsung membuat pull request di GitHub bila pekerjaannya harus digabung ke branch utama. Untuk PR fitur bentuknya draf sampai `setujui 3`, dan untuk perbaikan temuan PR biasa. Tautannya tampil di papan. Merge tetap kamu

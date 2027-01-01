@@ -2,7 +2,7 @@
 
 Alur pengembangan software dengan Claude Code untuk berbagai stack: lima tahap, empat gerbang. Claude mengerjakan, meng-commit, dan mengirim kode di branch kerja. Manusia menyetujui setiap gerbang dan menggabungkannya ke branch utama.
 
-Versi 0.17.0 mencakup tahap kebutuhan sampai review, ditambah mode koordinasi dan tampilan Herdr. Keduanya pilihan. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
+Versi saat ini mencakup tahap kebutuhan sampai review, ditambah mode koordinasi dan tampilan Herdr. Keduanya pilihan. Skill `pentest`, `kinerja`, `operasi`, `rilis`, dan `perbaiki` menyusul.
 
 ## Yang dibutuhkan
 
@@ -27,27 +27,7 @@ claude plugin marketplace add <folder-repo-ini>
 claude plugin install ena-lab-dev-kit@ena-lab
 ```
 
-Setelah isi repo plugin berubah, jalankan ini, lalu buka ulang Claude Code:
-
-```bash
-claude plugin marketplace update ena-lab
-claude plugin update ena-lab-dev-kit@ena-lab
-```
-
-Bila versi barunya diterima sebagai zip, salin isinya ke repo plugin ini dulu, lalu commit dan push:
-
-```bash
-cp -R <folder-hasil-ekstrak>/. <folder-repo-ini>/
-cd <folder-repo-ini>
-grep '"version"' plugins/ena-lab-dev-kit/.claude-plugin/plugin.json
-git add -A
-git commit -m "feat(dev-kit): perbarui ke versi baru"
-git push
-```
-
-Untuk akun Claude kedua, tulis folder pengaturannya di depan perintah pembaruan, misalnya `CLAUDE_CONFIG_DIR=~/.claude-akun2 claude plugin update ena-lab-dev-kit@ena-lab`.
-
-Bila memakai lebih dari satu folder pengaturan Claude lewat `CLAUDE_CONFIG_DIR`, ulangi pemasangan dan pembaruan untuk masing-masing folder.
+Bila memakai lebih dari satu folder pengaturan Claude lewat `CLAUDE_CONFIG_DIR`, ulangi pemasangannya untuk masing-masing folder.
 
 ## Memasang di project
 
@@ -59,6 +39,47 @@ claude plugin install ena-lab-dev-kit@ena-lab --scope project
 Perintah pertama cukup sekali per repo, lalu manusia meng-commit `.claude/settings.json`. Perintah kedua dijalankan setiap anggota. Setelah itu buka Claude Code di folder project dan ketik `/ena-lab-dev-kit:siapkan`.
 
 Pastikan plugin benar-benar aktif sebelum mulai: ketik `/` dan cari perintah `ena-lab-dev-kit`. Bila tidak muncul, buka Claude Code di folder itu secara interaktif dan setujui pertanyaan kepercayaan folder. Selama plugin tidak aktif, pengamannya juga tidak bekerja.
+
+## Memperbarui plugin setiap ada versi baru
+
+Isi setiap versi ada di [CHANGELOG.md](CHANGELOG.md). Baca dulu, karena sebagian versi meminta langkah tambahan di project yang sudah ada.
+
+1. Bila marketplace-nya dipasang dari folder di komputermu, ambil dulu isi terbarunya. Lewati langkah ini bila dipasang dari GitHub (`<organisasi>/<repo>`):
+
+   ```bash
+   git -C <folder-repo-ini> pull
+   ```
+
+2. Perbarui katalog, lalu plugin-nya:
+
+   ```bash
+   claude plugin marketplace update ena-lab
+   claude plugin update ena-lab-dev-kit@ena-lab
+   ```
+
+   Bila plugin dipasang dengan `--scope project`, jalankan di folder project itu dan tambahkan `--scope project` di perintah kedua.
+
+3. Tutup dan buka ulang Claude Code. Sesi yang masih terbuka tetap memakai versi lama.
+4. Periksa versinya dengan `claude plugin list`.
+5. Bila memakai Herdr, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut baru.
+
+**Lebih dari satu akun Claude.** Setiap folder pengaturan punya salinan plugin sendiri, jadi ulangi langkah 2 untuk masing-masing:
+
+```bash
+CLAUDE_CONFIG_DIR=~/.claude-akun2 claude plugin marketplace update ena-lab
+CLAUDE_CONFIG_DIR=~/.claude-akun2 claude plugin update ena-lab-dev-kit@ena-lab
+```
+
+**Versi baru diterima sebagai zip.** Salin isinya ke repo plugin ini, commit dan push, lalu mulai dari langkah 2:
+
+```bash
+cp -R <folder-hasil-ekstrak>/. <folder-repo-ini>/
+cd <folder-repo-ini>
+grep '"version"' plugins/ena-lab-dev-kit/.claude-plugin/plugin.json
+git add -A
+git commit -m "feat(dev-kit): perbarui ke versi baru"
+git push
+```
 
 Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 
@@ -88,7 +109,7 @@ Fitur yang mengubah backend dan frontend sekaligus bisa direncanakan sekali di p
 
 Persetujuan menyimpan sidik isi dokumen. Dokumen yang berubah setelah disetujui harus disetujui ulang.
 
-Izin membaca repo pasangan diberikan pengguna dengan `/add-dir <folder>` di komputernya sendiri. Daftar `repoTerkait` di profil saja belum memberi izin.
+Area kerja Claude disiapkan dev-kit sendiri di `.claude/settings.local.json`, yang tidak ikut di-commit. Isinya folder plugin dan repo lain di project yang sama, beserta folder kerjanya. Setelah `koordinasi` diketik di sebuah folder, semua project yang dikenal ikut ditambahkan di folder itu, dan tetap berlaku untuk sesi berikutnya di sana. Yang ditambahkan hanya project yang sudah pernah kamu pakai dengan dev-kit di komputer ini, dan foldernya sendiri harus memakai dev-kit. Daftar `repoTerkait` di profil saja belum memberi izin. Folder lain tetap ditanyakan, atau kamu izinkan dengan `/add-dir <folder>`. Mengubah file di repo atau project lain lewat alat edit tetap ditolak hook.
 
 Hook tidak bisa mengenali semua cara. Skrip yang membuka file sendiri bisa membaca di luar repo. Saat plugin tidak aktif, `blockReadsOutsideWorkingDirectories` menahan alat baca file, tetapi sebagian perintah terminal masih bisa lolos di mode otomatis. Skrip project yang menjalankan Git di dalamnya bisa lolos, dan identitas penyetuju diambil dari pengaturan Git di komputer masing-masing. Karena itu setiap repo tetap wajib memasang proteksi branch utama dan review oleh manusia di GitHub.
 

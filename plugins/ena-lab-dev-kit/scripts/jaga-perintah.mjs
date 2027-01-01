@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { cariBuang } from "./buang-perubahan.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
-import { bacaKoordinator } from "./proyek.mjs";
+import { bacaKoordinator, folderSemuaProyek } from "./proyek.mjs";
 import { alasanTolakCommit } from "./izin-commit.mjs";
 import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
@@ -382,7 +382,8 @@ function branchSalahAwalan(teks) {
 const seharusnya = branchSalahAwalan(String(masukan.command ?? ""));
 if (seharusnya) tolakHook(seharusnya);
 
-const periksa = buatPemeriksa(cwd);
+// Koordinator boleh membaca semua project yang dikenal, sama seperti di jaga-baca.mjs.
+const periksa = buatPemeriksa(cwd, bacaKoordinator(sesi) ? folderSemuaProyek() : []);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
 if (luar) tanyaAtauTolak(pesanIzin(luar), { cwd, sesi });
 

@@ -3,7 +3,7 @@ name: kerjakan
 description: Dipakai worker di mode koordinasi untuk mengerjakan satu PR atau satu temuan dari test sampai lolos review. Bukan untuk diketik pengguna.
 disable-model-invocation: true
 argument-hint: "<nama-fitur> <PR atau temuan>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/lapor.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/lapor.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/siapkan-diff.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-ukuran.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-langkah.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *)
 ---
 
 # Worker satu PR
@@ -14,7 +14,7 @@ Permintaan lengkap: $ARGUMENTS
 
 Kamu mengerjakan satu PR di folder ini dari awal sampai lolos, tanpa ditunggui pengguna. Pengguna tidak membaca percakapan ini, jadi jangan bertanya lewat teks. Satu-satunya jalan bertanya adalah `lapor.mjs tanya`.
 
-`LAPOR` di bawah berarti `node "${CLAUDE_SKILL_DIR}/../../scripts/lapor.mjs"`.
+`LAPOR` di bawah berarti `node "${CLAUDE_PLUGIN_ROOT}/scripts/lapor.mjs"`.
 
 ## Melanjutkan atau mulai baru
 
@@ -39,7 +39,7 @@ Bila hasil skrip berkata "TEMUAN YANG DIKERJAKAN", urutan di bawah tetap berlaku
 2. **Bangun** menurut "Per potongan di Urutan kerja". Bila dependensi folder ini belum terpasang, pasang dari file kunci yang ada (misalnya `npm ci` atau `flutter pub get`), tanpa menambah paket.
 3. Simpan kodenya: `LAPOR simpan "feat(<nama-fitur>): <ringkasan>"`. Pemindahan kode lama disimpan lebih dulu sebagai `refactor`.
 4. **Uji** menurut `LAPOR petunjuk uji`, dengan kedalaman dari "JENIS PEMERIKSAAN". Tulis `hasil-uji.md`.
-5. **Review**: jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/siapkan-diff.mjs" <nama-fitur>`, lalu ikuti `LAPOR petunjuk review`. Agent pemeriksanya terpisah darimu. Beri mereka bahan, bukan pendapatmu. Tulis `hasil-review.md`.
+5. **Review**: jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/siapkan-diff.mjs" <nama-fitur>`, lalu ikuti `LAPOR petunjuk review`. Agent pemeriksanya terpisah darimu. Beri mereka bahan, bukan pendapatmu. Tulis `hasil-review.md`.
 6. Perbaiki semua temuan kritis dan tinggi, serta yang sedang bila kecil. Tulis `Diperbaiki` di kolom Status hanya setelah reviewer memeriksa ulang perbaikannya. Simpan sekali dengan `LAPOR simpan "fix(<nama-fitur>): <ringkasan>"`.
 7. `LAPOR selesai`, dengan batas waktu perintah 10 menit atau di latar belakang bila test-nya lebih lama. Skrip menjalankan lint dan seluruh test sendiri, lalu menggabungkan ke branch fitur. Bila PR ini langsung ke branch utama, skrip membuat PR draf dan pengguna yang menggabungkan. Jangan membuat PR sendiri dengan `gh`. Bila ditolak, bereskan alasannya dan ulangi.
 

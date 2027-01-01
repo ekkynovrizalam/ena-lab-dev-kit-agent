@@ -55,8 +55,7 @@ function petunjuk(tahap) {
   if (!["bangun", "uji", "review"].includes(tahap)) throw new Tolak("Pakai: petunjuk bangun, petunjuk uji, atau petunjuk review.");
   const folder = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "skills", tahap);
   const isi = fs.readFileSync(path.join(folder, "SKILL.md"), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "")
-    // Disamakan dengan letak yang diizinkan di SKILL.md kerjakan.
-    .replaceAll("${CLAUDE_SKILL_DIR}", path.join(folder, "..", "kerjakan"));
+    .replaceAll("${CLAUDE_PLUGIN_ROOT}", path.join(folder, "..", ".."));
   const template = fs.readdirSync(folder).filter((f) => f.startsWith("template-")).map((f) => `\n=== ${f} ===\n${fs.readFileSync(path.join(folder, f), "utf8")}`);
   return [isi, ...template].join("\n");
 }

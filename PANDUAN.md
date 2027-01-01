@@ -354,7 +354,7 @@ Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi t
 
 **"Belum dikirim ke server."** Dokumen sudah tersimpan di komputermu, tetapi branch-nya juga membawa kode. Anggota teknis yang mengirimnya.
 
-**"Hook plugin tidak berjalan."** Persetujuan atau pemeriksaan gerbangnya belum terjadi. Perbarui plugin, tutup dan buka ulang Claude, lalu ketik perintahnya lagi.
+**"Hook plugin tidak berjalan."** Persetujuan atau pemeriksaan gerbangnya belum terjadi. Perbarui plugin menurut "Memperbarui plugin setiap ada versi baru" di README, tutup dan buka ulang Claude, lalu ketik perintahnya lagi.
 
 **Claude tidak bisa commit atau push.** Baca alasannya. Biasanya sesi itu sedang di branch utama, atau `.claude/settings.json` dari versi lama masih memuat `"Bash(git commit *)"` dan `"Bash(git push *)"`. Hapus dua baris itu, lalu buka ulang Claude.
 

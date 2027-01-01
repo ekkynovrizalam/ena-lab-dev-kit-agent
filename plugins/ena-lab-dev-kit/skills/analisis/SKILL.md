@@ -3,7 +3,7 @@ name: analisis
 description: Memodelkan alur proses, peran, status, dan data dari kebutuhan sebuah fitur dengan diagram Mermaid, lalu memeriksa kelengkapannya sebelum gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 1: Analisis
@@ -37,7 +37,7 @@ Yang lain dibuat bila menjawab pertanyaan nyata:
 
 Satu diagram paling banyak sekitar 15 kotak. Bila lebih, pecah per bagian. Tulisan yang memuat tanda kurung atau titik dua diberi tanda kutip ganda, misalnya `A["Kirim (ulang)"]`. BPMN formal dibuat hanya kalau diminta untuk dokumen resmi.
 
-Setelah menulis, jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
+Setelah menulis, jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
 
 ## Pemeriksaan
 

@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JUDUL_PERIKSA } from "./bahan-bersamaan.mjs";
 import { bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
+import { siapkanArea } from "./area-kerja.mjs";
 import { catatKoordinator, kenalkanProyek } from "./proyek.mjs";
 import { adalahTemuan } from "./temuan.mjs";
 import { folderCatatanSendiri } from "./folder.mjs";
@@ -102,7 +103,12 @@ try {
       hasil.push(keluaran);
     }
     if (nama === "koordinasi") catat(() => catatKoordinator(sesi, cwd));
-    else hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
+    // Area kerja disiapkan dev-kit sendiri. Kegagalannya tidak menahan perintah: Claude Code hanya kembali bertanya.
+    try {
+      const baru = siapkanArea(cwd, sesi);
+      if (nama === "koordinasi" && baru.length) hasil.push(`Area kerja sesi ini disiapkan, jadi tidak perlu izin lagi untuk:\n${baru.map((f) => `- ${f}`).join("\n")}`);
+    } catch { /* Pengaturan yang rusak dibiarkan untuk diperbaiki pengguna. */ }
+    if (nama !== "koordinasi") hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
     if (dicatat) catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
     if (!["pantau", "herdr", "koordinasi"].includes(nama)) hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");

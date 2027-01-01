@@ -3,7 +3,7 @@ name: paralel
 description: Menyiapkan folder kerja terpisah supaya PR atau fitur lain bisa dikerjakan bersamaan di terminal kedua, setelah memeriksa kodenya, atau menghapus folder yang sudah selesai.
 disable-model-invocation: true
 argument-hint: "<nama-fitur> [PR] | tutup"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-bersamaan.mjs" *)
 ---
 
 # Kerja bersamaan
@@ -16,7 +16,7 @@ Rencana hanya menulis urutan PR. Dua PR yang tidak saling menunggu tetap bisa me
 
 1. Jalankan agent `ena-lab-dev-kit:parallel-checker`. Beri seluruh isi bagian "PERIKSA KODE DULU" dari hasil skrip, tanpa pendapatmu.
 2. Buka sendiri setiap `jalur:baris` yang disebut terbukti. Yang tidak cocok dengan kodenya dipindah ke dugaan atau dibuang.
-3. Simpan hasilnya supaya Claude di terminal kedua ikut membacanya: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-bersamaan.mjs" <nama-fitur> <PR> --dengan <PR lain> --simpulan aman|catatan|berurutan --terbukti "<kalimat>" --dugaan "<kalimat>"`. PR dari fitur lain ditulis `<fitur>/<PR>`. `--dengan`, `--terbukti`, dan `--dugaan` boleh diulang, dan yang kosong tidak ditulis. Jalankan terpisah untuk setiap PR lain yang simpulannya berbeda. Kalimatnya tanpa tanda kutip, backtick, dan tanda dolar.
+3. Simpan hasilnya supaya Claude di terminal kedua ikut membacanya: `node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-bersamaan.mjs" <nama-fitur> <PR> --dengan <PR lain> --simpulan aman|catatan|berurutan --terbukti "<kalimat>" --dugaan "<kalimat>"`. PR dari fitur lain ditulis `<fitur>/<PR>`. `--dengan`, `--terbukti`, dan `--dugaan` boleh diulang, dan yang kosong tidak ditulis. Jalankan terpisah untuk setiap PR lain yang simpulannya berbeda. Kalimatnya tanpa tanda kutip, backtick, dan tanda dolar.
 
 Lalu sampaikan ke pengguna:
 

@@ -3,7 +3,8 @@
 // Isi percakapan dan isi perintah tidak pernah disimpan.
 import fs from "node:fs";
 import path from "node:path";
-import { gitAtauNull, masukanHook } from "./lib.mjs";
+import { bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
+import { siapkanArea } from "./area-kerja.mjs";
 import { catatIzinPr } from "./izin-pr.mjs";
 import { hapusIzin, teksIzin } from "./izin-worker.mjs";
 import { folderCatatan } from "./folder.mjs";
@@ -23,6 +24,13 @@ try {
   // Panel Herdr hanya menamai "Koordinator" terminal yang sesinya masih memegang peran itu.
   const koordinator = ["SessionStart", "UserPromptSubmit", "SessionEnd"].includes(kejadian) && bacaKoordinator(id);
   if (koordinator) tandaiKoordinator(koordinator.folder, kejadian !== "SessionEnd");
+  // Worker baru membuka folder baru. Areanya dilengkapi begitu folder itu ada, tanpa menunggu Claude ditolak.
+  const mungkinBertambah = kejadian === "PostToolUse" && /(tugaskan|kabar)\.mjs/.test(masukan.command ?? "") && bacaKoordinator(id);
+  if ((kejadian === "SessionStart" && akar && bacaProfil(akar)) || (koordinator && kejadian !== "SessionEnd") || mungkinBertambah) {
+    try {
+      siapkanArea(process.env.CLAUDE_PROJECT_DIR || cwd, id);
+    } catch { /* Pencatatan lain tetap berjalan. */ }
+  }
   const dijawab = akar && kejadian === "PostToolUse" && hapusIzin(cwd, teksIzin(alat, masukan));
   if (dijawab) segarkanPapan(akar, dijawab.fitur);
   // Percakapan yang baru dibuka lagi belum bekerja, jadi catatan tahapnya dibiarkan.

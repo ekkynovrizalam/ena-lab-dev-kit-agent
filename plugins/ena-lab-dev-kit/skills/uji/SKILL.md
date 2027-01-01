@@ -3,7 +3,7 @@ name: uji
 description: Menjalankan seluruh test, memasangkan kriteria penerimaan dengan hasilnya, dan mencari kasus yang belum teruji sebelum review.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 4a: Uji

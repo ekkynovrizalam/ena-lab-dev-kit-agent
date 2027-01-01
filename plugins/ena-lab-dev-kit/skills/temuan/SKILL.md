@@ -2,7 +2,7 @@
 name: temuan
 description: Aturan menempatkan hal yang ditemukan di tengah bangun, uji, review, analisis, atau rencana, misalnya bug, celah, atau usulan yang tidak ada di rencana PR. Pakai begitu ada temuan seperti itu, sebelum menulisnya di mana pun atau memperbaikinya.
 user-invocable: false
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *)
 ---
 
 # Menempatkan temuan
@@ -23,10 +23,10 @@ Usulkan tempatnya dengan satu kalimat alasan, dan biarkan pengguna mengoreksi. B
 
 ## Mencatat
 
-Periksa dulu daftarnya, supaya temuan yang sama tidak dicatat dua kali: `node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" daftar`
+Periksa dulu daftarnya, supaya temuan yang sama tidak dicatat dua kali: `node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" daftar`
 
 ```
-node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" catat <nama-fitur> --judul "<singkat>" --jenis <kebenaran|keamanan|struktur|layar|rencana|lain> --sifat <wajib|catat> --asal <branch-ini|branch-utama> --ringkasan "<masalah, akibat, dan arah perbaikan>"
+node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" catat <nama-fitur> --judul "<singkat>" --jenis <kebenaran|keamanan|struktur|layar|rencana|lain> --sifat <wajib|catat> --asal <branch-ini|branch-utama> --ringkasan "<masalah, akibat, dan arah perbaikan>"
 ```
 
 - Bila perbaikannya di repo lain, tambahkan `--repo <nama repo>`. Jangan membuka atau mengubah repo itu.

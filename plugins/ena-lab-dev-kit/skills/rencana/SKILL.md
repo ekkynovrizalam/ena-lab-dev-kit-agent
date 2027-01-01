@@ -3,7 +3,7 @@ name: rencana
 description: Menyusun rencana teknis sebuah fitur, yaitu kontrak API, data, layar, keamanan, dan daftar test, setelah kebutuhannya disetujui di gerbang 1.
 disable-model-invocation: true
 argument-hint: "<nama-fitur>"
-allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_SKILL_DIR}/../../scripts/catat-temuan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-gambar.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" *)
 ---
 
 # Tahap 2: Rencana
@@ -24,7 +24,7 @@ Baca hanya repo ini dan folder yang sudah diizinkan pengguna. Bila rencana berga
 4. Pakai skill `keamanan` dan `struktur-kode`. Bila project punya layar, pakai juga `ux-layar` dan `desain-ui`.
 5. Bila fitur mengubah layar, buat mockup dulu, seperti di bawah, dan tunggu tanggapan pengguna.
 6. Tulis `rencana.md` beserta diagram teknis yang dibutuhkan, sesuai [panduan diagram](panduan-diagram.md).
-7. Jalankan `node "${CLAUDE_SKILL_DIR}/../../scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
+7. Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/cek-gambar.mjs" <nama-fitur>` dan perbaiki gambar yang ditolak.
 
 ## Mockup layar
 
@@ -44,7 +44,7 @@ Bila fitur tidak mengubah tampilan apa pun, tulis `Mockup: tidak perlu, <alasan>
 
 ## Bila lingkupnya bersama
 
-Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di atas, termasuk `AGENTS.md`, `DESIGN.md`, dan profilnya, tetapi jangan mengubah apa pun di sana. Bila repo itu tidak ditemukan, berhenti dan tanyakan letaknya; jangan mencarinya di komputer pengguna. Bila belum bisa dibaca, minta pengguna mengetik `/add-dir <folder>`. Jangan menjalankan `git fetch`, `git checkout`, atau perintah lain yang mengubah keadaan repo itu.
+Satu rencana mencakup semua repo. Baca repo terkait di jalur yang disebutkan di atas, termasuk `AGENTS.md`, `DESIGN.md`, dan profilnya, tetapi jangan mengubah apa pun di sana. Bila repo itu tidak ditemukan, berhenti dan tanyakan letaknya; jangan mencarinya di komputer pengguna. Izin bacanya sudah disiapkan otomatis. Hanya bila tetap ditolak, minta pengguna mengetik `/add-dir <folder>`. Jangan menjalankan `git fetch`, `git checkout`, atau perintah lain yang mengubah keadaan repo itu.
 
 1. Jalankan `planner` sekali untuk setiap repo, dengan jalur repo itu.
 2. Tulis `kontrak.md` sesuai [template](template-kontrak.md). Isinya harus cukup lengkap supaya kedua sisi bisa bekerja tanpa saling menunggu: contoh permintaan dan jawaban, kolom yang boleh kosong, dan setiap kode kesalahan. File ini wajib untuk gerbang 2.
