@@ -1,5 +1,17 @@
 # Catatan perubahan
 
+## 0.23.0
+
+Koordinator, wawancara, dan worker lebih jarang meminta izin. Tidak ada pengaman yang dilonggarkan.
+
+- Koordinator memeriksa worker dengan satu perintah, `kabar.mjs <project> <PR>`, yang memuat langkah, commit, file yang belum di-commit, dan layar terakhir sesinya. Sebelumnya ia menyusun perintah terminal sendiri, dan Claude Code bertanya ke kamu hampir setiap kali
+- Kabar dari pemantau hanya berisi yang baru dan daftar worker yang masih berjalan, bukan seluruh keadaan. Perubahan di antara dua pemantau tidak terlewat
+- Sesi wawancara langsung bisa menulis dokumen di folder repo-nya. Sebelumnya Claude Code menahannya, lalu sesi itu mengubah `.claude/settings.json` project untuk melewatinya
+- Worker tidak lagi ditolak karena menulis `{a,b}` di alamat file, memakai folder sementaranya sendiri, atau memakai `../` di pola `sed`. Membaca skrip dev-kit dengan `sed -n` juga boleh
+- Worker yang pertanyaannya sudah kamu jawab kembali ke PR-nya. Sebelumnya, bila pertanyaannya tentang temuan yang menahan PR itu, worker ditolak sebelum sempat menjalankan jawabanmu dan papan tetap bertuliskan "bekerja"
+
+Baris `"worktree": { "bgIsolation": "none" }` yang sempat ditambahkan ke `.claude/settings.json` project tidak diperlukan lagi dan boleh dihapus.
+
 ## 0.22.0
 
 - Papan dikelompokkan per tugas. Fitur adalah tugas utama, PR dan temuannya menjadi subtugas di bawahnya. Setiap tugas menampilkan tahap, jumlah PR yang selesai, dan satu langkah berikutnya

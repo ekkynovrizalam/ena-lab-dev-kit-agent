@@ -45,6 +45,10 @@ test("sesi dibuka di repo fiturnya, melanjutkan draf, dan tidak dibuka dua kali"
 
   assert.match(skrip(be, "wawancara.mjs", FITUR).stdout, /SUDAH TERBUKA/);
   assert.equal(panggilan().length, 1);
+  // Sesi ini menulis di folder utama, jadi penahan sesi latar dimatikan tanpa menyentuh pengaturan project.
+  assert.match(panggilan()[0], /--settings \{"worktree":\{"bgIsolation":"none"\}\}/);
+  assert.equal(g(fe, "status", "--porcelain", "--", ".claude"), "");
+  assert.match(skrip(be, "kabar.mjs", "SATU", FITUR).stdout, /## Wawancara, pengingat-tugas \(SATU\)[\s\S]*Folder: .*branch main[\s\S]*Menjalankan test\n  \| Semua lulus$/m);
   assert.match(skrip(be, "kabar.mjs", "SATU").stdout, /Wawancara menunggu jawabanmu, pengingat-tugas/);
 });
 
@@ -53,7 +57,7 @@ test("sesi yang mati dilanjutkan dari percakapan lamanya", async () => {
   const file = path.join(ruang, `${idLatar}.sesi`);
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, "utf8")), state: "stopped" }));
   assert.match(skrip(be, "wawancara.mjs", "--panel", FITUR).stdout, /DILANJUTKAN/);
-  assert.match(panggilan().at(-1), new RegExp(`^lanjut .*--resume ${sesi}`));
+  assert.match(panggilan().at(-1), new RegExp(`^lanjut .*bgIsolation.*--resume ${sesi}`));
   await tunggu(be, FITUR, "menunggu");
 });
 

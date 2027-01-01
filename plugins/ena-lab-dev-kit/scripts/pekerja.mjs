@@ -66,17 +66,31 @@ export function lanjutkanPekerja(tugas, fitur, id, profil) {
 
 export const hentikanPekerja = (tugas) => (tugas.idLatar ? panggil(["stop", tugas.idLatar], tugas.folder).status === 0 : false);
 
+// Pewawancara menulis dokumen di folder utama, sedangkan Claude Code menahan sesi latar di sana sampai pindah ke folder lain.
+// Penahan itu dimatikan hanya untuk sesi ini, tanpa mengubah pengaturan project. Worker tidak memerlukannya, karena foldernya sudah terpisah.
+const TANPA_PINDAH = JSON.stringify({ worktree: { bgIsolation: "none" } });
+const tulisDiTempat = () => ["--settings", process.platform === "win32" ? `"${TANPA_PINDAH.replaceAll('"', '\\"')}"` : TANPA_PINDAH];
+
 // Sesi pewawancara memakai pengaturan yang sama dengan worker. Percakapan lama dilanjutkan bila masih ada.
 export function bukaWawancara(folder, fitur, tahap, profil, lama = null) {
   const perintah = `/ena-lab-dev-kit:wawancara ${fitur}${tahap ? ` ${tahap}` : ""}`;
   if (lama) hentikanPekerja({ ...lama, folder });
   if (lama?.sesi) {
     try {
-      return jalankanLatar(["--bg", "--resume", lama.sesi, perintah], folder);
+      return jalankanLatar(["--bg", ...tulisDiTempat(), "--resume", lama.sesi, perintah], folder);
     } catch { /* Percakapannya sudah dihapus. Drafnya tetap ada, jadi dimulai dari sana. */ }
   }
   const { izin = "auto", model } = profil?.koordinasi ?? {};
-  return jalankanLatar(["--bg", "--name", `wawancara-${fitur}`, "--permission-mode", izin, ...(model ? ["--model", model] : []), ...(dariCache() ? [] : ["--plugin-dir", PLUGIN]), perintah], folder);
+  return jalankanLatar(["--bg", ...tulisDiTempat(), "--name", `wawancara-${fitur}`, "--permission-mode", izin, ...(model ? ["--model", model] : []), ...(dariCache() ? [] : ["--plugin-dir", PLUGIN]), perintah], folder);
+}
+
+// Tulisan terakhir di layar sesi, tanpa kode warna dan gerak kursor. Kosong bila sesinya tidak bisa dibaca.
+export function layarSesi(idLatar, maks = 25) {
+  const r = panggil(["logs", idLatar], process.cwd());
+  if (r.status !== 0) return [];
+  const teks = r.stdout.replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, "").replace(/\x1b\[\d*C/g, " ").replace(/\x1b\[[\d;]*[HfABEF]/g, "\n").replace(/\x1b(\[[0-9;?<>=]*[A-Za-z]|[()][A-Z0-9]|[=>78])/g, "");
+  const baris = teks.split(/[\r\n]+/).map((b) => b.replace(/[\x00-\x08\x0b-\x1f]/g, "").trimEnd()).filter((b) => /[\p{L}\p{N}]/u.test(b));
+  return baris.filter((b, i) => b !== baris[i - 1]).slice(-maks);
 }
 
 // Mengembalikan null bila daftarnya tidak bisa dibaca, supaya worker tidak dikira mati.

@@ -43,6 +43,29 @@ test("perintah di dalam repo dan folder sistem tidak meminta izin", () => {
   assert.equal(sh("ls ..", path.join(be, "src")), "lolos");
 });
 
+test("pilihan dalam kurung kurawal diperiksa satu per satu", () => {
+  const { fe, sh } = rumah();
+  for (const c of ["wc -l src/{a,b}/*.js", "cat src/{a,b}.js ./{x,y/{p,q}}.md", "awk '{print $1}' src/a.js", "find src -name '*.js' -exec cat {} +"]) assert.equal(sh(c), "lolos", c);
+  for (const c of [`cat {src,${fe}/src}/a.js`, "cat ../{fe,be}/src/a.js", "ls {src,~/Repositories}", `cat ${"{a,b}".repeat(9)}/x ../fe/src/a.js`]) assert.equal(sh(c), "ask", c);
+  for (const c of ["{git,push}", "git {merge,x}", "{ git merge x; }", "git merge {a,b}"]) assert.equal(sh(c), "deny", c);
+});
+
+test("pola sed bukan jalur, dan folder sementara milik sesi sendiri boleh dipakai", () => {
+  const { home, be, env, sh } = rumah();
+  assert.equal(sh(`sed -i '' "s#'../../a#'../../../a#" src/a.js`), "lolos");
+  assert.equal(sh("sed -i '' s/a/b/ ../fe/src/a.js"), "ask");
+  const milik = (command, id) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd: be, session_id: id, tool_input: { command } }, env);
+  const bantu = `python3 ${home}/.claude/jobs/30c653a3/tmp/ubah.py`;
+  assert.equal(milik(bantu, "30c653a3-6132-44fb-9aa6-7dd6c841308f"), "lolos");
+  assert.equal(milik(bantu, "aaaaaaaa-6132-44fb-9aa6-7dd6c841308f"), "ask");
+});
+
+test("membaca skrip persetujuan boleh, menjalankannya tidak", () => {
+  const { sh } = rumah();
+  for (const c of ["sed -n 1,20p scripts/setujui.mjs", "sed -n '5p;9p' scripts/koordinasi.mjs"]) assert.equal(sh(c), "lolos", c);
+  for (const c of ["node scripts/setujui.mjs 1 x", "sed -n '1w x' scripts/setujui.mjs", "sed -i s/a/b/ scripts/setujui.mjs", "sed -n 1p scripts/a.js; node scripts/setujui.mjs 1 x", "sed -n 1p a > docs/fitur/x/persetujuan.json"]) assert.equal(sh(c), "deny", c);
+});
+
 test("larangan commit tetap menang atas permintaan izin", () => {
   const { sh } = rumah();
   assert.equal(sh("cd ../fe && git commit -m x"), "deny");

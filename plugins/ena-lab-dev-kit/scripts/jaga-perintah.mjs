@@ -4,6 +4,7 @@
 // Ini lapis pertama. Skrip lain yang memanggil git sendiri tetap harus ditahan proteksi branch di GitHub.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { cariBuang } from "./buang-perubahan.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
 import { bacaKoordinator, folderSemuaProyek } from "./proyek.mjs";
@@ -11,7 +12,7 @@ import { alasanTolakCommit } from "./izin-commit.mjs";
 import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
 import { salahNamaBranch } from "./nama-branch.mjs";
-import { buatPemeriksa, bukaTilde, jalurAsli, pesanIzin } from "./wilayah.mjs";
+import { buatPemeriksa, bukaTilde, folderSementara, jalurAsli, pesanIzin } from "./wilayah.mjs";
 
 const GIT_TERLARANG = new Set([
   "commit", "push", "merge", "rebase", "cherry-pick", "revert", "am",
@@ -26,6 +27,9 @@ const PEMBACA = new Set([
   "echo", "printf", "grep", "egrep", "rg", "cat", "head", "tail", "less", "more", "ls", "wc", "jq", "diff",
   "man", "which", "type", "test", "[", "write-output", "write-host", "select-string", "get-content", "gc",
 ]);
+
+// sed -n 1,20p hanya menampilkan baris. Bentuk sed lain bisa menulis file.
+const hanyaMembaca = (kata) => PEMBACA.has(nama(kata[0])) || (nama(kata[0]) === "sed" && kata[1] === "-n" && /^[\d,$;p\s]+$/.test(kata[2] ?? "") && !kata.slice(3).some((t) => t.startsWith("-")));
 
 // Pembuatan PR yang ditemukan, juga di dalam perintah bersarang. Diperiksa di akhir, setelah larangan lain.
 const buatPr = [];
@@ -57,6 +61,32 @@ function buangHeredoc(teks) {
   return hasil.join("\n");
 }
 
+// {a,b} ditulis ulang oleh shell menjadi dua kata, jadi diperiksa satu per satu. Tiga penanda ini mewakili kurung dan koma yang tidak dikutip.
+const PENANDA = { "{": "\u0001", ",": "\u0002", "}": "\u0003" };
+const MAKS_KATA = 200;
+function uraikanKurung(token) {
+  let hasil = [token];
+  while (hasil.some((t) => t.includes(PENANDA["{"]))) {
+    if (hasil.length > MAKS_KATA) return [token.split(PENANDA["{"])[0]]; // Folder di depannya tetap diperiksa.
+    hasil = hasil.flatMap((t) => {
+      const m = t.match(/^([^]*)\u0001([^\u0001\u0003]*)\u0003([^]*)$/);
+      return m ? m[2].split(PENANDA[","]).map((x) => m[1] + x + m[3]) : [t];
+    });
+  }
+  return hasil;
+}
+// Letak penutup bila kurung ini pilihan kata seperti {a,b}, atau -1 bila kurung biasa.
+function akhirPilihan(teks, mulai) {
+  let tingkat = 0;
+  let koma = false;
+  for (let j = mulai; j < teks.length && !/[\s;|&()<>"'`\\$]/.test(teks[j]); j++) {
+    if (teks[j] === "{") tingkat++;
+    else if (teks[j] === "," && tingkat === 1) koma = true;
+    else if (teks[j] === "}" && --tingkat === 0) return koma ? j : -1;
+  }
+  return -1;
+}
+
 // Memecah perintah menjadi segmen berisi token, dengan memperhatikan tanda kutip.
 export function pecah(teks) {
   const segmen = [];
@@ -65,7 +95,7 @@ export function pecah(teks) {
   let ada = false;
   let kini = [];
   const tutupToken = () => {
-    if (ada) kini.push(token);
+    if (ada) kini.push(...uraikanKurung(token));
     token = "";
     ada = false;
   };
@@ -117,6 +147,11 @@ export function pecah(teks) {
       ada = true;
     } else if (c === "#" && !ada) {
       while (i + 1 < teks.length && teks[i + 1] !== "\n") i++;
+    } else if (c === "{" && akhirPilihan(teks, i) !== -1) {
+      const akhir = akhirPilihan(teks, i);
+      token += teks.slice(i, akhir + 1).replace(/[{},]/g, (x) => PENANDA[x]);
+      ada = true;
+      i = akhir;
     } else if (/[;|&\n(){}`]/.test(c)) {
       if (c === "&" && (teks[i - 1] === ">" || teks[i + 1] === ">")) {
         token += c;
@@ -215,7 +250,7 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     let mulai = 0;
     while (mulai < seg.length && /^[A-Za-z_]\w*=/.test(seg[mulai])) mulai++;
     const kata = seg.slice(mulai);
-    if (!kata.length || PEMBACA.has(nama(kata[0]))) continue;
+    if (!kata.length || hanyaMembaca(kata)) continue;
 
     if (nama(kata[0]) === "cd") folder = path.resolve(folder, bukaTilde(kata[1] ?? "~"));
     if (["pushd", "popd", "export", "alias", "source", "."].includes(nama(kata[0]))) pindahBranch = true;
@@ -244,7 +279,7 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
   }
   // Catatan mode koordinasi memuat jawaban pengguna dan daftar sesi koordinator, jadi hanya boleh dibaca.
   const catatan = teks.includes("ena-lab-dev-kit") ? /(koordinasi|sesi|proyek)\.json/ : /koordinasi\.json/;
-  if (catatan.test(teks) && !segmen.every((s) => !s.some((t) => catatan.test(t)) || (PEMBACA.has(nama(s[0])) && !s.some((t) => />/.test(t))))) return "PERSETUJUAN";
+  if (catatan.test(teks) && !segmen.every((s) => !s.some((t) => catatan.test(t)) || (hanyaMembaca(s) && !s.some((t) => />/.test(t))))) return "PERSETUJUAN";
   // Pengalihan ke file persetujuan, termasuk dari echo atau cat.
   if (new RegExp(`>\\s*["']?[^\\s"'|;&]*${FILE_PERSETUJUAN.replace(".", "\\.")}`).test(teks)) return "PERSETUJUAN";
   return null;
@@ -276,7 +311,7 @@ function cariLuar(teks, periksa, awal, tingkat = 0) {
     const alat = nama(kata[0]);
     if (PENCARI_LAPTOP.has(alat)) return "seluruh isi komputer";
     if (alat === "cd" && kata.length === 1) kata.push("~");
-    const pola = PENCARI_POLA.has(alat) ? kata.findIndex((t, i) => i > 0 && !t.startsWith("-")) : -1;
+    const pola = PENCARI_POLA.has(alat) ? kata.findIndex((t, i) => i > 0 && t !== "" && !t.startsWith("-")) : -1;
     for (let i = 0; i < kata.length; i++) {
       if (i === pola) continue;
       if (PENCETAK.has(alat) && !/^\d*>/.test(kata[i]) && !/^\d*>>?$/.test(kata[i - 1] ?? "")) continue;
@@ -387,8 +422,23 @@ function branchSalahAwalan(teks) {
 const seharusnya = branchSalahAwalan(String(masukan.command ?? ""));
 if (seharusnya) tolakHook(seharusnya);
 
+// Claude Code meminta izin untuk perintah yang tidak bisa dibacanya dengan pasti. Koordinator sering menyusunnya sendiri untuk memeriksa worker,
+// padahal keadaannya sudah disediakan skrip. Ditolak dengan menyebut penggantinya, supaya pengguna tidak ditanya.
+function memeriksaWorkerSendiri(teks) {
+  const { segmen, dalam } = pecah(buangHeredoc(teks));
+  const bukaSesi = [...segmen, ...dalam.flatMap((d) => pecah(d).segmen)].some((seg) => {
+    const i = seg.findIndex((t) => !/^\w+=/.test(t));
+    return nama(seg[i] ?? "") === "claude" && ["logs", "agents"].includes(seg[i + 1]);
+  });
+  return bukaSesi || (/[\\/]tasks[\\/]\w+\.output/.test(teks) && segmen.length > 1);
+}
+if (bacaKoordinator(sesi) && memeriksaWorkerSendiri(String(masukan.command ?? ""))) {
+  const skrip = path.join(path.dirname(fileURLToPath(import.meta.url)), "kabar.mjs");
+  tolakHook(`Jangan menyusun perintah sendiri untuk memeriksa worker, karena pengguna akan dimintai izin. Keadaan, commit, dan layar terakhir satu worker: node "${skrip}" <project> <PR, temuan, atau fitur yang diwawancarai>. Hasil pemantau dibaca dengan alat Read, tanpa perintah terminal.`);
+}
+
 // Koordinator boleh membaca semua project yang dikenal, sama seperti di jaga-baca.mjs.
-const periksa = buatPemeriksa(cwd, bacaKoordinator(sesi) ? folderSemuaProyek() : []);
+const periksa = buatPemeriksa(cwd, [...folderSementara(sesi), ...(bacaKoordinator(sesi) ? folderSemuaProyek() : [])]);
 const luar = periksa(cwd) ?? cariLuar(String(masukan.command ?? ""), periksa, cwd);
 if (luar) tanyaAtauTolak(pesanIzin(luar), { cwd, sesi });
 

@@ -90,6 +90,7 @@ if (arg[0] === "-p" && arg[1] === "/usage") {
   const pukul = { hour: "numeric", minute: "2-digit" };
   console.log(`You are currently using your subscription to power your Claude Code usage\n\nCurrent session (2x): 14% used · resets ${nanti(1.2, pukul)}\nCurrent week (all models, up to 2x): 16% used · resets ${nanti(110, { month: "short", day: "numeric", year: "numeric", ...pukul })}\nCurrent week (Fable): 0% used\n\nWhat's contributing to your limits usage?\n25% of your usage came from subagents`);
 } else if (arg[0] === "agents") console.log(JSON.stringify(semua()));
+else if (arg[0] === "logs") console.log("\x1b[2J\x1b[38;2;1;2;3mMenjalankan\x1b[1Ctest\x1b[m\r\n\x1b[5;1H────\r\nMenjalankan test\r\nSemua lulus");
 else if (arg[0] === "stop") ubah(arg[1], { state: "stopped" });
 else if (arg[0] === "__kerja") kerja(arg[1], arg[2]);
 else if (arg.includes("--bg")) {

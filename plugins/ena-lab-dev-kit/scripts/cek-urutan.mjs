@@ -9,6 +9,7 @@ import { folderBranch, pegangKunci } from "./folder.mjs";
 import { asalPr, kabarTertinggal, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchPengumpul, branchTujuan, caraAmbilUtama, pakaiKumpul, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
 import { kerjakanTemuan, temuanBranchIni } from "./cabang-temuan.mjs";
+import { tugasFolderIni } from "./koordinasi-data.mjs";
 import { adalahTemuan, keadaan, rapikanId, semuaTemuan, temuanMenahan } from "./temuan.mjs";
 import { adaKodeBaru, ambilTerbaru, bacaAktif, branchSekarang, catatAktif, catatanGagalAmbil, prBranchIni } from "./pr-aktif.mjs";
 import { bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
@@ -68,6 +69,17 @@ function pilihBerikutnya(akar, profil, fitur, s, selesai) {
   if (milikSendiri.every((p) => p.status === "digabung")) throw new Tolak(`Semua PR di repo ini sudah digabung.\n${daftarStatus(pr)}`);
   const tunggu = [...new Set(milikSendiri.filter((p) => p.status !== "digabung").flatMap((p) => (p.status === "disetujui" ? [p.id] : p.tungguMulai)))];
   throw new Tolak(`Belum ada PR yang bisa dimulai di repo ini. Yang ditunggu:\n${jelaskanTunggu(tunggu, pr)}${[...diFolderLain].map(([id, f]) => `\n${id} sedang dikerjakan di folder ${f}.`).join("")}`);
+}
+
+// Worker yang pertanyaannya sudah dijawab harus kembali ke PR-nya, karena jawabannya bisa tentang temuan yang menahan itu.
+// Penggabungannya tetap ditahan gabung-bagian.mjs selama temuannya masih wajib.
+function jawabanDitunggu(akar, id) {
+  try {
+    const t = tugasFolderIni(akar);
+    return t.id === id && t.data.tanya.some((q) => q.pr === id && q.jawaban);
+  } catch {
+    return false; // Bukan worker.
+  }
 }
 
 // Branch baru dibuat dari branch utama terbaru, supaya prasyarat yang sudah digabung ikut terbawa.
@@ -142,11 +154,13 @@ jalankan(async () => {
   const temuan = semuaTemuan(akar, profil);
   const menahan = temuanMenahan(temuan.daftar, fitur, dipilih.id);
   const milikRepoIni = menahan.find((t) => t.repo === temuan.sendiri);
-  if (milikRepoIni) {
+  if (milikRepoIni && jawabanDitunggu(akar, dipilih.id)) {
+    console.log(`Temuan yang masih menahan penggabungan ${dipilih.id}:\n${menahan.map((t) => `- ${t.id} ${t.judul}. ${keadaan(t)}.`).join("\n")}\nIkuti dulu JAWABAN PENGGUNA. Sifat temuan hanya diubah bila jawabannya mengizinkan itu dengan jelas.`);
+  } else if (milikRepoIni) {
     kerjakanTemuan(akar, profil, fitur, milikRepoIni, temuan.sendiri);
     return;
   }
-  if (menahan.length) console.log(`${dipilih.id} belum bisa lolos gerbang 3 sampai temuan ini beres:\n${menahan.map((t) => `- ${t.id} ${t.judul}, diperbaiki di repo ${t.repo}. ${keadaan(t)}.`).join("\n")}`);
+  else if (menahan.length) console.log(`${dipilih.id} belum bisa lolos gerbang 3 sampai temuan ini beres:\n${menahan.map((t) => `- ${t.id} ${t.judul}, diperbaiki di repo ${t.repo}. ${keadaan(t)}.`).join("\n")}`);
   const titipan = temuan.daftar.filter((t) => t.sifat === "wajib" && !t.beres && t.repo === temuan.sendiri && !menahan.includes(t) && t.fitur === fitur && !milikSendiri.some((p) => p.id === t.pr));
   if (titipan.length) console.log(`Ditunggu repo lain, sampaikan ke pengguna:\n${titipan.map((t) => `- ${t.id} ${t.judul}. Kerjakan dengan: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`).join("\n")}`);
   console.log(`PR yang dikerjakan: ${dipilih.id} ${dipilih.isi}`);

@@ -112,6 +112,24 @@ test("jawaban yang mengizinkan membuat worker selesai, lalu PR berikutnya dimula
   assert.equal(catatan(akar).aktif, false);
 });
 
+test("worker kembali ke PR-nya setelah pertanyaan tentang temuan yang menahan dijawab", async () => {
+  const akar = satuRepo(DUA);
+  const ruang = siapkanClaude({ "BE-1": { file: { "src/data.js": "1\n" }, tanya: ["keamanan", "--isi", "Turunkan temuannya", "--pilihan", "Ya", "--pilihan", "Tidak", "--boleh", "1"] } });
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "bertanya", ruang);
+  const { folder } = catatan(akar).pr["BE-1"];
+  wajibBerhasil(skrip(folder, "catat-temuan.mjs", "catat", FITUR, "--judul", "Celah lama", "--jenis", "keamanan", "--sifat", "wajib", "--asal", "branch-utama", "--ringkasan", "Sudah ada sebelum PR ini"));
+  const branch = g(folder, "branch", "--show-current");
+  wajibBerhasil(koordinasi(akar, "jawab", "T1", "1"));
+  await tunggu(akar, () => /lapor selesai/.test(baca(ruang, "catatan.txt")), ruang);
+  const isi = baca(ruang, "catatan.txt");
+  assert.doesNotMatch(isi, /^BE-1 DITOLAK/m);
+  assert.equal(g(folder, "branch", "--show-current"), branch);
+  // Selama sifatnya masih wajib, bagiannya tetap tidak digabung.
+  assert.match(isi, /lapor selesai: DITOLAK: Masih ada temuan yang wajib/);
+  assert.equal(g(akar, "log", "--format=%s", `feat/${FITUR}`).includes("BE-1"), false);
+});
+
 test("test yang gagal, temuan tinggi, dan worker yang diam tidak digabung", async () => {
   const akar = satuRepo(DUA);
   const ruang = siapkanClaude({ "BE-1": { tingkat: "Tinggi", file: { "src/a1.js": "1\n" } } });

@@ -30,6 +30,9 @@ export const bukaTilde = (p) => (/^~(?=$|[\\/])/.test(p) ? path.join(os.homedir(
 // Satu komputer bisa punya beberapa folder pengaturan Claude, misalnya satu per akun.
 const folderClaude = () => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), ".claude");
 
+// Folder sementara milik sesi latar ini sendiri. Claude Code memberikannya ke worker untuk menaruh skrip bantu.
+export const folderSementara = (sesi) => (/^[0-9a-f]{8}-/.test(sesi ?? "") ? [path.join(folderClaude(), "jobs", sesi.slice(0, 8), "tmp")] : []);
+
 // Folder yang ditambahkan pengguna lewat /add-dir dan diingat Claude Code, atau yang ditulis di pengaturan pribadinya.
 function folderDiizinkan(akar, utama) {
   const daftar = [...new Set([akar, utama])].map((a) => path.join(a, ".claude", "settings.local.json")).concat(path.join(folderClaude(), "settings.json"));

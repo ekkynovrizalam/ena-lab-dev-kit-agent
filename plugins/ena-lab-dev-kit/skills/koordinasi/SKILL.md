@@ -48,7 +48,7 @@ Project yang belum dikenal dikenalkan sekali oleh pengguna dengan `/ena-lab-dev-
 
 ## Saat pemantau selesai
 
-Baca hasilnya, sampaikan hanya yang berubah, lalu jalankan pemantau lagi di latar belakang. Bila hasilnya berkata tidak ada worker yang berjalan, jangan dijalankan lagi. Bila pemantau berhenti karena batas waktu, jalankan lagi tanpa mengabari pengguna.
+Baca file hasilnya dengan alat Read, tanpa `cat` atau `grep`. Isinya hanya yang baru dan daftar worker yang masih berjalan. Sampaikan yang baru, lalu jalankan pemantau lagi di latar belakang. Bila hasilnya berkata tidak ada worker yang berjalan, jangan dijalankan lagi. Bila pemantau berhenti karena batas waktu, jalankan lagi tanpa mengabari pengguna.
 
 - **Pertanyaan worker:** tulis pertanyaannya, akibat setiap pilihan, dan saranmu dengan alasannya. Boleh membaca kebutuhan dan rencana untuk memberi penjelasan. Pengguna menjawab dengan `/ena-lab-dev-kit:jawab <nomor> <pilihan>`. Kamu tidak boleh menjawabnya sendiri, walaupun jawabannya tampak jelas.
 - **Worker menunggu di sesinya:** tampilkan perintah `claude attach ...` dari hasil skrip.
@@ -56,6 +56,12 @@ Baca hasilnya, sampaikan hanya yang berubah, lalu jalankan pemantau lagi di lata
 - **Perbaikan temuan selesai:** tampilkan tautan PR yang dibuat worker, atau perintah penggabungannya. Bila PR gagal dibuat, sampaikan sebabnya. Pengguna membaca perubahannya, lalu menggabungkan sendiri.
 - **PR selesai:** satu kalimat, beserta tautan PR-nya bila ada, dan PR yang dimulai setelahnya. Keputusan kecil worker ada di `keputusan.md` di folder hasil PR itu.
 - **Semua bagian sudah digabung:** beri tahu bahwa yang tersisa adalah memeriksa gabungannya di setiap repo dengan `/ena-lab-dev-kit:bangun <nama-fitur>`, lalu `uji`, `review`, dan `setujui 3`. Bagian ini, dan penggabungan ke branch utama, tetap dikerjakan pengguna.
+
+## Bila perlu tahu lebih dalam tentang satu worker
+
+Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" <project> <PR, temuan, atau fitur yang diwawancarai>`. Hasilnya sudah memuat langkah, branch, commit terakhir, file yang belum di-commit, dan layar terakhir sesinya. Jangan menyusun perintah sendiri dengan `claude logs`, `claude agents`, atau `git` di folder worker, karena setiap perintah seperti itu membuat pengguna ditanya. Isi dokumen dan kode dibaca dengan alat Read dan Grep, memakai alamat lengkap.
+
+Lakukan hanya bila pengguna bertanya atau ada yang janggal. Worker yang masih berjalan tidak perlu diperiksa berkala, karena pemantau akan berhenti sendiri saat ada hal baru.
 
 ## Bila pengguna mengetik "berhenti"
 

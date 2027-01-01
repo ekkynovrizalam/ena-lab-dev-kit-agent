@@ -74,11 +74,18 @@ test("project dikenalkan sekali, dan Claude hanya bisa membuat worker dari sesi 
   assert.equal(bacaFile("s1"), "lolos");
   bilang("bagaimana kabarnya");
   assert.equal(coba(perintah, "s1"), "ask");
+  // Memeriksa worker dengan perintah susunan sendiri membuat pengguna ditanya, jadi diarahkan ke kabar.mjs.
+  for (const c of ["CLAUDE_CONFIG_DIR=/x claude logs 2e9d830f 2>&1 | tail -c 2500", "date; claude agents --json", 'echo "$(claude logs 2e9d830f)"', "grep -v x /private/tmp/claude-501/p/s/tasks/bni1.output; echo y"]) {
+    assert.equal(coba(c, "s1"), "deny", c);
+    assert.notEqual(coba(c, "sesi-lain"), "deny", c);
+  }
+  assert.notEqual(coba("claude --version", "s1"), "deny");
   assert.match(skrip(luar, "kabar.mjs", "ingram").stdout, new RegExp(`${T} \\(contoh\\) Akses belum dibatasi`));
   assert.match(skrip(luar, "tugaskan.mjs", "SALAH", FITUR).stdout, /Project SALAH belum dikenal/);
 });
 
 test("temuan dikerjakan worker di repo yang benar, tanpa menyalakan PR lain", async () => {
+  wajibBerhasil(skrip(luar, "kabar.mjs"));
   const r = skrip(luar, "tugaskan.mjs", "INGRAM", T, "--arahan", "Batasi ke pemilik data");
   wajibBerhasil(r);
   assert.match(r.stdout, /DISERAHKAN KE WORKER di repo contoh \(INGRAM\)[\s\S]*worker mulai bekerja/);
@@ -86,6 +93,13 @@ test("temuan dikerjakan worker di repo yang benar, tanpa menyalakan PR lain", as
   const d = catatan(be);
   assert.deepEqual(Object.keys(d.pr), [T]);
   assert.equal(d.arahan[T], "Batasi ke pemilik data");
+  // Yang selesai sebelum pemantau dinyalakan tetap dikabarkan, sekali saja.
+  const kabar = skrip(luar, "kabar.mjs", "tunggu").stdout;
+  assert.match(kabar, new RegExp(`YANG BARU\\n## INGRAM[\\s\\S]*Gabungkan perbaikannya, ${FITUR} ${T}[\\s\\S]*Masih berjalan \\(0\\)`));
+  assert.doesNotMatch(kabar, /Belum selesai:/);
+  const rinci = skrip(luar, "kabar.mjs", "INGRAM", T.toLowerCase()).stdout;
+  assert.match(rinci, new RegExp(`## ${T}, ${FITUR} \\(INGRAM\\)[\\s\\S]*branch fix/${T.toLowerCase()}, belum ada di server\\nCommit terakhir:\\n  [0-9a-f]{7}`));
+  assert.match(skrip(luar, "kabar.mjs", "INGRAM", "T-0000").stdout, /Tidak ada worker atau wawancara bernama T-0000/);
   assert.notEqual(d.pr[T].folder, be);
   const branch = `fix/${T.toLowerCase()}`;
   assert.match(g(be, "ls-tree", "-r", "--name-only", branch), new RegExp(`docs/temuan/${T}.md[\\s\\S]*docs/temuan/${T.toLowerCase()}/hasil-uji.md[\\s\\S]*src/celah.js`));
