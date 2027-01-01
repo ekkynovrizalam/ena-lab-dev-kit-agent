@@ -7,7 +7,17 @@ header .redup { margin: 0; }
 #perlu h2 { margin: 28px 0 8px; font-size: 1.1rem; }
 #perlu h2 span { color: var(--redup); font-weight: 400; }
 #perlu ol { margin: 6px 0; padding-left: 1.4em; font-size: .94rem; }
-#papan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+#papan section, #pr { margin-bottom: 32px; }
+#pr .kolom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+#pr h3 { margin: 12px 0 0; font-size: 1rem; }
+#pr h2 span, #pr h3 span { color: var(--redup); font-weight: 400; }
+#pr ul { margin: 0; padding: 0; list-style: none; }
+#pr li { padding: 12px 0; border-bottom: 1px solid var(--garis); overflow-wrap: anywhere; }
+.tugas { padding: 14px 0; border-bottom: 1px solid var(--garis); }
+.tugas summary { cursor: pointer; line-height: 1.5; }
+.tugas summary strong { font-size: 1.1rem; }
+#papan .tugas ul { margin: 10px 0 0 18px; padding: 0 0 0 16px; border-left: 3px solid var(--garis); }
+.tingkat { font-weight: 600; font-size: .85em; }
 #papan section h2 { margin: 0; padding-bottom: 8px; border-bottom: 2px solid var(--teks); font-size: 1.1rem; }
 #papan h2 span { color: var(--redup); font-weight: 400; }
 #papan ul { margin: 0; padding: 0; list-style: none; }
@@ -22,4 +32,4 @@ header .redup { margin: 0; }
 .langkah [data-status="antre"] { color: var(--redup); }
 [data-terputus] .kabar { color: var(--peringatan); font-weight: 600; }
 .baca { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 760px) { #papan { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { #pr .kolom { grid-template-columns: 1fr; } }

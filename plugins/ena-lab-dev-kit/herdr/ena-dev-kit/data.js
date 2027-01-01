@@ -1,5 +1,5 @@
 // Membaca data yang ditulis skrip dev-kit, dan membuka sesi Claude sebagai tab Herdr.
-import { appHome, checking, exec, notify, panes, readTextFile, run, setShared, shared, spaces, watchFolder } from "herdr";
+import { appHome, checking, closeOverlay, exec, notify, panes, props, readTextFile, run, setShared, shared, spaces, watchFolder } from "herdr";
 
 export const rumah = () => `${appHome()}/ena-dev-kit`;
 const PILIH = "ena-dev-kit.pilih";
@@ -85,7 +85,13 @@ export function pilih(p, w = null) {
   if (lama?.proyek !== baru.proyek || lama?.worker !== baru.worker || lama?.tab !== baru.tab) setShared(PILIH, baru);
 }
 
+// Halaman besar menutupi jendela, jadi ditutup begitu tab yang diminta dibuka.
+function tutupHalaman(nomor = props()?.overlay) {
+  if (nomor) closeOverlay(nomor);
+}
+
 function tampilkan(t) {
+  tutupHalaman();
   run("space.select", { id: t.ruang });
   run("tab.select", { id: t.id });
 }
@@ -107,6 +113,7 @@ function tandaiBuka(nama, lama) {
 function claudeBaru(p, nama, folder, ruang, isi = null) {
   if (baruDibuka(nama)) return;
   tandaiBuka(nama, 10000);
+  tutupHalaman();
   const { akun, claude } = koordinator ?? p, perintah = argv(akun, [...claude, ...(isi ? [isi] : [])]);
   if (ruang) return run("tab.new", { name: nama, space: ruang, folder, argv: perintah });
   run("space.new", { name: nama, folder, tab: nama, argv: perintah });
@@ -125,6 +132,26 @@ export function bukaPekerjaan(p, k, judul, isi = null) {
   const ada = pane && semuaTab().find((t) => t.id === pane.tab);
   if (ada) return tampilkan(ada);
   claudeBaru(p, k.id === "Fitur" ? judul : `${k.id} ${k.fitur}`, k.buka ?? k.letak, spaces().find((s) => s.active)?.id, isi);
+}
+
+// Claude untuk satu PR GitHub. Untuk memperbaiki, foldernya disiapkan skrip dulu di branch PR itu.
+export function bukaPr(p, x, perbaiki, layar, cx) {
+  const halaman = props()?.overlay, nama = `${perbaiki ? "Perbaiki" : "Periksa"} PR ${x.nomor} ${x.repo}`, ada = semuaTab().find((t) => t.named && t.name === nama);
+  if (ada) return tampilkan(ada);
+  const buka = (folder) => claudeBaru(p, nama, folder, spaces().find((s) => s.active)?.id, `/ena-lab-dev-kit:pr ${x.nomor}${perbaiki ? " perbaiki" : ""}`);
+  if (!perbaiki) return buka(x.letak);
+  if (layar.sibuk) return;
+  layar.sibuk = true; layar.kabar = "Menyiapkan folder…";
+  cx.notify();
+  cx.spawn(async (cx) => {
+    const teks = await jalankan(p, "aksi-pr.mjs", ["siapkan", x.repo, String(x.nomor)]), folder = teks.match(/^FOLDER: (.+)$/m)?.[1];
+    layar.sibuk = false; layar.kabar = folder ? teks.replace(/\n?FOLDER: .+/, "") || null : teks;
+    if (folder) {
+      buka(folder);
+      tutupHalaman(halaman);
+    }
+    cx.notify();
+  });
 }
 
 // Pekerjaan yang branch-nya terbuka di folder terminal ini, walaupun tidak dipegang worker.

@@ -190,13 +190,14 @@ function periksaGit(args, cwd, tingkat, langsung = false) {
 function periksaGh(args) {
   const [a, b] = args.filter((s, i) => !s.startsWith("-") && !["-R", "--repo"].includes(args[i - 1]));
   if (a === "pr" && b === "merge") return "gh pr merge";
+  if (a === "pr" && b === "review" && args.some((s) => s === "--approve" || /^-[a-z]*a[a-z]*$/.test(s))) return "gh pr review --approve";
   if (a === "pr" && ["create", "new"].includes(b)) buatPr.push(args);
   if (a === "release" && ["create", "edit", "delete", "upload"].includes(b)) return `gh release ${b}`;
   if (a === "repo" && b === "sync") return "gh repo sync";
   if (a === "api") {
     const teks = args.join(" ");
     const menulis = /(-X|--method)[ =]?(PUT|POST|PATCH|DELETE)/i.test(teks) || args.some((s) => /^(-f|-F|--field|--raw-field|--input)/.test(s));
-    if (menulis && /(\/merges?\b|\/contents\/|\/git\/|mergePullRequest|createCommitOnBranch)/.test(teks)) return "gh api yang mengubah isi repo";
+    if (menulis && /(\/merges?\b|\/contents\/|\/git\/|mergePullRequest|createCommitOnBranch|\/reviews\b|PullRequestReview|PullRequestAutoMerge)/.test(teks)) return "gh api yang mengubah isi repo";
     if (menulis && (/\/pulls(?=$|[\s"'?])/.test(teks) || /createPullRequest/.test(teks))) buatPr.push(args);
   }
   return null;
@@ -219,7 +220,7 @@ export function periksaTeks(teks, cwd, tingkat = 0) {
     if (nama(kata[0]) === "cd") folder = path.resolve(folder, bukaTilde(kata[1] ?? "~"));
     if (["pushd", "popd", "export", "alias", "source", "."].includes(nama(kata[0]))) pindahBranch = true;
     const gabung = kata.join(" ");
-    if (/(setujui|sambungkan|sinkron|cek-urutan|paralel|jalankan-perintah|koordinasi|putar|pekerja|gabung-bagian|koordinasi-data|herdr)\.mjs/.test(gabung)) return "SETUJUI";
+    if (/(setujui|sambungkan|sinkron|cek-urutan|paralel|jalankan-perintah|koordinasi|putar|pekerja|gabung-bagian|koordinasi-data|herdr|aksi-pr)\.mjs/.test(gabung)) return "SETUJUI";
     // Sesi Claude baru yang dibuka agent tidak boleh dipakai untuk mengetik persetujuan.
     if (kata.some((t) => nama(t) === "claude") && /setujui|sambungkan|koordinasi|jawab|kerjakan|dangerously|bypassPermissions/.test(teks)) return "SETUJUI";
 

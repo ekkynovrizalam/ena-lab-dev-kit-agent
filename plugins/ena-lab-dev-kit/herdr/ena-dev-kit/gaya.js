@@ -46,7 +46,7 @@ export function tombol(id, teks, aksi, { utama = false, ikon = null } = {}) {
 
 export function bagian(teks, jumlah) {
   const t = theme();
-  return h_flex().relative().gap(8).pt(10).pb(5).items_center().child(div().font_semibold().text_size(14).child(teks)).child(kecil(String(jumlah)).font_semibold().text_color(WARNA.biru)).child(garis(teks, "bawah", t.border));
+  return h_flex().relative().gap(8).pt(10).pb(5).items_center().child(div().font_semibold().text_size(14).child(teks)).children(jumlah === null ? [] : [kecil(String(jumlah)).font_semibold().text_color(WARNA.biru)]).child(garis(teks, "bawah", t.border));
 }
 
 export function angka(judul, nilai, keterangan, warna, bagianBatang = null) {

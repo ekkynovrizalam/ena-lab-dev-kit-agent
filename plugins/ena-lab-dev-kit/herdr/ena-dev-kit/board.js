@@ -3,13 +3,16 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, theme } from "herdr";
 import { PAKSA, bacaSemua, bukaWorker, ikuti, jalankan, perluWorker, pilih, pilihan, rincianWorker, sedangDilihat } from "./data.js";
-import { WARNA, adalahTemuan, angka, bagian, batang, fiturKartu, jam, kartu, keadaan, kecil, lalu, lembut, mono, namaKartu, singkat, tag, tombol } from "./gaya.js";
+import { WARNA, adalahTemuan, angka, bagian, batang, jam, kartu, keadaan, kecil, lalu, lembut, mono, tag, tombol } from "./gaya.js";
+import { daftarPr, gagalPr, kartuPr } from "./pr.js";
+import { bukaBesar } from "./atas.js";
+import { barisSisa, kartuTugas, tugasKelompok } from "./tugas.js";
 import { KERTAS, gelombang, lembar } from "./kertas.js";
 import { widget } from "./widget.js";
-import { ringkasSerah, tombolKartu } from "./kerja.js";
+import { ringkasSerah } from "./kerja.js";
 import { kartuTanya, siapkanIsian } from "./tanya.js";
 
-const MAKS = 6; // Kartu per bagian. Board yang terlalu panjang sulit dibaca dan lambat digambar.
+const MAKS_PR = 3; // Board yang terlalu panjang sulit dibaca dan lambat digambar.
 const TAHAP = ["bangun", "uji", "review", "gabung"];
 
 export default class Board extends View {
@@ -26,7 +29,7 @@ export default class Board extends View {
       cx.notify();
       cx.spawn(async (cx) => {
         const teks = await jalankan(p, skrip, arg);
-        this.kabar = skrip === "pantau.mjs" && !teks.startsWith("Gagal") ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
+        this.kabar = (skrip === "pantau.mjs" || arg[0] === "buka") && !teks.startsWith("Gagal") ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
         this.sibuk = false;
         cx.notify();
       });
@@ -58,12 +61,13 @@ export default class Board extends View {
     // Temuan tampil di daftar, tetapi tidak dihitung sebagai PR.
     const hanyaPr = pr.filter((k) => !adalahTemuan(k)), gabung = hanyaPr.filter((k) => k.kolom === "selesai").length, temuan = pr.filter((k) => adalahTemuan(k) && k.kolom !== "selesai").length;
     const langkah = kolom("proses").flatMap((k) => k.langkah), selesai = langkah.filter((l) => l.status === "selesai").length;
-    const fitur = [...new Set(p.worker.map((w) => w.fitur))].join(", ") || (p.nama ?? p.inti);
+    const aktif = tugasKelompok(p, "aktif"), sisa = tugasKelompok(p, "sisa"), beres = tugasKelompok(p, "selesai"), judul = p.nama ?? p.inti;
     const utama = v_flex().gap(8).pb(4)
-      .child(v_flex().items_start().child(div().text_size(24).font_semibold().child(fitur)).child(gelombang(fitur).w(150)))
+      .child(v_flex().items_start().child(div().text_size(22).font_semibold().child(judul)).child(gelombang(judul).w(150)))
       .child(kecil(p.perlu.length ? `${p.perlu.length} hal perlu kamu jawab` : "Tidak ada yang menunggu kamu").text_color(p.perlu.length ? WARNA.jingga : WARNA.hijau))
-      .child(kecil(`${p.inti} · diperbarui ${jam(p.pada)}`).text_color(t.muted))
-      .child(h_flex().gap(10).pt(4).items_start().child(angka("Worker bekerja", `${jalan}/${buka}`, buka ? `${buka} belum selesai` : "tidak ada yang berjalan", WARNA.ungu, [jalan, buka]))
+      .child(kecil(`Diperbarui ${jam(p.pada)}`).text_color(t.muted));
+    const ringkasan = v_flex().gap(8).pb(4)
+      .child(h_flex().gap(10).items_start().child(angka("Worker bekerja", `${jalan}/${buka}`, buka ? `${buka} belum selesai` : "tidak ada yang berjalan", WARNA.ungu, [jalan, buka]))
         .child(angka("PR digabung", `${gabung}/${hanyaPr.length}`, temuan ? `${temuan} temuan terbuka` : `${kolom("antre").length} masih antre`, WARNA.merahMuda, [gabung, hanyaPr.length])))
       .child(h_flex().gap(10).items_start().child(angka("Perlu dijawab", String(p.perlu.length), `izin ${p.perlu.filter((x) => x.sesi && !x.wawancara).length}`, WARNA.biru))
         .child(angka("Langkah", `${selesai}/${langkah.length}`, "di PR yang dikerjakan", WARNA.jingga, [selesai, langkah.length])))
@@ -75,23 +79,22 @@ export default class Board extends View {
       utama,
       bagian("Perlu dijawab", p.perlu.length),
       ...(p.perlu.length ? p.perlu.map((x, i) => kartuTanya(p, x, i, this.isian, this.jalankan(p))) : [div().text_size(12).text_color(t.muted).child("Tidak ada yang menunggu jawabanmu.")]),
-      ...[["Dikerjakan", kolom("proses"), WARNA.ungu], ["Antre", kolom("antre").filter((k) => !adalahTemuan(k)), WARNA.abu], ["Temuan", kolom("antre").filter(adalahTemuan), WARNA.jingga], ["Selesai", kolom("selesai"), WARNA.hijau]]
-        .filter(([nama, isi]) => isi.length || nama !== "Temuan").flatMap(([nama, isi, warna]) => [
-          bagian(nama, isi.length), ...isi.slice(0, nama === "Dikerjakan" ? 20 : MAKS).map((x, i) => this.kartuPr(p, x, `${nama}-${i}`, warna)),
-          ...(isi.length > (nama === "Dikerjakan" ? 20 : MAKS) ? [kecil("Sisanya ada di tombol Papan di atas.").text_color(t.muted)] : [])]),
+      bagian("Tugas utama", aktif.length),
+      ...(aktif.length ? aktif.map((x, i) => kartuTugas(p, x, i, this)) : [kecil("Tidak ada fitur yang sedang berjalan.").text_color(t.muted)]),
+      ...this.prGithub(p),
+      ...(sisa.length ? [bagian("Selesai, masih ada temuan", sisa.length), ...sisa.map((x, i) => barisSisa(p, x, i))] : []),
+      ...(beres.length ? [bagian("Selesai semua", beres.length), kecil(beres.map((x) => x.fitur).join(", ")).text_color(t.muted)] : []),
+      bagian("Ringkasan", null),
+      ringkasan,
     ];
   }
 
-  kartuPr(p, k, id, warna) {
-    const t = theme(), w = p.worker.find((x) => x.fitur === k.fitur && (x.id === k.id || (x.wawancara && k.id === "Fitur" && x.keadaan !== "selesai"))), n = k.langkah.filter((l) => l.status === "selesai").length;
-    const kini = k.langkah.find((l) => l.status === "diproses"), [teks, warnaTag] = w ? keadaan(w) : [k.repo, WARNA.abu];
-    return div().id(`kartu-${id}`).when(Boolean(w), (el) => el.cursor_pointer().on_click(() => bukaWorker(p, w))).child(kartu(`pr ${k.fitur} ${k.id}`, v_flex().gap(5)
-      .child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(namaKartu(k))).child(tag(teks, warnaTag, { asli: !w })))
-      .when(Boolean(fiturKartu(k)), (el) => el.child(kecil(fiturKartu(k) ?? "").truncate().text_color(WARNA.biru)))
-      .child(kecil(w ? `${k.repo}. ${singkat(k.status)}` : singkat(k.status)).text_color(t.muted))
-      .when(k.kolom === "proses" && k.langkah.length > 0, (el) => el.child(batang(n, k.langkah.length, warna)).child(kecil(`Langkah ${n}/${k.langkah.length}${kini ? `: ${kini.nama}` : ""}`)))
-      .when(Boolean(k.terputus), (el) => el.child(div().text_size(12).text_color(WARNA.merah).child(k.kabar)))
-      .children(tombolKartu(p, k, id, this))));
+  // Hanya yang bisa ditindak pengguna. Yang masih menunggu orang lain cukup disebut jumlahnya.
+  prGithub(p) {
+    if (!p.github) return [];
+    const t = theme(), isi = [...daftarPr(p, "perlu"), ...daftarPr(p, "siap")], tunggu = daftarPr(p, "tunggu").length, lebih = isi.length - MAKS_PR;
+    return [bagian("PR di GitHub", daftarPr(p).length), ...gagalPr(p), ...isi.slice(0, MAKS_PR).map((x, i) => kartuPr(p, x, `gh-${i}`, this)),
+      h_flex().gap(8).items_center().child(div().flex_1().child(kecil([lebih > 0 ? `${lebih} lagi perlu ditindak` : "", tunggu ? `${tunggu} menunggu` : "", isi.length ? "" : "Tidak ada yang perlu kamu tindak"].filter(Boolean).join(", ")).text_color(t.muted))).child(tombol("semua-pr", "Semua PR", () => bukaBesar("pr", p.kunci)))];
   }
 
   satu(p, w, cx) {

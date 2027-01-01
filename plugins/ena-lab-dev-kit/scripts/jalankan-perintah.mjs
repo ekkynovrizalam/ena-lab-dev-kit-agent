@@ -34,6 +34,7 @@ const PERINTAH = {
   herdr: ([aksi]) => [["herdr.mjs", ...(aksi ? [aksi] : [])]],
   // Dipakai sesi pewawancara yang dibuka koordinator. Tahapnya ditentukan skrip dari dokumen yang sudah ada.
   wawancara: ([fitur = "", tahap]) => [["wawancara.mjs", "--baca", "--hook", fitur, ...(tahap ? ["--tahap", tahap] : [])]],
+  pr: (arg) => [["pr-github.mjs", ...arg]],
   pantau: () => [["pantau.mjs", "--buka"]],
   rencana: ([fitur = ""]) => [["cek-sumber.mjs", "rencana", fitur], ["cek-gerbang.mjs", "1", fitur]],
   // Temuan dikerjakan di branch perbaikannya sendiri, jadi gerbang fiturnya tidak diperiksa di sini.
@@ -80,7 +81,7 @@ try {
     };
     const akar = gitAtauNull(["rev-parse", "--show-toplevel"], cwd);
     // Koordinasi mengurus project mana pun, jadi tidak dicatat sebagai tahap di repo yang kebetulan dibuka.
-    const dicatat = akar && nama !== "koordinasi" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && !["lihat", "jawab", "herdr"].includes(nama) && fitur !== "berhenti";
+    const dicatat = akar && nama !== "koordinasi" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(fitur ?? "") && !["lihat", "jawab", "herdr", "pr"].includes(nama) && fitur !== "berhenti";
     // Dicatat sebelum Claude mulai, supaya tahapnya tetap diketahui bila sesinya mati di tengah jalan.
     const catat = (fungsi) => {
       try {
@@ -99,7 +100,7 @@ try {
       const keluaran = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
       if (r.status !== 0) {
         if (dicatat) catat(() => kejadian(`ditolak: ${keluaran.split("\n")[0].replace(/^(DITOLAK|GAGAL|BELUM DICATAT): /, "").slice(0, 200)}`));
-        if (!["pantau", "koordinasi"].includes(nama)) perbaruiStatus();
+        if (!["pantau", "koordinasi", "pr"].includes(nama)) perbaruiStatus();
         keluar({ decision: "block", reason: keluaran || `GAGAL: ${skrip} berhenti tanpa pesan.` });
       }
       hasil.push(keluaran);
@@ -112,7 +113,7 @@ try {
     } catch { /* Pengaturan yang rusak dibiarkan untuk diperbaiki pengguna. */ }
     if (nama !== "koordinasi") hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama === "wawancara" ? bacaKemajuan(akar)[fitur][TANPA_PR].tahap : nama, fitur)));
     if (dicatat) catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
-    if (!["pantau", "herdr", "koordinasi"].includes(nama)) hasil.push(perbaruiStatus());
+    if (!["pantau", "herdr", "koordinasi", "pr"].includes(nama)) hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");
     keluar({
       ...(["setujui", "sambungkan", "paralel", "koordinasi", "jawab"].includes(nama) ? { systemMessage: nama === "paralel" && ringkas.includes(`${JUDUL_PERIKSA}:`) ? TUNGGU_PERIKSA : ringkas } : {}),

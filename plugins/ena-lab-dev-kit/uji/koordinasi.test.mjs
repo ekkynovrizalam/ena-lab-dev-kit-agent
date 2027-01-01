@@ -239,7 +239,7 @@ test("satu PR per repo: worker BE mulai walau dokumennya baru ada di branch fitu
   assert.match(papan, /BE-1 \(contoh\) Data: sudah kamu setujui, belum digabung/);
   g(be, "switch", "-q", "main");
   g(be, "merge", "-q", "--no-ff", g(folder, "branch", "--show-current"), "-m", "chore(contoh): gabung BE-1");
-  assert.match(skrip(be, "pantau.mjs").stdout, /Selesai[\s\S]*BE-1/);
+  assert.match(skrip(be, "pantau.mjs").stdout, /1 dari 2 PR selesai/);
   const setujuFe = skrip(catatan(be).pr["FE-1"].folder, "setujui.mjs", "3", FITUR);
   wajibBerhasil(setujuFe);
   assert.match(setujuFe.stdout, /PR-nya sudah ada: \S+\/pull\/1[\s\S]*gh pr ready \S+\/pull\/1/);

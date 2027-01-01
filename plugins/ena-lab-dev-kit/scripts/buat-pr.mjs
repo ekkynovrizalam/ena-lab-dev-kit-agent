@@ -3,8 +3,8 @@
 import { spawnSync } from "node:child_process";
 import { gitAtauNull } from "./lib.mjs";
 
-const GH = () => process.env.DEV_KIT_GH || "gh";
-const gh = (akar, ...arg) => spawnSync(GH(), arg, { cwd: akar, encoding: "utf8", timeout: 60000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GH_PROMPT_DISABLED: "1" } });
+export const perintahGh = () => process.env.DEV_KIT_GH || "gh";
+export const gh = (akar, ...arg) => spawnSync(perintahGh(), arg, { cwd: akar, encoding: "utf8", timeout: 60000, stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GH_PROMPT_DISABLED: "1" } });
 
 // Alamat yang tertulis di config ikut dibaca, karena insteadOf bisa mengganti github.com dengan alamat lain.
 export function repoGithub(akar) {
@@ -32,7 +32,7 @@ export function prTerbuka(akar, branch, tujuan) {
   }
 }
 
-function jelaskanGagal(r) {
+export function jelaskanGagal(r) {
   if (r.error?.code === "ENOENT") return "perintah gh belum terpasang di komputer ini";
   if (r.error?.code === "ETIMEDOUT") return "GitHub tidak menjawab";
   const teks = `${r.stderr ?? ""}`.trim();

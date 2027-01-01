@@ -16,13 +16,24 @@ const fileAktif = (akar) => path.join(folderCatatan(akar), "pr-aktif.json");
 export function bacaAktif(akar, fitur) {
   const file = fileAktif(akar);
   const isi = fs.existsSync(file) ? bacaJson(file)[fitur] ?? {} : {};
-  return Object.fromEntries(Object.entries(isi).filter(([b]) => gitAtauNull(["rev-parse", "--verify", `refs/heads/${b}`], akar) !== null));
+  // Papan memanggil ini ratusan kali. Branch biasanya punya file sendiri, jadi git baru ditanya, sekali saja, bila filenya tidak ada.
+  const letak = path.join(path.dirname(folderCatatan(akar)), "refs", "heads");
+  let semua;
+  const ada = (b) => fs.existsSync(path.join(letak, b)) || (semua ??= new Set((gitAtauNull(["for-each-ref", "--format=%(refname)", "refs/heads"], akar) ?? "").split(/\r?\n/))).has(`refs/heads/${b}`);
+  return Object.fromEntries(Object.entries(isi).filter(([b]) => ada(b)));
 }
 
 // Dibaca dari catatannya, bukan dari docs/fitur, karena temuan bisa dikerjakan di repo yang tidak memuat dokumen fiturnya.
 export function fiturTercatat(akar) {
   const file = fileAktif(akar);
   return fs.existsSync(file) ? Object.keys(bacaJson(file)) : [];
+}
+
+// Pekerjaan yang tercatat memakai branch ini, atau null. Branch-nya boleh sudah dihapus di komputer ini.
+export function branchTercatat(akar, branch) {
+  const file = fileAktif(akar);
+  const ada = Object.entries(fs.existsSync(file) ? bacaJson(file) : {}).find(([, isi]) => Object.hasOwn(isi, branch));
+  return ada ? { fitur: ada[0], id: ada[1][branch] } : null;
 }
 
 export function catatAktif(akar, fitur, branch, id) {

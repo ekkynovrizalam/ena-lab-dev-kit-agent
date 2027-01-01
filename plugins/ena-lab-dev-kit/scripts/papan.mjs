@@ -10,6 +10,8 @@ import { namaDiPeta, repoTerkait } from "./pasangan.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
 import { adalahTemuan, keadaan, semuaTemuan } from "./temuan.mjs";
+import { susunPr, teksPr } from "./pr-github.mjs";
+import { susunTugas, teksTugas, tingkatTemuan } from "./tugas.mjs";
 import { bacaUrutan, petaRepo, salahUrutan, statusUrutan, tulisStatus } from "./urutan.mjs";
 
 export const FILE_PAPAN = "pantau.html";
@@ -134,7 +136,7 @@ export function susunPapan(akar, profil) {
     const r = letak ? rincian(letak, t.fitur, t.id) : { langkah: [], sesi: null };
     const dikerjakan = letak && Object.values(bacaAktif(letak, t.fitur)).includes(t.id);
     const kolom = t.beres ? "selesai" : dikerjakan ? "proses" : "antre";
-    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, status: `Temuan. ${keadaan(t)}`, letak, buka: folderPekerjaan(letak, t.fitur, t.id), aksi: !letak || t.beres || t.status === "selesai" ? [] : aksiMulai(dikerjakan).filter((a) => a !== "setujui"), tanpaSesi: t.status === "selesai" }, r));
+    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, jenis: t.jenis, sifat: t.sifat, tingkat: tingkatTemuan(t), ditemukan: t.ditemukan, status: `Temuan. ${keadaan(t)}`, letak, buka: folderPekerjaan(letak, t.fitur, t.id), aksi: !letak || t.beres || t.status === "selesai" ? [] : aksiMulai(dikerjakan).filter((a) => a !== "setujui"), tanpaSesi: t.status === "selesai" }, r));
   }
   const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
   const koordinasi = ringkasKoordinasi(pusat.jalur);
@@ -165,21 +167,17 @@ export function susunPapan(akar, profil) {
   for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => !w.wawancara && w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
     koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
   }
-  return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, riwayat, koordinasi };
+  return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, tugas: susunTugas(semua, koordinasi), github: susunPr(pusat.jalur, jalur, semua), riwayat, koordinasi };
 }
 
 const tandaKartu = (k) => (k.id === "Fitur" ? k.fitur : `${k.fitur} ${k.id}`);
 
 // Bentuk teks untuk terminal.
-export function papanTeks({ kartu: semua, koordinasi }) {
-  const baris = [teksKoordinasi(koordinasi)].filter(Boolean);
-  for (const [kolom, judul] of Object.entries(KOLOM)) {
-    const isi = semua.filter((k) => k.kolom === kolom);
-    baris.push(`${judul} (${isi.length})`, ...isi.map((k) => {
-      const selesai = k.langkah.filter((l) => l.status === "selesai").length;
-      const langkah = k.langkah.length && kolom === "proses" ? `, langkah selesai ${selesai} dari ${k.langkah.length}` : "";
-      return `- ${tandaKartu(k)} (${k.repo})${k.isi ? ` ${k.isi}` : ""}: ${k.status}${langkah}${k.kabar ? `. ${k.terputus ? "TERPUTUS: " : ""}${k.kabar}` : ""}`;
-    }));
-  }
-  return baris.join("\n");
+export function papanTeks({ kartu: semua, tugas, github, koordinasi }) {
+  const tulis = (k) => {
+    const selesai = k.langkah.filter((l) => l.status === "selesai").length;
+    const langkah = k.langkah.length && k.kolom === "proses" ? `, langkah selesai ${selesai} dari ${k.langkah.length}` : "";
+    return `- ${KOLOM[k.kolom]}: ${tandaKartu(k)} (${k.repo})${k.isi ? ` ${k.isi}` : ""}: ${k.status}${langkah}${k.kabar ? `. ${k.terputus ? "TERPUTUS: " : ""}${k.kabar}` : ""}`;
+  };
+  return [teksKoordinasi(koordinasi), ...teksTugas(tugas, semua, tulis), ...teksPr(github)].filter(Boolean).join("\n");
 }

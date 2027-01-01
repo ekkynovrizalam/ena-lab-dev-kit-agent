@@ -5,7 +5,7 @@ import { bukaPekerjaan } from "./data.js";
 import { KERTAS } from "./kertas.js";
 import { adalahTemuan, kecil, namaKartu, tombol } from "./gaya.js";
 
-const kunci = (p, k) => `${p.kunci} ${k.fitur} ${k.id}`;
+export const kunciKartu = (p, k) => `${p.kunci} ${k.fitur} ${k.id}`;
 // Nomor temuan sudah cukup. Nama fitur di depannya bisa terbaca sebagai nama project.
 export const argSerah = (fitur, id) => ["serahkan", ...(/^T-/.test(id) ? [id] : [fitur, id])];
 
@@ -31,16 +31,16 @@ export function tombolKartu(p, k, id, layar) {
   if (!aksi.length) return [];
   const tekan = (fungsi) => (_e, cx) => { cx.stop_propagation(); fungsi(cx); };
   const pastikan = (nilai) => tekan((cx) => { layar.konfirmasi = nilai; cx.notify(); });
-  if (layar.konfirmasi === kunci(p, k)) {
+  if (layar.konfirmasi === kunciKartu(p, k)) {
     return [v_flex().gap(8).p(10).bg(KERTAS.lembar).child(kecil(izin(k)))
       .child(h_flex().gap(8).flex_wrap()
         .child(tombol(`ya-${id}`, `Ya, mulai ${k.id}`, tekan((cx) => { layar.konfirmasi = null; layar.jalankan(p)("koordinasi.mjs", argSerah(k.fitur, k.id), cx); }), { utama: true }))
         .child(tombol(`batal-${id}`, "Batal", pastikan(null))))];
   }
   const isi = {
-    kerjakan: () => tombol(`kerjakan-${id}`, "Kerjakan", pastikan(kunci(p, k)), { utama: true }),
+    kerjakan: () => tombol(`kerjakan-${id}`, "Kerjakan", pastikan(kunciKartu(p, k)), { utama: !k.tingkat || k.tingkat === 1 }),
     lanjutkan: () => tombol(`lanjutkan-${id}`, "Lanjutkan", tekan(() => bukaPekerjaan(p, k, namaKartu(k), perintahLanjut(k)))),
-    serahkan: () => tombol(`serahkan-${id}`, "Serahkan ke worker", pastikan(kunci(p, k))),
+    serahkan: () => tombol(`serahkan-${id}`, "Serahkan ke worker", pastikan(kunciKartu(p, k))),
     setujui: () => tombol(`setujui-${id}`, "Buka untuk disetujui", tekan(() => bukaPekerjaan(p, k, namaKartu(k)))),
   };
   return [h_flex().gap(8).pt(2).flex_wrap().children(aksi.map((a) => isi[a]?.()).filter(Boolean))];

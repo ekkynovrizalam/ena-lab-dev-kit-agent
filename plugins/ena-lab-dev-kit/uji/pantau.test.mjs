@@ -32,7 +32,7 @@ test("papan memuat pekerjaan kedua repo, dan langkahnya bertahan setelah sesi te
   assert.match(langkah(be, "daftar", "Migrasi", "Layar <b>", "Uji").stdout, /✓ 1[^]*✱ 2[^]*○ 3/);
   tulis(be, "src/setengah.js", "x\n");
   kejadian(be, "PostToolUse", "s1", { tool_input: { file_path: path.join(be, "src/setengah.js"), command: "rahasia" } });
-  assert.match(pantau(fe), /Antre \(1\)\n- pengingat-tugas FE-1[^]*Diproses \(1\)\n- pengingat-tugas BE-1 .*langkah selesai 1 dari 3\. Claude sedang bekerja/);
+  assert.match(pantau(fe), /Sedang berjalan \(1\)\n- pengingat-tugas \[contoh, frontend\]: tahap kerjakan, 0 dari 2 PR selesai[^]*  - Diproses: pengingat-tugas BE-1 .*langkah selesai 1 dari 3\. Claude sedang bekerja[^]*  - Antre: pengingat-tugas FE-1/);
 
   kejadian(be, "SessionEnd", "s1");
   assert.match(pantau(fe), /TERPUTUS: Sesi ditutup saat masih bekerja/);
@@ -90,7 +90,7 @@ test("catatan yang rusak dan sesi tanpa dev-kit tidak mengganggu", () => {
   fs.appendFileSync(path.join(be, ".git/dev-kit/riwayat.jsonl"), "{ terpotong");
   assert.match(ketik(be, "bangun", "s2"), /PR yang dikerjakan: BE-1/);
   tulis(be, `docs/fitur/${FITUR}/kontrak.md`, "# Berubah\n");
-  assert.match(pantau(be), /Diproses[^]*Rencana \(contoh\): Gerbang 2 \(Rencana\) perlu disetujui ulang/);
+  assert.match(pantau(be), /Diproses: [^\n]*Rencana \(contoh\): Gerbang 2 \(Rencana\) perlu disetujui ulang/);
   wajibBerhasil(setujui(be, 2));
   assert.equal(g(be, "status", "--porcelain"), "");
 });

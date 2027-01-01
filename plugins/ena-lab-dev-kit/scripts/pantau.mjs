@@ -9,12 +9,15 @@ import { FILE_PAPAN, papanTeks, repoPantauan, susunPapan } from "./papan.mjs";
 import { adaAktif, bacaKoordinasi, pusatKoordinasi } from "./koordinasi-data.mjs";
 import { putar } from "./putar.mjs";
 import { ambilTerbaru, catatanGagalAmbil } from "./pr-aktif.mjs";
+import { ambilPrGithub } from "./pr-github.mjs";
 import { tulisPapan } from "./tulis-papan.mjs";
 
 jalankan(async () => {
   const akar = akarRepo();
   const profil = wajibProfil(akar);
-  const gagal = catatanGagalAmbil(await ambilTerbaru(repoPantauan(akar, profil).jalur));
+  const { pusat: { jalur: letakPusat }, jalur } = repoPantauan(akar, profil);
+  const [hasil] = await Promise.all([ambilTerbaru(jalur), ambilPrGithub(letakPusat, jalur)]);
+  const gagal = catatanGagalAmbil(hasil);
   // Worker yang sesinya hilang, misalnya setelah laptop dimatikan, dilanjutkan dulu supaya papannya tidak menampilkan keadaan lama.
   const pusat = pusatKoordinasi(akar, profil);
   if (adaAktif(pusat)) for (const [fitur, d] of Object.entries(bacaKoordinasi(pusat))) if (d.aktif) putar(pusat, fitur);

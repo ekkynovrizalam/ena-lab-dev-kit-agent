@@ -5,6 +5,7 @@ import { checking, layout, notify, openOverlay, panes, run, setShared, settings,
 import { PAKSA, bacaJson, bacaSemua, ikuti, jalankan, rapikanTab, rumah, sedangDilihat, semuaTab } from "./data.js";
 import { KERTAS, bingkai } from "./kertas.js";
 import { IKON, WARNA, keadaan, kecil, tag } from "./gaya.js";
+import { daftarPr } from "./pr.js";
 
 export function cariNode(node, id) {
   if (node?.id === id) return node;
@@ -17,7 +18,7 @@ const JEDA_SEGAR = 120000;
 
 export default class Atas extends View {
   init(_props, cx) {
-    this.proyek = []; this.dikenal = null; this.tampil = null; this.lebar = 1200;
+    this.proyek = []; this.dikenal = null; this.prDikenal = null; this.tampil = null; this.lebar = 1200;
     cx.timer.every(5000, () => rapikanTab(this.proyek)); // Sesinya kadang baru lepas beberapa detik setelah datanya ditulis.
     cx.spawn((cx) => this.segarkan(cx));
     ikuti(cx, async (cx) => {
@@ -53,6 +54,11 @@ export default class Atas extends View {
     const dibuka = sedangDilihat(this.proyek).w;
     if (this.dikenal) for (const { kunci, x } of kini) if (!this.dikenal.includes(kunci) && !(x.wawancara && dibuka?.wawancara && dibuka.fitur === x.fitur)) notify({ title: `Perlu kamu jawab: ${x.judul}`, body: x.isi });
     this.dikenal = kini.map((k) => k.kunci);
+    // PR baru yang perlu ditinjau, atau PR lama yang keadaannya berubah menjadi perlu ditangani.
+    const pr = this.proyek.flatMap((p) => daftarPr(p, "perlu").map((x) => ({ kunci: `${p.kunci} ${x.repo} ${x.nomor} ${x.sebab}`, x })));
+    if (this.prDikenal) for (const { kunci, x } of pr) if (!this.prDikenal.includes(kunci)) notify({ title: `PR #${x.nomor} di ${x.repo}`, body: `${x.sebab}: ${x.judul}` });
+    // Sebelum data GitHub pertama terbaca, belum ada yang bisa disebut baru.
+    if (this.proyek.some((p) => p.github)) this.prDikenal = pr.map((k) => k.kunci);
   }
 
   panel(nama) {
@@ -84,7 +90,8 @@ export default class Atas extends View {
       .when(Boolean(teks), (el) => el.child(tag(teks ?? "", warna))).when(Boolean(p) && this.lebar > 1000, (el) => el.child(kecil(worker?.fitur ?? p?.inti ?? "").text_color(t.muted)))
       .child(div().flex_1())
       .child(this.tombol("perlu", "Perlu dijawab", IKON("circle-check"), false, () => { setShared(PAKSA, true); this.panel("board"); }, perlu))
-      .children(p ? [["dokumen", "Dokumen", "file-text"], ["papan", "Papan", "layers"], ["riwayat", "Riwayat", "clock"]].map(([id, nama, ikon]) => this.tombol(id, nama, IKON(ikon), false, () => bukaBesar(id, p.kunci))) : [])
+      .children(p ? [["dokumen", "Dokumen", "file-text"], ["papan", "Tugas", "layers"], ["riwayat", "Riwayat", "clock"]].map(([id, nama, ikon]) => this.tombol(id, nama, IKON(ikon), false, () => bukaBesar(id, p.kunci))) : [])
+      .children(p?.github ? [this.tombol("pr", "PR", IKON("git-branch"), false, () => bukaBesar("pr", p.kunci), this.proyek.reduce((n, x) => n + daftarPr(x, "perlu").length, 0))] : [])
       .child(this.tombol("files", "Files", "mods/files/file.svg", buka === "files", () => this.panel(buka === "files" ? null : "files")))
       .child(this.tombol("changes", "Changes", "mods/changes/changes.svg", buka === "changes", () => this.panel(buka === "changes" ? null : "changes")))
       .child(this.tombol("board", worker ? "Worker" : "Board", IKON("panel-right"), buka === "board", () => board(false)))

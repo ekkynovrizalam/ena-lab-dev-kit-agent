@@ -78,7 +78,7 @@ test("panel: Koordinator dikenali setelah dibuka ulang, dan worker lama tidak ta
   tulis(ruang, "package.json", '{"type":"module"}');
   tulis(ruang, "node_modules/herdr/package.json", '{"type":"module","main":"index.js"}');
   tulis(ruang, "node_modules/herdr/index.js", `const L = globalThis.layarTiruan = { panes: [], tab: [], bersama: {}, file: {} };
-export const appHome = () => "/r", checking = () => false, exec = async () => ({}), notify = () => {}, run = () => {}, watchFolder = async () => {};
+export const appHome = () => "/r", checking = () => false, exec = async () => ({}), notify = () => {}, run = () => {}, closeOverlay = () => {}, props = () => null, watchFolder = async () => {};
 export const panes = () => L.panes, spaces = () => [{ id: "s", name: "s", active: true, tabs: L.tab }];
 export const readTextFile = async (f) => L.file[f] ?? null, shared = (k) => L.bersama[k], setShared = (k, v) => { L.bersama[k] = v; };`);
   fs.copyFileSync(path.join(SKRIP, "../herdr/ena-dev-kit/data.js"), path.join(ruang, "data.js"));

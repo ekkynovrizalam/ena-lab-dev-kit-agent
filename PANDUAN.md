@@ -254,22 +254,45 @@ Tampilan Herdr berganti ke susunan bernama "Dev-kit", dengan warnanya sendiri. S
 | Kiri | Satu Koordinator, lalu para worker per project, beserta tahap dan hal yang ditunggu. Terminal lain ada di bawahnya |
 | Tengah | Sesi Claude yang sedang dibuka |
 | Kanan | Board semua worker. Saat satu worker dibuka, isinya rincian worker itu: Ringkas, Detail, dan Riwayat |
-| Atas | Tombol Perlu dijawab, Dokumen, Papan, Riwayat, Files, Changes, dan Board |
+| Atas | Tombol Perlu dijawab, Dokumen, Tugas, Riwayat, PR, Files, Changes, dan Board |
 
 - Klik satu worker untuk membuka sesinya di tengah. Izin yang diminta worker dijawab di sana.
 - Pertanyaan worker dijawab dengan tombol di board.
-- Pekerjaan bisa dimulai dari kartunya, di board atau di Papan. "Kerjakan" dan "Serahkan ke worker" menampilkan izin worker dulu, lalu menunggu kamu menekan "Ya". "Lanjutkan" membuka Claude di folder pekerjaan itu dan menjalankan perintahnya. "Buka untuk disetujui" hanya membuka foldernya, dan `setujui 3` tetap kamu ketik.
+- Pekerjaan bisa dimulai dari kartunya, di board atau di Papan tugas. "Kerjakan" dan "Serahkan ke worker" menampilkan izin worker dulu, lalu menunggu kamu menekan "Ya". "Lanjutkan" membuka Claude di folder pekerjaan itu dan menjalankan perintahnya. "Buka untuk disetujui" hanya membuka foldernya, dan `setujui 3` tetap kamu ketik.
 - Nama "Koordinator" menandai sesi tempat kamu mengetik `koordinasi`. Bila belum ada, klik barisnya untuk membuka Claude yang langsung menjadi koordinator.
 - "Terminal lain" berisi sesi yang bukan worker, dengan nama folder kerjanya. Klik nama project untuk melihat board-nya.
 - Menutup tab worker tidak menghentikan worker. Klik lagi untuk membukanya kembali. Bila sesinya sudah hilang, misalnya setelah laptop dimatikan, worker dilanjutkan dulu lalu sesinya dibuka.
-- Setelah worker selesai, tabnya menutup sendiri. Setelah pekerjaannya digabung, namanya juga hilang dari daftar kiri. Rinciannya tetap ada di kartunya, di bagian Selesai pada board.
+- Setelah worker selesai, tabnya menutup sendiri. Setelah pekerjaannya digabung, namanya juga hilang dari daftar kiri. Rinciannya tetap ada di Papan tugas, di bagian "Sudah selesai" pada fiturnya.
 - Widget di atas board menampilkan suasana hari menurut jam laptop, dan dua meteran batas paket Claude: sesi 5 jam dan mingguan. Garis tegak menandai waktu sekarang. Bila isinya sudah melewati garis itu, pemakaianmu lebih cepat daripada waktunya. Angkanya dibaca lewat `/usage` milik Claude Code, paling sering setiap lima menit dan tanpa memakai token, dari akun yang menjalankan worker.
 - Temanya terang. Bila tulisan Claude di tengah sulit dibaca, ketik `/theme` di Claude, lalu pilih "Auto (match terminal)" atau tema terang.
 - Dokumen dibuat saat kamu mengetik `/ena-lab-dev-kit:lihat <nama-fitur>` atau menekan "Perbarui". Tombol "Buka di browser" menampilkan versi lengkapnya.
 
+### Tugas utama dan subtugas
+
+Satu fitur adalah satu tugas utama. Bagian pekerjaannya (PR) dan temuannya adalah subtugas. Tombol **Tugas** membuka daftar semua tugas di kiri dan subtugas dari tugas yang dipilih di kanan. Baris "Berikutnya" menulis satu langkah yang paling penting untuk tugas itu.
+
+### PR di GitHub
+
+Tombol **PR** menampilkan semua PR yang terbuka di repo project:
+
+| Kolom | Isinya |
+| --- | --- |
+| Perlu kamu | PR orang lain yang belum kamu tinjau, dan PR milikmu yang bentrok, gagal pemeriksaan, atau diminta berubah |
+| Siap digabung | Tidak ada yang menahan |
+| Menunggu | Draf, menunggu orang lain atau pemeriksaan otomatis, gerbang 3 belum disetujui, atau sudah 30 hari tidak berubah |
+
+- **Periksa dengan Claude** membuka sesi yang membaca PR itu dan melaporkan apakah aman digabung. Sesi ini tidak mengubah kode.
+- **Perbaiki** menyiapkan folder di branch PR itu, lalu membuka Claude di sana. Folder kerjamu tidak berpindah branch. Tombol ini tidak ada di PR rilis dan PR dari fork.
+- **Setujui** dan **Gabungkan** selalu meminta kepastian dan menyebut branch tujuannya. PR dibaca ulang dari GitHub sebelum dijalankan, dan ditolak bila isinya berubah sejak kamu melihatnya. Aturan repo di GitHub tetap berlaku. Branch PR tidak dihapus.
+- PR rilis, misalnya `development` ke `main`, selalu digabung dengan merge commit. PR lain memakai cara bawaan repo.
+
+Claude tidak bisa menekan tombol ini atau menjalankan skripnya sendiri.
+
+Tanpa Herdr, daftar PR tetap tampil di papan browser, dan `/ena-lab-dev-kit:pr 225` memeriksa satu PR di repo yang sedang dibuka.
+
 ### Yang perlu diketahui
 
-- Panel Herdr adalah program yang berjalan dengan izin akunmu, bukan di ruang tertutup. Panel dev-kit hanya membaca data di foldernya. Skrip dev-kit dan sesi Claude dijalankan saat kamu menekan tombol atau barisnya. Pengecualiannya satu: setiap dua menit panel menjalankan `git fetch` di repo project dan menyusun ulang board, supaya merge di GitHub terbaca. Panel juga menutup tab worker yang sudah selesai, selama tidak ada program yang berjalan di sana.
+- Panel Herdr adalah program yang berjalan dengan izin akunmu, bukan di ruang tertutup. Panel dev-kit hanya membaca data di foldernya. Skrip dev-kit dan sesi Claude dijalankan saat kamu menekan tombol atau barisnya. Pengecualiannya satu: setiap dua menit panel menjalankan `git fetch` di repo project, membaca daftar PR lewat `gh`, dan menyusun ulang board, supaya merge di GitHub terbaca. Panel juga menutup tab worker yang sudah selesai, selama tidak ada program yang berjalan di sana.
 - Herdr tidak bisa menampilkan halaman web, jadi diagram dan mockup dipotret dulu. `lihat` menjalankan Chrome atau Edge tanpa jendela selama beberapa detik, dengan profil sementara. Bila keduanya tidak ada, gambarnya hanya bisa dilihat di browser.
 - Data panel ada di `~/.config/herdr-app/ena-dev-kit` dan tidak masuk Git. `/ena-lab-dev-kit:herdr lepas` menghapusnya dan mengembalikan tampilan Herdr sebelumnya.
 - Tombol jawaban berlaku sama dengan mengetik `jawab`, jadi tekan setelah membaca pilihannya.
@@ -331,7 +354,7 @@ Rinciannya hanya disampaikan di chat, karena file di Git tidak bisa ditarik kemb
 
 ## Memantau proses
 
-Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi tiga kolom: **Antre**, **Diproses**, dan **Selesai**, untuk semua fitur di semua repo yang terkait. Biarkan halamannya terbuka, karena isinya memuat ulang sendiri. Setiap pekerjaan yang diproses menampilkan tahap, langkah, dan apakah Claude sedang bekerja, menunggu kamu, atau terputus.
+Ketik `/ena-lab-dev-kit:pantau` di repo mana pun. Browser membuka papan berisi semua fitur di semua repo yang terkait, dalam tiga kelompok: **Sedang berjalan**, **Selesai, masih ada temuan**, dan **Selesai semua**. PR dan temuan tampil sebagai subtugas di bawah fiturnya. PR yang terbuka di GitHub ikut tampil. Biarkan halamannya terbuka, karena isinya memuat ulang sendiri. Setiap pekerjaan yang diproses menampilkan tahap, langkah, dan apakah Claude sedang bekerja, menunggu kamu, atau terputus.
 
 **Bila terjadi crash,** buka Claude lagi di repo itu dan ketik perintah tahap yang sama, misalnya `/ena-lab-dev-kit:bangun pengingat-tugas`. Dev-kit memberi tahu Claude langkah terakhir, file terakhir yang diubah, dan perubahan yang belum di-commit. Claude memeriksa itu dulu sebelum melanjutkan.
 

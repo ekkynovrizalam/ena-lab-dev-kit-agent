@@ -16,11 +16,20 @@
 </header>
 <main>
 {{KOORDINASI}}
-<div id="papan">{{KOLOM}}</div>
+{{PR}}
+<div id="papan">{{TUGAS}}</div>
 <h2>Riwayat terakhir</h2>
 <div class="tabel"><table><thead><tr><th>Waktu</th><th>Repo</th><th>Fitur</th><th>Kejadian</th></tr></thead><tbody>{{RIWAYAT}}</tbody></table></div>
 </main>
 <script>
+// Halaman memuat ulang sendiri, jadi lipatan yang dipilih pengguna diingat selama tab ini terbuka.
+for (const d of document.querySelectorAll("details.tugas")) {
+  try {
+    const lama = sessionStorage.getItem(d.id);
+    if (lama) d.open = lama === "buka";
+    d.addEventListener("toggle", () => sessionStorage.setItem(d.id, d.open ? "buka" : "tutup"));
+  } catch { /* Browser menolak menyimpan untuk file lokal. */ }
+}
 // Claude yang mati mendadak tidak sempat memperbarui halaman, jadi lamanya diam dihitung di sini.
 for (const k of document.querySelectorAll("[data-terakhir]")) {
   if (Date.now() - Date.parse(k.dataset.terakhir) < {{MENIT}} * 60000) continue;
@@ -31,7 +40,7 @@ for (const k of document.querySelectorAll("[data-terakhir]")) {
   k.append(p);
   const putus = document.getElementById("putus");
   putus.hidden = false;
-  putus.textContent = "Ada pekerjaan yang mungkin terputus. Lihat kolom Diproses.";
+  putus.textContent = "Ada pekerjaan yang mungkin terputus. Lihat bagian Sedang berjalan.";
 }
 </script>
 </body>

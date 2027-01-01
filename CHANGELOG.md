@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## 0.22.0
+
+- Papan dikelompokkan per tugas. Fitur adalah tugas utama, PR dan temuannya menjadi subtugas di bawahnya. Setiap tugas menampilkan tahap, jumlah PR yang selesai, dan satu langkah berikutnya
+- Urutannya menurut kepentingan: yang menunggu kamu, terputus, sedang berjalan, lalu yang belum jalan. Fitur yang sudah selesai dan tinggal temuan dipisah. Temuan diurutkan dari yang wajib, keamanan, kebenaran, lalu lainnya
+- Papan PR GitHub untuk semua repo project, dibagi menjadi Perlu kamu, Siap digabung, dan Menunggu. Kamu diberi tahu saat ada PR baru yang perlu ditindak
+- Dari papan itu kamu bisa memeriksa PR dengan Claude, memperbaiki PR yang tertahan, menyetujui, dan menggabungkan. Menyetujui dan menggabungkan hanya lewat tombol yang kamu tekan, dan ditolak bila isi PR berubah sejak kamu melihatnya
+- Perintah baru `/ena-lab-dev-kit:pr <nomor>` untuk memeriksa satu PR. Claude kini juga tidak bisa menyetujui PR sendiri lewat `gh`
+- Papan disusun jauh lebih cepat di project dengan banyak temuan, karena Git tidak lagi ditanya hal yang sama berulang kali
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui. Papan PR memerlukan `gh` yang sudah login.
+
 ## 0.21.0
 
 - Koordinator membuka sesi wawancara sendiri untuk kebutuhan, analisis, dan rencana. Sebelumnya kamu disuruh membuka folder repo-nya dan mengetik perintahnya. Cukup sebut nama fiturnya, misalnya "lanjut susun-beranda"

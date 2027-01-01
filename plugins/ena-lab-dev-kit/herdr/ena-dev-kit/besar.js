@@ -1,19 +1,20 @@
-// Halaman besar di atas jendela: dokumen dengan gambarnya, papan tiga kolom, dan riwayat. Ditutup dengan Esc.
+// Halaman besar di atas jendela: dokumen dengan gambarnya, papan tugas, PR di GitHub, dan riwayat. Ditutup dengan Esc.
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, TextView } from "gpui-base";
 import { closeOverlay, props, theme } from "herdr";
 import { KERTAS, gelombang, lembar } from "./kertas.js";
 import { bacaJson, bacaSemua, ikuti, jalankan, rumah } from "./data.js";
-import { ringkasSerah, tombolKartu } from "./kerja.js";
-import { WARNA, batang, fiturKartu, jam, kartu, kecil, namaKartu, singkat, tag, tombol } from "./gaya.js";
+import { ringkasSerah } from "./kerja.js";
+import { halamanPr } from "./pr.js";
+import { halamanTugas } from "./tugas.js";
+import { WARNA, jam, kecil, tombol } from "./gaya.js";
 
-const KOLOM = [["antre", "Antre", WARNA.abu], ["proses", "Diproses", WARNA.ungu], ["selesai", "Selesai", WARNA.hijau]];
-const JUDUL = { dokumen: "Dokumen", papan: "Papan", riwayat: "Riwayat" };
+const JUDUL = { dokumen: "Dokumen", papan: "Papan tugas", pr: "PR di GitHub", riwayat: "Riwayat" };
 
 export default class Besar extends View {
   init(_props, cx) {
     const { bagian = "papan", proyek = null, dokumen = null } = props() ?? {};
-    Object.assign(this, { bagian, kunci: proyek, pilihan: dokumen, bab: 0, papan: null, daftar: [], dokumen: null, kabar: null, sibuk: false, konfirmasi: null, lebar: 1100 });
+    Object.assign(this, { bagian, kunci: proyek, pilihan: dokumen, tugas: dokumen, lengkap: new Set(), bab: 0, papan: null, daftar: [], dokumen: null, kabar: null, sibuk: false, konfirmasi: null, lebar: 1100 });
     ikuti(cx, (cx) => this.muat(cx));
   }
 
@@ -46,7 +47,8 @@ export default class Besar extends View {
       this.sibuk = true; this.kabar = "Sedang dikerjakan…";
       cx.notify();
       cx.spawn(async (cx) => {
-        this.kabar = ringkasSerah(await jalankan(p, skrip, arg));
+        const teks = await jalankan(p, skrip, arg);
+        this.kabar = arg[0] === "serahkan" ? ringkasSerah(teks) : arg[0] === "buka" ? null : teks;
         this.sibuk = false;
         await this.muat(cx);
       });
@@ -80,19 +82,6 @@ export default class Besar extends View {
         .children((kini?.bagian ?? []).map((b, i) => (b.gambar ? this.gambar(b, i) : div().id(`md-${i}`).max_w(820).child(TextView.markdown(`isi-${this.pilihan}-${this.bab}-${i}`, b.md).raw_html(false).selectable(true))))));
   }
 
-  isiPapan() {
-    const t = theme();
-    return h_flex().id("papan").items_start().flex_1().min_h(0).overflow_y_scroll().p(16).gap(16).children(KOLOM.map(([kunci, nama, warna]) => {
-      const milik = this.papan.kartu.filter((k) => k.kolom === kunci);
-      return v_flex().flex_1().min_w(0).gap(10).child(h_flex().gap(8).child(div().font_semibold().child(nama)).child(kecil(String(milik.length)).text_color(t.muted)))
-        .children(milik.map((k, i) => { const n = k.langkah.filter((l) => l.status === "selesai").length;
-          return div().id(`k-${kunci}-${i}`).child(kartu(`papan ${k.fitur} ${k.id}`, v_flex().gap(5).child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(namaKartu(k))).child(tag(k.repo, WARNA.abu, { asli: true })))
-            .when(Boolean(fiturKartu(k)), (el) => el.child(kecil(fiturKartu(k) ?? "").truncate().text_color(WARNA.biru))).child(kecil(singkat(k.status)).text_color(t.muted)).when(kunci === "proses" && k.langkah.length > 0, (el) => el.child(batang(n, k.langkah.length, warna)).child(kecil(`Langkah ${n}/${k.langkah.length}`)))
-            .when(Boolean(k.kabar), (el) => el.child(div().text_size(12).child(k.kabar ?? "")))
-            .children(tombolKartu(this.papan, k, `papan-${kunci}-${i}`, this)))); }));
-    }));
-  }
-
   isiRiwayat() {
     const t = theme();
     return v_flex().id("riwayat").flex_1().min_h(0).overflow_y_scroll().p(16).children(this.papan.riwayat.map((r, i) => h_flex().id(`r-${i}`).gap(12).py(6).border_b(1).border_color(t.border)
@@ -101,7 +90,7 @@ export default class Besar extends View {
 
   render() {
     const t = theme(), p = this.papan;
-    const isi = !p ? div().p(16).text_color(t.muted).child("Belum ada data.") : { dokumen: () => this.isiDokumen(), papan: () => this.isiPapan(), riwayat: () => this.isiRiwayat() }[this.bagian]();
+    const isi = !p ? div().p(16).text_color(t.muted).child("Belum ada data.") : { dokumen: () => this.isiDokumen(), papan: () => halamanTugas(p, this), pr: () => halamanPr(p, this), riwayat: () => this.isiRiwayat() }[this.bagian]();
     return div().size_full().on_size_change((s, cx) => { if (Math.abs(s.width - this.lebar) > 8) { this.lebar = s.width; cx.notify(); } })
       .child(lembar("besar", KERTAS.lembar, v_flex().p(6).text_color(t.foreground).text_size(13)
         .child(h_flex().flex_none().gap(12).px(16).py(12).items_center().border_b(1).border_color(t.border).child(v_flex().items_start().child(div().text_size(22).font_semibold().child(JUDUL[this.bagian])).child(gelombang(this.bagian).w(110)))

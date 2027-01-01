@@ -37,14 +37,14 @@ export function folderHerdr(pusat) {
 }
 
 // Letak Node ikut dicatat, karena aplikasi desktop tidak selalu memakai PATH yang sama dengan terminal.
-export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, riwayat, koordinasi }) {
+export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, tugas, github, riwayat, koordinasi }) {
   // Papan bisa disusun dari folder worker. Yang ditulis tetap folder utama project intinya.
   const pusat = jalurNyata(folderUtama(letak));
   const tujuan = folderHerdr(pusat);
   if (!tujuan) return;
   tulisUtuh(path.join(tujuan.folder, "papan.json"), JSON.stringify({
     inti, nama: semuaProyek().find((p) => p.pusat === pusat)?.nama ?? inti, pusat, skrip: SKRIP, node: process.execPath, pada: new Date().toISOString(), repo: [...jalur.keys()], pemakaian: bacaPemakaian(pusat), claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null,
-    kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi })),
+    kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi, tingkat }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi, tingkat })), tugas, github,
     riwayat: riwayat.slice(0, 120).map(({ pada, repo, fitur, pr, teks }) => ({ pada, repo, fitur, pr, teks })), ...koordinasi,
   }));
   segarkanPemakaian(pusat);
