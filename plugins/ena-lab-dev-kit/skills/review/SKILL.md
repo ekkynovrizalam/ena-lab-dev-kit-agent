@@ -59,7 +59,7 @@ Aturan yang sama berlaku untuk pesan commit, judul dan deskripsi PR, serta dokum
 | Sedang | Salah pada keadaan jarang, atau menyulitkan perawatan | Diperbaiki atau dicatat dengan alasan |
 | Rendah | Perapian | Boleh diabaikan |
 
-Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu, karena gerbang 3 menunggunya. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan:
+Jangan memperbaiki kode di tahap ini. Bila ada temuan wajib, sebutkan lebih dulu beserta apa yang ditahannya: gerbang 3 PR ini, atau hanya PR akhir bila masalahnya sudah lama ada di branch utama. Setelah melihat temuan, pengguna yang memilih mana yang diperbaiki. Setelah perbaikan:
 
 - **Pemeriksaan ringan:** tidak perlu mengetik `uji` dan `review` lagi. Bila pengguna meminta perbaikannya di sini, perbaiki, jalankan lint dan seluruh test, minta `reviewer` memeriksa perubahan itu saja, lalu perbarui `hasil-uji.md` dan `hasil-review.md`. Bila perbaikannya mengubah pendekatan, kembali ke `bangun`.
 - **Pemeriksaan penuh:** jalankan `uji` dan `review` lagi, karena hasil lama tidak berlaku untuk kode baru.

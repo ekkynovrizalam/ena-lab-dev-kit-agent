@@ -136,7 +136,7 @@ export function susunPapan(akar, profil) {
     const r = letak ? rincian(letak, t.fitur, t.id) : { langkah: [], sesi: null };
     const dikerjakan = letak && Object.values(bacaAktif(letak, t.fitur)).includes(t.id);
     const kolom = t.beres ? "selesai" : dikerjakan ? "proses" : "antre";
-    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, jenis: t.jenis, sifat: t.sifat, tingkat: tingkatTemuan(t), ditemukan: t.ditemukan, status: `Temuan. ${keadaan(t)}`, letak, buka: folderPekerjaan(letak, t.fitur, t.id), aksi: !letak || t.beres || t.status === "selesai" ? [] : aksiMulai(dikerjakan).filter((a) => a !== "setujui"), tanpaSesi: t.status === "selesai" }, r));
+    semua.push(kartu({ kolom, repo: t.repo, fitur: t.fitur, id: t.id, isi: t.judul, jenis: t.jenis, sifat: t.sifat, asal: t.asal, tingkat: tingkatTemuan(t), ditemukan: t.ditemukan, status: `Temuan. ${keadaan(t)}`, letak, buka: folderPekerjaan(letak, t.fitur, t.id), aksi: !letak || t.beres || t.status === "selesai" ? [] : aksiMulai(dikerjakan).filter((a) => a !== "setujui"), tanpaSesi: t.status === "selesai" }, r));
   }
   const riwayat = [...jalur].flatMap(([repo, letak]) => bacaRiwayat(letak).map((r) => ({ ...r, repo }))).sort((a, b) => b.pada.localeCompare(a.pada));
   const koordinasi = ringkasKoordinasi(pusat.jalur);
@@ -165,7 +165,8 @@ export function susunPapan(akar, profil) {
   }
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
   for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => !w.wawancara && w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
-    koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
+    const menahan = semua.filter((k) => k.fitur === p.fitur && k.sifat === "wajib" && k.kolom !== "selesai").map((k) => k.id);
+    koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `${menahan.length ? `Ditahan temuan wajib yang belum selesai: ${menahan.join(", ")}. ` : ""}Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
   }
   return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, tugas: susunTugas(semua, koordinasi), github: susunPr(pusat.jalur, jalur, semua), riwayat, koordinasi };
 }

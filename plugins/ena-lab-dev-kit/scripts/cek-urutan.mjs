@@ -10,7 +10,7 @@ import { asalPr, kabarTertinggal, periksaDokumenBaru, wajibAdaDokumen } from "./
 import { branchPengumpul, branchTujuan, caraAmbilUtama, pakaiKumpul, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
 import { kerjakanTemuan, temuanBranchIni } from "./cabang-temuan.mjs";
 import { tugasFolderIni } from "./koordinasi-data.mjs";
-import { adalahTemuan, keadaan, rapikanId, semuaTemuan, temuanMenahan } from "./temuan.mjs";
+import { adalahTemuan, keadaan, rapikanId, semuaTemuan, temuanMenahan, temuanMenahanRilis } from "./temuan.mjs";
 import { adaKodeBaru, ambilTerbaru, bacaAktif, branchSekarang, catatAktif, catatanGagalAmbil, prBranchIni } from "./pr-aktif.mjs";
 import { bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
 
@@ -152,7 +152,7 @@ jalankan(async () => {
     catatAktif(akar, fitur, branch, dipilih.id);
   }
   const temuan = semuaTemuan(akar, profil);
-  const menahan = temuanMenahan(temuan.daftar, fitur, dipilih.id);
+  const menahan = temuanMenahan(akar, temuan.daftar, fitur, dipilih.id);
   const milikRepoIni = menahan.find((t) => t.repo === temuan.sendiri);
   if (milikRepoIni && jawabanDitunggu(akar, dipilih.id)) {
     console.log(`Temuan yang masih menahan penggabungan ${dipilih.id}:\n${menahan.map((t) => `- ${t.id} ${t.judul}. ${keadaan(t)}.`).join("\n")}\nIkuti dulu JAWABAN PENGGUNA. Sifat temuan hanya diubah bila jawabannya mengizinkan itu dengan jelas.`);
@@ -163,6 +163,8 @@ jalankan(async () => {
   else if (menahan.length) console.log(`${dipilih.id} belum bisa lolos gerbang 3 sampai temuan ini beres:\n${menahan.map((t) => `- ${t.id} ${t.judul}, diperbaiki di repo ${t.repo}. ${keadaan(t)}.`).join("\n")}`);
   const titipan = temuan.daftar.filter((t) => t.sifat === "wajib" && !t.beres && t.repo === temuan.sendiri && !menahan.includes(t) && t.fitur === fitur && !milikSendiri.some((p) => p.id === t.pr));
   if (titipan.length) console.log(`Ditunggu repo lain, sampaikan ke pengguna:\n${titipan.map((t) => `- ${t.id} ${t.judul}. Kerjakan dengan: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`).join("\n")}`);
+  const rilis = temuanMenahanRilis(akar, temuan.daftar, fitur, dipilih.id).filter((t) => !titipan.includes(t));
+  if (rilis.length) console.log(`MENAHAN PR AKHIR, bukan ${dipilih.id}:\n${rilis.map((t) => `- ${t.id} (${t.repo}) ${t.judul}. ${keadaan(t)}.${t.status === "selesai" ? "" : ` Bisa dikerjakan terpisah dengan: /ena-lab-dev-kit:koordinasi ${t.id}`}`).join("\n")}`);
   console.log(`PR yang dikerjakan: ${dipilih.id} ${dipilih.isi}`);
   if (dipilih.status === "disetujui") console.log(`${dipilih.id} sudah lolos gerbang 3 dan tinggal digabung di GitHub. Setelah digabung, ketik bangun lagi untuk PR berikutnya. Bila kodenya masih diubah, setujui 3 perlu diulang.`);
   if (dipilih.status === "disetujui" && !dipilih.akhir) {

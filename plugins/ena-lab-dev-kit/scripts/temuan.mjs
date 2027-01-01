@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { pakaiKumpul, refPengumpul } from "./alur.mjs";
+import { adalahAkhir, pakaiKumpul, refPengumpul } from "./alur.mjs";
 import { daftarFolder, folderCatatan, samaRepo } from "./folder.mjs";
 import { adaRincian } from "./celah.mjs";
 import { FOLDER_TEMUAN, Tolak, abaikanDiGit, bacaProfil, git, gitAtauNull } from "./lib.mjs";
@@ -87,7 +87,15 @@ export function semuaTemuan(akar, profil) {
   return { ...repo, daftar: daftar.sort((a, b) => a.ditemukan.localeCompare(b.ditemukan)) };
 }
 
-export const temuanMenahan = (daftar, fitur, pr) => daftar.filter((t) => t.sifat === "wajib" && !t.beres && t.fitur === fitur && [pr ?? "-", "-"].includes(t.pr));
+const wajibTerbuka = (t, fitur) => t.sifat === "wajib" && !t.beres && t.fitur === fitur;
+
+// Masalah lama di branch utama tidak menahan PR yang hanya digabung ke branch fitur. Ia menahan PR akhir, dari bagian mana pun ditemukan.
+export const temuanMenahan = (akar, daftar, fitur, pr) => daftar.filter((t) => wajibTerbuka(t, fitur)
+  && (t.asal === "branch-utama" && pakaiKumpul(akar, fitur) ? adalahAkhir(pr) : [pr ?? "-", "-"].includes(t.pr)));
+
+// Yang belum menahan PR ini, tetapi harus selesai sebelum PR akhir.
+export const temuanMenahanRilis = (akar, daftar, fitur, pr) => (pakaiKumpul(akar, fitur) && !adalahAkhir(pr)
+  ? daftar.filter((t) => wajibTerbuka(t, fitur) && t.asal === "branch-utama") : []);
 
 export function tulisTemuan(akar, t) {
   for (const k of Object.keys(PILIHAN)) if (!PILIHAN[k].includes(t[k])) throw new Tolak(`${k} harus salah satu dari: ${PILIHAN[k].join(", ")}`);
@@ -114,6 +122,7 @@ export function temuanBaru(akar, isi) {
 export function keadaan(t) {
   if (t.beres) return t.status === "batal" ? "Dibatalkan" : "Selesai";
   if (t.status === "selesai") return "Sudah diperbaiki, belum digabung";
+  if (t.sifat === "wajib" && t.asal === "branch-utama") return `Wajib sebelum ${t.fitur} masuk branch utama`;
   return t.sifat === "wajib" ? `Wajib sebelum ${t.pr === "-" ? "gerbang 3" : `${t.pr} digabung`}` : "Dicatat, tidak menahan";
 }
 

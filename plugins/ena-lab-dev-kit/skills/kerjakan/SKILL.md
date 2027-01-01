@@ -63,10 +63,12 @@ Berhenti dan bertanya hanya untuk ini:
 | --- | --- |
 | `kebutuhan` | Kebutuhan, rencana, atau kontrak API harus berubah |
 | `data` | Migrasi atau perintah yang bisa menghapus data |
-| `keamanan` | Celah serius yang tidak bisa ditutup di dalam PR ini |
+| `keamanan` | Celah serius yang dibuat atau diperparah PR ini, dan tidak bisa ditutup di dalamnya |
 | `biaya` | Library atau layanan baru yang tidak ada di rencana |
 | `aturan` | Test, lint, CI, atau aturan project harus diubah atau dilonggarkan |
 | `gagal` | Test tetap gagal setelah tiga cara perbaikan yang berbeda |
+
+Celah lama yang sudah ada di branch utama dan tidak diperparah PR ini tidak ditanyakan. Catat sebagai temuan wajib dengan asal `branch-utama` menurut skill `temuan`, sebut nomornya di `hasil-review.md` di luar tabel temuan, lalu lanjutkan. Tanyakan hanya bila `LAPOR selesai` menolak karenanya, yaitu saat PR ini langsung ke branch utama.
 
 `LAPOR tanya <jenis> --isi "<masalah dan sebabnya>" --pilihan "<pilihan dan akibatnya>" --pilihan "<...>" --boleh <nomor yang mengizinkan> --saran <nomor yang kamu sarankan>`
 

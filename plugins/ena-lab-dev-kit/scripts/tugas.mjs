@@ -23,7 +23,7 @@ function langkahBerikut({ perlu, utama, pr, temuan, selesai, wawancara }) {
   if (jalan.length) return `${jalan[0].id} ${jalan[0].isi}${jalan.length > 1 ? `, dan ${jalan.length - 1} lainnya` : ""}`;
   if (!selesai && !pr.length) return wawancara ? "Wawancara sedang berjalan" : utama?.kolom === "selesai" ? "Susun urutan PR" : `Minta koordinator: lanjut ${utama?.fitur ?? ""}`.trim();
   const wajib = temuan.find((k) => k.tingkat === 1 && k.kolom === "antre");
-  if (wajib) return `Kerjakan ${wajib.id}, wajib sebelum lanjut`;
+  if (wajib) return `Kerjakan ${wajib.id}, wajib sebelum ${wajib.asal === "branch-utama" ? "masuk branch utama" : "lanjut"}`;
   const siap = pr.find((k) => k.kolom === "antre" && k.aksi?.length) ?? pr.find((k) => k.kolom === "antre");
   if (siap) return siap.aksi?.length ? `Kerjakan ${siap.id} ${siap.isi}` : `${siap.id}: ${siap.status}`;
   const keamanan = temuan.filter((k) => k.tingkat === 2 && k.kolom === "antre").length;

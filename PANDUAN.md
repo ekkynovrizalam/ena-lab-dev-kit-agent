@@ -208,7 +208,7 @@ PR tidak dibuat bila memang tidak diperlukan, yaitu untuk bagian yang sudah diga
 | --- | --- |
 | Kebutuhan atau kontrak berubah | Kolom baru di jawaban API |
 | Data bisa hilang | Migrasi yang menghapus kolom |
-| Celah keamanan serius | Temuan tinggi yang tidak bisa ditutup di PR itu |
+| Celah keamanan serius | Celah yang dibuat atau diperparah PR itu, dan tidak bisa ditutup di sana |
 | Biaya atau library baru | Paket yang tidak ada di rencana |
 | Aturan atau test dilonggarkan | Test dihapus, atau CI diubah |
 | Pekerjaan buntu | Test tetap gagal setelah beberapa cara |
@@ -320,10 +320,12 @@ Saat `uji` atau `review`, sering ada masalah yang bukan bagian dari PR. Claude m
 | --- | --- |
 | Kode PR ini sendiri yang salah | Diperbaiki di branch yang sama |
 | Harus beres supaya PR ini benar | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch ini |
-| Masalah berbahaya yang sudah lama ada | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch utama |
+| Masalah berbahaya yang sudah lama ada | Dicatat sebagai **wajib**, lalu dikerjakan di branch baru dari branch utama. PR ke branch fitur tetap jalan, dan yang menunggu hanya PR akhir |
 | Bisa menunggu | **Dicatat** saja, dan tidak menahan apa pun |
 
-Untuk temuan wajib, commit dulu kode yang ada bila ada yang belum di-commit, lalu ketik `bangun` seperti biasa. Dev-kit menyimpan catatan uji dan review, lalu membuat branch perbaikannya. Setelah selesai dan di-commit, ketik `bangun` lagi untuk mendapat perintah penggabungannya. `setujui 3` menunggu sampai temuan wajib benar-benar digabung.
+Untuk temuan wajib yang menahan PR ini, commit dulu kode yang ada bila ada yang belum di-commit, lalu ketik `bangun` seperti biasa. Dev-kit menyimpan catatan uji dan review, lalu membuat branch perbaikannya. Setelah selesai dan di-commit, ketik `bangun` lagi untuk mendapat perintah penggabungannya. `setujui 3` menunggu sampai temuan wajib benar-benar digabung.
+
+Masalah lama bisa diserahkan ke worker kapan saja dengan `koordinasi T-1a2b`, sementara PR fiturnya diteruskan. Kerjakan sebelum semua bagian selesai, supaya PR akhir tidak tertahan. Bila PR fiturnya langsung ke branch utama, PR itulah yang menunggu.
 
 Untuk mengerjakan catatan yang tidak wajib, sebutkan nomornya: `bangun pengingat-tugas T-1a2b`.
 

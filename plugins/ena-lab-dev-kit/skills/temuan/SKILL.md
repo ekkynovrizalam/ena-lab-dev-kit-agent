@@ -14,8 +14,8 @@ Semua temuan di luar rencana PR dicatat di satu tempat, supaya tidak tercecer di
 | Keadaan | Yang dilakukan |
 | --- | --- |
 | Kode PR ini sendiri yang salah atau belum memenuhi kriterianya | Bukan temuan. Diperbaiki di branch yang sama, dan ditulis di `hasil-uji.md` atau `hasil-review.md` |
-| Di luar rencana PR, dan PR ini tidak benar atau tidak aman tanpa itu | `--sifat wajib --asal branch-ini`. Dikerjakan di branch baru dari branch ini, lalu digabung kembali |
-| Masalah berbahaya yang sudah ada di branch utama sebelum PR ini | `--sifat wajib --asal branch-utama`. Dikerjakan di branch baru dari branch utama, supaya bisa dirilis tanpa menunggu fitur |
+| Di luar rencana PR, dan PR ini tidak benar atau tidak aman tanpa itu, termasuk celah lama yang diperparah PR ini | `--sifat wajib --asal branch-ini`. Dikerjakan di branch baru dari branch ini, lalu digabung kembali |
+| Masalah berbahaya yang sudah ada di branch utama sebelum PR ini, dan tidak diperparah PR ini | `--sifat wajib --asal branch-utama`. Dikerjakan di branch baru dari branch utama, supaya bisa dirilis tanpa menunggu fitur. Fiturnya juga tidak menunggu: yang ditahan hanya penggabungan ke branch utama, yaitu PR akhir, atau PR ini bila langsung ke sana |
 | Berguna, tetapi PR ini bisa selesai tanpanya | `--sifat catat`. Dicatat saja, dan tidak menahan apa pun |
 | Menambah atau mengubah kebutuhan | `--sifat catat`, lalu usulkan sebagai fitur baru lewat `kebutuhan` |
 
@@ -36,4 +36,6 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/catat-temuan.mjs" catat <nama-fitur> --judul
 
 Di dokumen lain cukup sebut nomornya, misalnya "dicatat sebagai T-1a2b". Jangan menyalin isinya.
 
-Setelah mencatat temuan wajib, commit kode yang sudah ada bila memang ada yang belum di-commit, lalu minta pengguna mengetik `/ena-lab-dev-kit:bangun <nama-fitur>`. Dev-kit menyimpan hasil uji, hasil review, dan catatan temuannya, lalu membuat branch-nya sendiri. Temuan yang hanya dicatat tidak perlu commit.
+Setelah mencatat temuan wajib dengan asal `branch-utama` di PR yang digabung ke branch fitur, lanjutkan PR-nya. Sampaikan nomornya, bahwa yang ditahan adalah PR akhir, dan bahwa perbaikannya bisa diserahkan ke worker dengan `/ena-lab-dev-kit:koordinasi <nomor>`.
+
+Setelah mencatat temuan wajib yang menahan PR ini, commit kode yang sudah ada bila memang ada yang belum di-commit, lalu minta pengguna mengetik `/ena-lab-dev-kit:bangun <nama-fitur>`. Dev-kit menyimpan hasil uji, hasil review, dan catatan temuannya, lalu membuat branch-nya sendiri. Temuan yang hanya dicatat tidak perlu commit.

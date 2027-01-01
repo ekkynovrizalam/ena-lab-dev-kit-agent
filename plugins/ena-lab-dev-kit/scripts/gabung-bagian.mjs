@@ -149,7 +149,7 @@ export async function selesaikan(akar, profil, tugas) {
   const induk = versiTerbaru(akar, tujuan);
   satukan(akar, induk, tujuan, fitur);
   periksaIsi(akar, profil, tugas);
-  const menahan = temuanMenahan(semuaTemuan(akar, profil).daftar, fitur, id);
+  const menahan = temuanMenahan(akar, semuaTemuan(akar, profil).daftar, fitur, id);
   if (menahan.length) throw new Tolak(`Masih ada temuan yang wajib diselesaikan dulu:\n${menahan.map((t) => `- ${t.id} ${t.judul}: ${keadaan(t)}`).join("\n")}\nTanyakan ke pengguna dengan jenis keamanan.`);
   const hasil = letakHasil(akar, profil, fitur, id);
   periksaHasil(folder, hasil, data.tanya.filter((t) => t.pr === id));

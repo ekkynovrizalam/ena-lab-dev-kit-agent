@@ -57,6 +57,16 @@ Baca file hasilnya dengan alat Read, tanpa `cat` atau `grep`. Isinya hanya yang 
 - **PR selesai:** satu kalimat, beserta tautan PR-nya bila ada, dan PR yang dimulai setelahnya. Keputusan kecil worker ada di `keputusan.md` di folder hasil PR itu.
 - **Semua bagian sudah digabung:** beri tahu bahwa yang tersisa adalah memeriksa gabungannya di setiap repo dengan `/ena-lab-dev-kit:bangun <nama-fitur>`, lalu `uji`, `review`, dan `setujui 3`. Bagian ini, dan penggabungan ke branch utama, tetap dikerjakan pengguna.
 
+## Bila ada temuan terbuka
+
+Jangan hanya menampilkan daftar panjang. Urutkan menurut akibatnya:
+
+1. **Yang menahan pekerjaan lain** paling atas, beserta apa yang ditahannya: satu PR, atau PR akhir fitur itu.
+2. **Masalah lama di branch utama** tidak menahan PR ke branch fitur. Usulkan dikerjakan sekarang, tanpa menunggu PR akhir, supaya tidak menahan di ujung. Setiap repo hanya punya satu worker, jadi bila repo-nya sedang dipakai, katakan bahwa temuan itu berjalan setelah PR yang sekarang dan sebelum PR berikutnya.
+3. **Temuan kecil** disebut jumlahnya saja, dan diusulkan dikerjakan setelah fiturnya selesai.
+
+Mengusulkan bukan memulai. Jalankan `tugaskan.mjs` setelah pengguna setuju.
+
 ## Bila perlu tahu lebih dalam tentang satu worker
 
 Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" <project> <PR, temuan, atau fitur yang diwawancarai>`. Hasilnya sudah memuat langkah, branch, commit terakhir, file yang belum di-commit, dan layar terakhir sesinya. Jangan menyusun perintah sendiri dengan `claude logs`, `claude agents`, atau `git` di folder worker, karena setiap perintah seperti itu membuat pengguna ditanya. Isi dokumen dan kode dibaca dengan alat Read dan Grep, memakai alamat lengkap.

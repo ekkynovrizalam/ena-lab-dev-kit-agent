@@ -118,7 +118,7 @@ test("worker kembali ke PR-nya setelah pertanyaan tentang temuan yang menahan di
   wajibBerhasil(koordinasi(akar, "mulai", FITUR));
   await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "bertanya", ruang);
   const { folder } = catatan(akar).pr["BE-1"];
-  wajibBerhasil(skrip(folder, "catat-temuan.mjs", "catat", FITUR, "--judul", "Celah lama", "--jenis", "keamanan", "--sifat", "wajib", "--asal", "branch-utama", "--ringkasan", "Sudah ada sebelum PR ini"));
+  wajibBerhasil(skrip(folder, "catat-temuan.mjs", "catat", FITUR, "--judul", "Celah baru", "--jenis", "keamanan", "--sifat", "wajib", "--asal", "branch-ini", "--ringkasan", "Dibuka oleh PR ini"));
   const branch = g(folder, "branch", "--show-current");
   wajibBerhasil(koordinasi(akar, "jawab", "T1", "1"));
   await tunggu(akar, () => /lapor selesai/.test(baca(ruang, "catatan.txt")), ruang);
@@ -128,6 +128,17 @@ test("worker kembali ke PR-nya setelah pertanyaan tentang temuan yang menahan di
   // Selama sifatnya masih wajib, bagiannya tetap tidak digabung.
   assert.match(isi, /lapor selesai: DITOLAK: Masih ada temuan yang wajib/);
   assert.equal(g(akar, "log", "--format=%s", `feat/${FITUR}`).includes("BE-1"), false);
+});
+
+test("masalah lama di branch utama tidak menahan worker, dan tetap tampil menahan PR akhir", async () => {
+  const akar = satuRepo(DUA);
+  const ruang = siapkanClaude({ "BE-1": { file: { "src/data.js": "1\n" } }, "BE-2": { file: { "src/dua.js": "2\n" } } });
+  const r = skrip(akar, "catat-temuan.mjs", "catat", FITUR, "--judul", "Celah lama", "--jenis", "keamanan", "--sifat", "wajib", "--asal", "branch-utama", "--ringkasan", "Sudah ada sebelum fitur ini");
+  wajibBerhasil(r);
+  const id = r.stdout.match(/T-[0-9a-f]{4}/)[0];
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  await tunggu(akar, (d) => ["BE-1", "BE-2"].every((x) => d.pr[x]?.keadaan === "selesai"), ruang);
+  assert.match(skrip(akar, "pantau.mjs").stdout, new RegExp(`Periksa gabungannya[\\s\\S]*Ditahan temuan wajib yang belum selesai: ${id}`));
 });
 
 test("test yang gagal, temuan tinggi, dan worker yang diam tidak digabung", async () => {

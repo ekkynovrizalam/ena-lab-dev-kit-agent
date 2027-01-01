@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## 0.24.0
+
+Masalah lama di branch utama tidak lagi menahan PR fitur.
+
+- Temuan wajib yang sudah ada di branch utama sebelum fitur kini hanya menahan PR akhir, bukan PR yang digabung ke branch fitur. `bangun` juga tidak lagi memindahkanmu dari PR ke temuan itu. Di fitur yang PR-nya langsung ke branch utama, aturannya tetap seperti semula
+- Temuan yang dibuat atau diperparah PR itu sendiri tetap menahan PR-nya
+- Worker mencatat masalah lama lalu melanjutkan pekerjaannya, tanpa bertanya lebih dulu
+- Koordinator menyebut temuan yang menahan pekerjaan lain paling atas beserta apa yang ditahannya, mengusulkan masalah lama dikerjakan lebih awal, dan mengumpulkan temuan kecil untuk setelah fitur selesai
+
+Temuan yang sudah tercatat langsung mengikuti aturan ini, tanpa perlu diubah.
+
 ## 0.23.0
 
 Koordinator, wawancara, dan worker lebih jarang meminta izin. Tidak ada pengaman yang dilonggarkan.

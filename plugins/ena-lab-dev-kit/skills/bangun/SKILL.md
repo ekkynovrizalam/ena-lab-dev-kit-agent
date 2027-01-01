@@ -37,7 +37,7 @@ Branch ini khusus untuk satu temuan, bukan untuk PR-nya. Sampaikan nomor temuan,
 4. Commit dengan pesan `fix(...)`, lalu push. File di `docs/temuan/` ikut di-commit, karena dari situ dev-kit tahu perbaikannya sudah digabung.
 5. Berhenti. Pengguna mengetik `bangun` lagi untuk mendapat perintah penggabungannya.
 
-Bila hasil skrip menyebut temuan yang "Ditunggu repo lain", sampaikan sebelum mulai bekerja.
+Bila hasil skrip menyebut temuan yang "Ditunggu repo lain" atau "MENAHAN PR AKHIR", sampaikan sebelum mulai bekerja. Keduanya tidak menahan PR ini, jadi lanjutkan PR-nya.
 
 ## Bila ada pekerjaan bersamaan
 

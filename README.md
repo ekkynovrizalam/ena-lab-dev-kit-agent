@@ -97,7 +97,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Skrip `setujui` | Commit yang berisi file selain dokumen fitur dan `TRACKER.md`, dokumen fitur lain yang ikut masuk PR, dan rincian celah terbuka di tabel temuan |
 | Folder kerja | Dua terminal mengambil PR yang sama, dan agent mengubah file di folder kerja PR lain |
 | Aturan branch | Agent membuat branch dengan nama di luar aturan. Branch yang dibuat orang tidak diperiksa |
-| Daftar temuan | Gerbang 3 selama temuan wajib belum selesai dan digabung |
+| Daftar temuan | Gerbang 3 selama temuan wajib belum selesai dan digabung. Masalah lama di branch utama hanya menahan PR yang menuju branch utama |
 | Pemeriksa sumber | `kebutuhan`, `analisis`, dan `rencana` diketik di repo yang salah, atau fitur yang sama dibuat dua kali |
 | Hook Git `commit-msg` | Pesan commit di luar `tipe(scope): ringkasan`, di clone yang pernah menjalankan `bangun` |
 | Pemeriksa gambar | Gerbang 1 tanpa diagram use case dan proses bisnis, gerbang 2 tanpa mockup untuk fitur yang punya layar, diagram yang tidak bisa digambar, dan mockup yang berisi skrip atau isi dari internet |

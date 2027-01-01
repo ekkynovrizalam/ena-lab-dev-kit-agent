@@ -160,7 +160,7 @@ jalankan(async () => {
     const besar = periksaPerubahan(akar, profil, dasar, filePerubahan(akar, dasar));
     if (besar.length) throw new Tolak(`Ada file yang terlalu besar:\n${besar.map((b) => `- ${jelaskan(b)}`).join("\n")}\nPisahkan dulu, lalu uji dan review ulang.`);
     const temuan = semuaTemuan(akar, profil).daftar;
-    const menahan = temuanMenahan(temuan, fitur, pr?.id);
+    const menahan = temuanMenahan(akar, temuan, fitur, pr?.id);
     if (menahan.length) throw new Tolak(`Masih ada temuan yang wajib diselesaikan dulu:\n${menahan.map((t) => `- ${t.id} (${t.repo}) ${t.judul}: ${keadaan(t)}`).join("\n")}\nKetik /ena-lab-dev-kit:bangun ${fitur} untuk mengerjakannya.`);
     temuanDicatat = temuan.filter((t) => t.fitur === fitur && t.pr === (pr?.id ?? "-") && !t.beres);
     const lain = dokumenFiturLain(akar, dasar, fitur);
@@ -225,7 +225,7 @@ jalankan(async () => {
   const semuaPr = urutan ? statusUrutan(akar, profil, fitur, urutan) : null;
   const lanjutan = pr ? semuaPr.pr.filter((p) => [...p.mulai, ...p.gabung].includes(pr.id)).map((p) => `${p.id} (${p.repo})`) : [];
   if (lanjutan.length) console.log(`Yang menunggu ${pr.id} digabung: ${lanjutan.join(", ")}`);
-  if (temuanDicatat.length) console.log(`Temuan yang dicatat dan tidak menahan PR ini:\n${temuanDicatat.map((t) => `- ${t.id} (${t.repo}) ${t.judul}`).join("\n")}`);
+  if (temuanDicatat.length) console.log(`Temuan yang dicatat dan tidak menahan PR ini:\n${temuanDicatat.map((t) => `- ${t.id} (${t.repo}) ${t.judul}${t.sifat === "wajib" ? `. ${keadaan(t)}` : ""}`).join("\n")}`);
   if (gerbang === 3) {
     const belum = belumDicoba(path.join(folder, `${hasil}hasil-uji.md`));
     if (belum.length) {

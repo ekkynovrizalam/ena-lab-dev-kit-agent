@@ -89,6 +89,59 @@ test("PR kecil dikumpulkan di branch fitur, lalu satu PR akhir ke branch utama",
   assert.match(mulai(akar).stdout, /Semua PR di repo ini sudah digabung/);
 });
 
+test("masalah lama di branch utama menahan PR akhir, bukan PR ke branch fitur", () => {
+  const akar = repo({ remote: true });
+  isiGerbang1(akar);
+  wajibBerhasil(setujui(akar, 1));
+  tulis(akar, `${D}/rencana.md`, `# Rencana\n\n${URUTAN}| BE-1 | contoh | Satu | KP-1 | - | - | - |\n| BE-2 | contoh | Dua | KP-2 | BE-1 | - | - |\n`);
+  wajibBerhasil(setujui(akar, 2));
+  wajibBerhasil(mulai(akar));
+  const catat = (asal) => {
+    const r = skrip(akar, "catat-temuan.mjs", "catat", FITUR, "--judul", `Celah ${asal}`, "--jenis", "keamanan", "--sifat", "wajib", "--asal", asal, "--ringkasan", "Akses kurang ketat");
+    wajibBerhasil(r);
+    return r.stdout.match(/T-[0-9a-f]{4}/)[0];
+  };
+  const lama = catat("branch-utama");
+  kerjakan(akar, "src/satu.js");
+  // Yang dibuat PR ini sendiri tetap menahannya.
+  const baru = catat("branch-ini");
+  const ditahan = setujui(akar, 3).stdout;
+  assert.match(ditahan, new RegExp(`Masih ada temuan yang wajib[\\s\\S]*${baru}`));
+  assert.doesNotMatch(ditahan, new RegExp(lama));
+  wajibBerhasil(skrip(akar, "catat-temuan.mjs", "ubah", baru, "--status", "batal"));
+
+  const lanjut = mulai(akar);
+  wajibBerhasil(lanjut);
+  assert.match(lanjut.stdout, new RegExp(`MENAHAN PR AKHIR, bukan BE-1:\\n- ${lama}[\\s\\S]*koordinasi ${lama}[\\s\\S]*PR yang dikerjakan: BE-1`));
+  const satu = setujui(akar, 3);
+  wajibBerhasil(satu);
+  assert.match(satu.stdout, new RegExp(`tidak menahan PR ini:\\n- ${lama}.*Wajib sebelum ${FITUR} masuk branch utama`));
+  gabungDiServer(akar, `${KUMPUL}-be-1`, KUMPUL);
+  wajibBerhasil(mulai(akar));
+  kerjakan(akar, "src/dua.js");
+  wajibBerhasil(setujui(akar, 3));
+  gabungDiServer(akar, `${KUMPUL}-be-2`, KUMPUL);
+
+  // Ditemukan di BE-1, tetapi PR akhir tetap menunggunya sampai perbaikannya ada di branch utama.
+  g(akar, "fetch", "-q");
+  g(akar, "switch", "-q", KUMPUL);
+  g(akar, "merge", "-q", "--ff-only", `origin/${KUMPUL}`);
+  periksa(akar, "gabungan");
+  assert.match(setujui(akar, 3, "BE-AKHIR").stdout, new RegExp(`Masih ada temuan yang wajib[\\s\\S]*${lama}`));
+  assert.match(mulai(akar).stdout, new RegExp(`TEMUAN YANG DIKERJAKAN: ${lama}[\\s\\S]*Digabung ke: main`));
+  tulis(akar, "src/izin.js", "1\n");
+  wajibBerhasil(skrip(akar, "catat-temuan.mjs", "ubah", lama, "--status", "selesai"));
+  g(akar, "add", "-A");
+  g(akar, "commit", "-qm", "fix(izin): perketat");
+  gabungDiServer(akar, cabang(akar), "main");
+  g(akar, "fetch", "-q");
+  g(akar, "switch", "-q", KUMPUL);
+  g(akar, "merge", "-q", "--no-edit", "origin/main");
+  assert.match(mulai(akar).stdout, /PR yang dikerjakan: BE-AKHIR/);
+  periksa(akar, "gabungan lagi");
+  wajibBerhasil(setujui(akar, 3));
+});
+
 test("dua repo: urutan PR kecil dan PR akhir mengikuti prasyarat", () => {
   const { be, fe } = pasangan();
   siapDiInduk(be, `${URUTAN}| BE-1 | contoh | Data | KP-1 | - | - | - |\n| FE-1 | frontend | Layar | KP-2 | - | BE-1 | - |\n| FE-2 | frontend | Tombol | KP-3 | - | - | - |\n`);
