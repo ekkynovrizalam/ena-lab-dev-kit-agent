@@ -46,7 +46,8 @@ test("perintah di dalam repo dan folder sistem tidak meminta izin", () => {
 test("pilihan dalam kurung kurawal diperiksa satu per satu", () => {
   const { fe, sh } = rumah();
   for (const c of ["wc -l src/{a,b}/*.js", "cat src/{a,b}.js ./{x,y/{p,q}}.md", "awk '{print $1}' src/a.js", "find src -name '*.js' -exec cat {} +"]) assert.equal(sh(c), "lolos", c);
-  for (const c of [`cat {src,${fe}/src}/a.js`, "cat ../{fe,be}/src/a.js", "ls {src,~/Repositories}", `cat ${"{a,b}".repeat(9)}/x ../fe/src/a.js`]) assert.equal(sh(c), "ask", c);
+  // Di bash, garis miring terbalik adalah tanda khusus, jadi alamat Windows ditulis dengan garis miring biasa.
+  for (const c of [`cat {src,${fe.replaceAll("\\", "/")}/src}/a.js`, "cat ../{fe,be}/src/a.js", "ls {src,~/Repositories}", `cat ${"{a,b}".repeat(9)}/x ../fe/src/a.js`]) assert.equal(sh(c), "ask", c);
   for (const c of ["{git,push}", "git {merge,x}", "{ git merge x; }", "git merge {a,b}"]) assert.equal(sh(c), "deny", c);
 });
 
