@@ -1,5 +1,14 @@
 # Catatan perubahan
 
+## 0.21.0
+
+- Koordinator membuka sesi wawancara sendiri untuk kebutuhan, analisis, dan rencana. Sebelumnya kamu disuruh membuka folder repo-nya dan mengetik perintahnya. Cukup sebut nama fiturnya, misalnya "lanjut susun-beranda"
+- Sesinya terpisah dari koordinator, jadi pertanyaannya tidak tercampur kabar worker. Di Herdr barisnya bertanda "giliranmu" saat menunggu jawabanmu
+- Draf yang sudah ada dilanjutkan di tempatnya, tanpa pindah branch. Branch fitur tetap dibuat saat `setujui 1`
+- Tahap berikutnya berjalan sendiri di sesi itu. Kamu hanya menjawab dan mengetik `setujui`
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui.
+
 ## 0.20.0
 
 - Koordinator menyiapkan area kerjanya sendiri: folder plugin, semua repo project yang dikenal, dan folder worker. Sebelumnya Claude Code meminta izin setiap kali pekerjaan diserahkan ke worker. Project dan worker baru ikut ditambahkan otomatis

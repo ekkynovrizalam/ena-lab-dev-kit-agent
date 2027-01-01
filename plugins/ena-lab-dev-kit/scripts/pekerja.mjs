@@ -66,6 +66,19 @@ export function lanjutkanPekerja(tugas, fitur, id, profil) {
 
 export const hentikanPekerja = (tugas) => (tugas.idLatar ? panggil(["stop", tugas.idLatar], tugas.folder).status === 0 : false);
 
+// Sesi pewawancara memakai pengaturan yang sama dengan worker. Percakapan lama dilanjutkan bila masih ada.
+export function bukaWawancara(folder, fitur, tahap, profil, lama = null) {
+  const perintah = `/ena-lab-dev-kit:wawancara ${fitur}${tahap ? ` ${tahap}` : ""}`;
+  if (lama) hentikanPekerja({ ...lama, folder });
+  if (lama?.sesi) {
+    try {
+      return jalankanLatar(["--bg", "--resume", lama.sesi, perintah], folder);
+    } catch { /* Percakapannya sudah dihapus. Drafnya tetap ada, jadi dimulai dari sana. */ }
+  }
+  const { izin = "auto", model } = profil?.koordinasi ?? {};
+  return jalankanLatar(["--bg", "--name", `wawancara-${fitur}`, "--permission-mode", izin, ...(model ? ["--model", model] : []), ...(dariCache() ? [] : ["--plugin-dir", PLUGIN]), perintah], folder);
+}
+
 // Mengembalikan null bila daftarnya tidak bisa dibaca, supaya worker tidak dikira mati.
 export function daftarSesi() {
   const r = panggil(["agents", "--json", "--all"], process.cwd());

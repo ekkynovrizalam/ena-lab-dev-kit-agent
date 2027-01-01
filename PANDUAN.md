@@ -158,7 +158,16 @@ Koordinator mencari project dan repo-nya, lalu membuat worker di sana. Bila nomo
 
 PR yang sudah kamu mulai sendiri juga bisa diserahkan dengan menyebut nomornya. Syaratnya: branch-nya tidak terbuka di folder utama, tidak ada Claude yang terbuka di foldernya, dan perubahannya sudah di-commit.
 
-PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang. Kebutuhan sampai rencana masih kamu kerjakan bersama Claude di folder project intinya.
+PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang.
+
+Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut susun-beranda". Koordinator membuka sesi wawancara di repo fiturnya, terpisah dari kabar worker:
+
+1. Claude di sesi itu membaca draf yang ada, lalu menyiapkan pertanyaan. Di Herdr barisnya bernama "Wawancara susun-beranda", dengan tanda "giliranmu" saat menunggu jawabanmu. Klik, lalu jawab di sana. Tanpa Herdr, tempel perintah `claude attach` yang ditampilkan koordinator.
+2. Kebutuhan dan analisis ditulis di branch yang sedang terbuka di repo itu, misalnya `development`. Branch fitur baru dibuat saat kamu mengetik `setujui 1`.
+3. `setujui 1`, `setujui 2`, dan `lihat` diketik di sesi wawancara itu. Tahap berikutnya berjalan sendiri.
+4. Setelah `setujui 2`, koordinator menawarkan menyerahkan PR-nya ke worker.
+
+Beberapa fitur boleh diwawancarai bersamaan. Karena foldernya sama, `setujui 1` untuk fitur kedua menunggu sampai rencana fitur pertama disetujui. Wawancaranya sendiri tidak perlu menunggu.
 
 ### Mengenalkan project
 

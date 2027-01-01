@@ -50,7 +50,8 @@ export default class Atas extends View {
   // Pemberitahuan hanya untuk hal baru yang menunggu pengguna, bukan setiap langkah worker.
   beritahu() {
     const kini = this.proyek.flatMap((p) => p.perlu.map((x) => ({ kunci: `${p.kunci} ${x.fitur} ${x.pr} ${x.nomor ?? ""} ${x.judul}`, x })));
-    if (this.dikenal) for (const { kunci, x } of kini) if (!this.dikenal.includes(kunci)) notify({ title: `Perlu kamu jawab: ${x.judul}`, body: x.isi });
+    const dibuka = sedangDilihat(this.proyek).w;
+    if (this.dikenal) for (const { kunci, x } of kini) if (!this.dikenal.includes(kunci) && !(x.wawancara && dibuka?.wawancara && dibuka.fitur === x.fitur)) notify({ title: `Perlu kamu jawab: ${x.judul}`, body: x.isi });
     this.dikenal = kini.map((k) => k.kunci);
   }
 

@@ -34,10 +34,10 @@ export default class Daftar extends View {
     const kini = k.langkah.find((l) => l.status === "diproses");
     const tahap = w.keadaan === "jalan" || w.keadaan === "bertanya" ? k.tahap ?? "bangun" : null;
     return this.baris(`worker-${p.kunci}-${namaTab(w)}`, {
-      nama: `${w.id} ${w.repo}`, waktu: lalu(w.pada), isi: w.isi, aktif: dilihat.w === w,
+      nama: w.wawancara ? namaTab(w) : `${w.id} ${w.repo}`, waktu: lalu(w.pada), isi: w.wawancara ? `${w.isi}, ${w.repo}` : w.isi, aktif: dilihat.w === w,
       tanda: [...(tahap ? [tag(tahap, WARNA.abu)] : []), tag(teks, warna), ...(k.langkah.length ? [kecil(`${k.langkah.filter((l) => l.status === "selesai").length}/${k.langkah.length}`, 10.5)] : [])],
       berikut: perlu ? `Menunggu kamu: ${perlu.isi}` : kini?.nama ?? (w.keadaan === "selesai" ? null : w.keadaan === "disetujui" ? "Tinggal digabung ke branch utama" : k.kabar),
-      titik: perlu ? WARNA.jingga : { jalan: WARNA.ungu, selesai: WARNA.hijau, disetujui: WARNA.hijau }[w.keadaan], aksi: () => bukaWorker(p, w), menu: this.menu(tabWorker(w, tab)),
+      titik: perlu ? WARNA.jingga : { jalan: WARNA.ungu, menyiapkan: WARNA.ungu, selesai: WARNA.hijau, disetujui: WARNA.hijau }[w.keadaan], aksi: () => bukaWorker(p, w), menu: this.menu(tabWorker(w, tab)),
     });
   }
 
@@ -72,7 +72,7 @@ export default class Daftar extends View {
       waktu: lalu(inti?.changed_at), titik: inti?.status ? status[1] : null, aktif: Boolean(inti?.tampil), aksi: () => bukaKoordinator(this.proyek[0]), menu: this.menu(inti),
     }));
     const lain = tab.filter((x) => !dipakai.has(x.id));
-    const perlu = this.proyek.flatMap((p) => p.perlu), izin = perlu.filter((x) => x.sesi).length;
+    const perlu = this.proyek.flatMap((p) => p.perlu), izin = perlu.filter((x) => x.sesi && !x.wawancara).length;
     return lembar("daftar", KERTAS.samping, v_flex().pt(6).pb(8).text_color(t.foreground)
       .child(h_flex().flex_none().h(30).px(12).gap(8).items_center().child(kecil("Pekerjaan").text_color(t.muted)).child(div().flex_1())
         .child(kecil(`Izin ${izin}`).text_color(izin ? WARNA.jingga : t.muted)).child(kecil(`Putusan ${perlu.length - izin}`).text_color(perlu.length > izin ? WARNA.jingga : t.muted))

@@ -3,10 +3,11 @@ import { bacaKoordinasi } from "./koordinasi-data.mjs";
 import { bacaProfil } from "./lib.mjs";
 import { papanTeks, repoPantauan, susunPapan } from "./papan.mjs";
 import { daftarProyek, semuaProyek } from "./proyek.mjs";
+import { daftarWawancara } from "./sesi-wawancara.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 
 const fiturAktif = (pusat) => Object.entries(bacaKoordinasi(pusat)).filter(([, d]) => d.aktif).map(([f]) => f);
-export const adaYangAktif = () => semuaProyek().some((p) => fiturAktif(p.pusat).length);
+export const adaYangAktif = () => semuaProyek().some((p) => fiturAktif(p.pusat).length || daftarWawancara(p.pusat).some((w) => w.keadaan !== "selesai"));
 export const semuaAktif = () => semuaProyek().flatMap((p) => fiturAktif(p.pusat).map((fitur) => ({ ...p, fitur })));
 
 function satu(p) {

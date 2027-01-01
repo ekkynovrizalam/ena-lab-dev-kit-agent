@@ -13,6 +13,7 @@ Jangan menjalankan skrip lain. Perintah Git yang boleh kamu jalankan di sini han
 
 Sampaikan hasilnya dalam satu sampai tiga kalimat dengan bahasa sederhana. Bila dokumennya belum terkirim ke server karena branch-nya juga membawa kode, kirim dengan perintah push dari hasil skrip. Lalu sebutkan langkah berikutnya untuk fitur itu dan berhenti:
 
+- di sesi wawancara, yaitu bila di percakapan ini ada `[HASIL SKRIP ena-lab-dev-kit:wawancara]`: jangan berhenti dan jangan memakai langkah di bawah. Ikuti "ATURAN SESI INI" dari hasil skrip itu, termasuk menjalankan skrip tahap berikutnya
 - setelah gerbang 1: `/ena-lab-dev-kit:rencana <nama-fitur>`
 - setelah gerbang 2: `/ena-lab-dev-kit:bangun <nama-fitur>`
 - setelah gerbang 3: tampilkan bagian "LANGKAH BERIKUTNYA" dari hasil skrip secara berurutan. Perintah push-nya kamu jalankan sendiri, lalu sampaikan hasilnya. Bila hasil skrip berkata PR-nya sudah ada, jangan membuat yang baru: setelah push berhasil, jalankan perintah `gh pr ready` bila tertulis, lalu berikan tautannya. Bila belum ada, taruh judul PR dan deskripsinya masing-masing di blok kode tersendiri supaya bisa disalin, dan tulis tautannya utuh. Bila repo punya `.github/pull_request_template.md`, susun deskripsinya mengikuti judul bagian di sana. Tutup dengan kalimat terakhir dari hasil skrip, yang menyebutkan apa yang diketik setelah merge. Sebutkan juga PR yang menunggunya, dan ulangi bagian "PERHATIKAN" bila ada

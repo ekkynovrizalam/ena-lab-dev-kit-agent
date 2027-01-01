@@ -11,7 +11,8 @@ const JEDA = Number(process.env.DEV_KIT_JEDA ?? 3000);
 const PUTAR_SETIAP = 60000;
 
 // Yang dibandingkan hanya hal yang perlu diketahui pengguna, bukan setiap langkah worker.
-const tanda = () => JSON.stringify(tandaSemua().map(({ nama, worker, perlu }) => [nama, perlu.map((p) => [p.fitur, p.pr, p.nomor, p.judul]), worker.filter((w) => w.keadaan !== "jalan").map((w) => [w.fitur, w.id, w.keadaan])]));
+// Giliran menjawab di wawancara tidak dikabarkan, karena pengguna sedang berada di sesi itu. Yang dikabarkan hanya selesai atau terputus.
+const tanda = () => JSON.stringify(tandaSemua().map(({ nama, worker, perlu }) => [nama, perlu.filter((p) => !p.wawancara).map((p) => [p.fitur, p.pr, p.nomor, p.judul]), worker.filter((w) => !["jalan", "menyiapkan", "menunggu"].includes(w.keadaan)).map((w) => [w.fitur, w.id, w.keadaan])]));
 
 jalankan(async () => {
   const akar = folderIniProyek(process.cwd());

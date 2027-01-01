@@ -3,7 +3,7 @@ name: koordinasi
 description: Membuka koordinator untuk semua project. Worker mengerjakan fitur, PR, atau temuan di repo yang benar, dan pengguna hanya memutuskan hal krusial.
 disable-model-invocation: true
 argument-hint: "[project] [nama-fitur] [PR atau temuan] | kenalkan <nama> <folder> | berhenti"
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/kabar.mjs") Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/tugaskan.mjs" *) Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/wawancara.mjs" *)
 ---
 
 # Koordinator
@@ -26,7 +26,15 @@ Pengguna cukup menyebut pekerjaannya dengan bahasa biasa, misalnya "kerjakan T-b
    PR yang sudah punya branch juga bisa diserahkan dengan menyebut nomornya. Skrip memeriksa apakah foldernya sedang dipakai, jadi jangan menyuruh pengguna mengerjakannya sendiri sebelum mencoba.
 4. Bila ditolak, sampaikan alasan dan jalan keluarnya. Jangan mencari jalan lain.
 
-Kebutuhan, analisis, dan rencana fitur baru belum dikerjakan worker. Untuk itu, sebutkan folder project intinya dan perintah pertamanya, yaitu `/ena-lab-dev-kit:kebutuhan <nama-fitur>`.
+### Bila kebutuhan atau rencananya belum disetujui
+
+Fitur baru, dan fitur yang di papan masih di tahap kebutuhan, analisis, atau rencana, dikerjakan di sesi wawancara tersendiri. Kamu yang membukanya, bukan pengguna.
+
+1. Jalankan `node "${CLAUDE_PLUGIN_ROOT}/scripts/wawancara.mjs" <project> <nama-fitur>`. Skrip mencari repo dan tahapnya, lalu membuka sesinya di folder itu tanpa pindah branch. Untuk fitur baru, usulkan namanya dulu. Bila fitur baru itu hanya mengubah satu repo yang bukan project inti, tambahkan `--repo <nama repo>`. Bila pengguna ingin mengubah kebutuhan yang sudah disetujui, tambahkan `--tahap kebutuhan`.
+2. Yang sudah diceritakan pengguna di sini dan belum tertulis di draf dikirim dengan `--arahan "<isinya>"`, dengan aturan penulisan yang sama seperti di atas. Sesi itu tidak bisa membaca percakapan ini.
+3. Sampaikan cara membukanya persis dari hasil skrip, lalu nyalakan pemantau seperti biasa. Jangan mewawancarai pengguna di sini, dan jangan menyuruhnya mengetik `cd`, membuka Claude sendiri, atau mengetik `kebutuhan`.
+4. Beberapa fitur boleh diwawancarai bersamaan, juga yang kodenya harus menunggu fitur lain.
+5. Setelah pemantau melaporkan rencananya disetujui, tawarkan menyerahkannya ke worker. Bila wawancaranya terputus, jalankan skrip yang sama untuk melanjutkannya.
 
 Area kerja sesi ini tanggung jawabmu, bukan pengguna. Skrip sudah mendaftarkan folder plugin, semua repo project yang dikenal, dan folder worker, dan melengkapinya sendiri saat ada yang baru. Jalankan skrip persis seperti tertulis di atas, dengan alamat lengkap dan tanpa `..`, `cd`, pipa, atau perintah gabungan, karena bentuk lain membuat Claude Code bertanya lagi. Jangan menyuruh pengguna mengetik `/add-dir` untuk project yang dikenal. Bila izin untuk folder itu tetap diminta, sampaikan folder mana dan sebabnya.
 

@@ -336,6 +336,10 @@ function periksaTugaskan(teks) {
   if (!(koordinator.disebut ?? []).includes(id.toLowerCase())) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
 }
 periksaTugaskan(String(masukan.command ?? ""));
+// Membuka sesi pewawancara juga hanya dari koordinator. Di sesi pewawancara sendiri skripnya dipakai dengan --baca.
+if (/wawancara\.mjs["']?\s+(?!--baca\b)\S/.test(String(masukan.command ?? "")) && /(^|[;&|]\s*)node\s/.test(String(masukan.command)) && !bacaKoordinator(sesi)) {
+  tolakHook("Sesi wawancara hanya bisa dibuka dari sesi koordinator. Minta pengguna mengetik /ena-lab-dev-kit:koordinasi di sesi ini, atau mengetik /ena-lab-dev-kit:kebutuhan <nama-fitur> untuk mengerjakannya di sini.");
+}
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);
 if (hasil === "SETUJUI" || hasil === "PERSETUJUAN") {
   tolakHook("Persetujuan gerbang dan penyambungan dokumen hanya boleh dijalankan manusia lewat /ena-lab-dev-kit:setujui <gerbang> <fitur> atau /ena-lab-dev-kit:sambungkan <fitur>. Begitu juga koordinasi dan jawab. Minta pengguna mengetiknya sendiri, dan jangan cari jalan lain.");

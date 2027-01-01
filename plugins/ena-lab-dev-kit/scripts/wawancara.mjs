@@ -1,0 +1,157 @@
+// Sesi wawancara untuk kebutuhan, analisis, dan rencana, terpisah dari koordinator supaya tidak tercampur kabar worker.
+//   node wawancara.mjs [project] <fitur> [--tahap <tahap>] [--repo <nama repo>] [--arahan "<yang sudah disampaikan pengguna>"]
+//       dijalankan koordinator: membuka sesinya di repo fitur itu, atau menyebutkan yang sudah terbuka
+//   node wawancara.mjs --baca <fitur> [--tahap <tahap>]
+//       dijalankan di sesi pewawancara: petunjuk tahap yang harus dikerjakan
+// --repo hanya untuk fitur baru yang mengubah satu repo saja. Tanpa itu, fitur baru ditulis di project inti. --panel dipakai panel Herdr.
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { pegangKunci } from "./folder.mjs";
+import { lingkunganPanel } from "./herdr.mjs";
+import { TANPA_PR, bacaKemajuan, catatRiwayat, ubahKemajuan } from "./kemajuan.mjs";
+import { pusatKoordinasi } from "./koordinasi-data.mjs";
+import { FOLDER_FITUR, Tolak, akarRepo, bacaProfil, fileBerisi, jalankan, periksaNamaFitur, statusGerbang, wajibProfil } from "./lib.mjs";
+import { segarkanPapan, susunPapan } from "./papan.mjs";
+import { bukaWawancara, daftarSesi, lingkunganKini, pakaiLingkungan } from "./pekerja.mjs";
+import { branchSekarang } from "./pr-aktif.mjs";
+import { asalFitur, cocokProyek, daftarProyek, folderIniProyek, jalurRepo, kenalkanProyek, semuaProyek, wajibAsalFitur } from "./proyek.mjs";
+import { awalanAkun } from "./ringkas-koordinasi.mjs";
+import { ID_WAWANCARA, bacaWawancara, catatWawancara, daftarWawancara } from "./sesi-wawancara.mjs";
+import { adaFitur } from "./sumber.mjs";
+import { tulisPapan } from "./tulis-papan.mjs";
+
+const SKRIP = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN = path.join(SKRIP, "..");
+const TAHAP = ["kebutuhan", "analisis", "rencana"];
+const MAKS_HOOK = 8000; // Keluaran hook yang lebih panjang dipotong Claude Code.
+const MATI = ["stopped", "failed"];
+
+function urai(arg) {
+  const kata = [];
+  const opsi = { baca: false, panel: false, hook: false };
+  for (let i = 0; i < arg.length; i++) {
+    if (!arg[i].startsWith("--")) kata.push(arg[i]);
+    else if (["--baca", "--panel", "--hook"].includes(arg[i])) opsi[arg[i].slice(2)] = true;
+    else if (["--tahap", "--repo", "--arahan"].includes(arg[i]) && arg[i + 1]) opsi[arg[i].slice(2)] = arg[++i];
+    else throw new Tolak(`Isian "${arg[i]}" tidak dikenal. Yang boleh: --tahap, --repo, dan --arahan.`);
+  }
+  if (kata.length < 1 || kata.length > 2) throw new Tolak("Sebutkan projectnya bila perlu, lalu nama fiturnya.");
+  if (opsi.tahap && !TAHAP.includes(opsi.tahap)) throw new Tolak(`Tahapnya salah satu dari: ${TAHAP.join(", ")}.`);
+  return { fitur: periksaNamaFitur(kata.at(-1)), namaProyek: kata.length === 2 ? kata[0] : null, ...opsi };
+}
+
+// Folder tempat dokumennya ditulis. Fitur yang sudah ada selalu dilanjutkan di tempatnya.
+function cariFolder({ fitur, namaProyek, repo }) {
+  const sini = folderIniProyek(process.cwd());
+  const disini = sini && kenalkanProyek(sini).pusat;
+  const calon = namaProyek ? cocokProyek(namaProyek) : semuaProyek();
+  if (!calon.length) throw new Tolak(`Project ${namaProyek ?? ""} belum dikenal. Yang ada:\n${daftarProyek()}`);
+  // Fitur baru belum punya dokumen, jadi foldernya dibaca dari catatan sesinya.
+  const tercatat = calon.filter((p) => fs.existsSync(bacaWawancara(p.pusat)[fitur]?.folder ?? ""));
+  const sesiAda = tercatat.length === 1 ? tercatat[0] : tercatat.find((p) => p.pusat === disini);
+  if (sesiAda) return { proyek: sesiAda, akar: bacaWawancara(sesiAda.pusat)[fitur].folder };
+  const punya = calon.filter((p) => [...jalurRepo(p).values()].some((j) => adaFitur(j, fitur)));
+  const pilihan = punya.length ? punya : calon;
+  const p = pilihan.length === 1 ? pilihan[0] : pilihan.find((x) => x.pusat === disini);
+  if (!p) throw new Tolak(`Sebutkan projectnya, karena ada beberapa: ${pilihan.map((x) => x.nama).join(", ")}.`);
+  if (punya.length) return { proyek: p, akar: asalFitur(p.pusat, fitur) ?? wajibAsalFitur(p.pusat, fitur) };
+  const jalur = jalurRepo(p);
+  if (repo && !jalur.has(repo)) throw new Tolak(`Repo ${repo} tidak ada di ${p.nama}. Pilihannya: ${[...jalur.keys()].join(", ")}`);
+  return { proyek: p, akar: repo ? jalur.get(repo) : p.pusat };
+}
+
+const belumLengkap = (file) => !fileBerisi(file) || fs.readFileSync(file, "utf8").includes("[PERLU DIJAWAB");
+
+function tentukanTahap(akar, fitur, diminta) {
+  const dok = (n) => path.join(akar, FOLDER_FITUR, fitur, n);
+  const [g1, g2] = [1, 2].map((g) => statusGerbang(akar, fitur, g).ok);
+  const tahap = diminta ?? (g1 ? "rencana" : belumLengkap(dok("kebutuhan.md")) || (!fileBerisi(dok("analisis.md")) && bacaKemajuan(akar)[fitur]?.[TANPA_PR]?.tahap !== "analisis") ? "kebutuhan" : "analisis");
+  if (!diminta && g1 && g2) throw new Tolak(`Kebutuhan dan rencana ${fitur} sudah disetujui, jadi tidak perlu wawancara lagi. Serahkan PR-nya ke worker dari sesi koordinator. Bila pengguna ingin mengubah kebutuhannya, ulangi dengan --tahap kebutuhan.`);
+  if (tahap === "analisis" && !fileBerisi(dok("kebutuhan.md"))) throw new Tolak("kebutuhan.md belum ada. Selesaikan kebutuhannya dulu.");
+  if (tahap === "rencana" && !g1) throw new Tolak(`Gerbang 1 belum disetujui. Minta pengguna mengetik /ena-lab-dev-kit:setujui 1 ${fitur} di sesi ini setelah membaca dokumennya.`);
+  return tahap;
+}
+
+// Petunjuknya sama dengan perintah tahap itu bila diketik sendiri.
+function petunjuk(tahap, fitur) {
+  const folder = path.join(PLUGIN, "skills", tahap);
+  const isi = fs.readFileSync(path.join(folder, "SKILL.md"), "utf8").replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n/, "")
+    .replaceAll("$ARGUMENTS", fitur).replaceAll("${CLAUDE_PLUGIN_ROOT}", path.resolve(PLUGIN)).replaceAll("<nama-fitur>", fitur);
+  const lain = fs.readdirSync(folder).filter((f) => f !== "SKILL.md").map((f) => `\n=== ${f} ===\n${fs.readFileSync(path.join(folder, f), "utf8")}`);
+  return [isi, ...lain].join("\n");
+}
+
+// Dibaca Claude di sesi pewawancara, di repo fiturnya sendiri.
+function baca({ fitur, tahap: diminta, hook }) {
+  const akar = akarRepo();
+  const profil = wajibProfil(akar);
+  const r = spawnSync(process.execPath, [path.join(SKRIP, "cek-sumber.mjs"), diminta ?? "kebutuhan", fitur], { cwd: akar, encoding: "utf8" });
+  if (r.status !== 0) throw new Tolak(`${r.stdout}${r.stderr}`.trim().replace(/^DITOLAK: /, ""));
+  const tahap = tentukanTahap(akar, fitur, diminta);
+  const dokumen = path.join(akar, FOLDER_FITUR, fitur);
+  const { arahan } = bacaWawancara(pusatKoordinasi(akar, profil))[fitur] ?? {};
+  ubahKemajuan(akar, fitur, TANPA_PR, () => ({ tahap }));
+  segarkanPapan(akar, fitur);
+  const lanjut = {
+    kebutuhan: `Setelah kebutuhannya disepakati, langsung lanjutkan ke analisis: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap analisis. Pengguna tidak perlu mengetik apa pun.`,
+    analisis: `Setelah selesai, minta pengguna membaca dokumennya, lalu mengetik /ena-lab-dev-kit:setujui 1 ${fitur} di sesi ini. Begitu berhasil, langsung lanjutkan: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap rencana`,
+    rencana: `Setelah selesai, minta pengguna mengetik /ena-lab-dev-kit:setujui 2 ${fitur} di sesi ini. Begitu berhasil, tugasmu selesai: katakan bahwa pengguna bisa kembali ke koordinator untuk menyerahkannya ke worker. Jangan menyuruhnya mengetik bangun.`,
+  }[tahap];
+  const teks = petunjuk(tahap, fitur);
+  console.log([
+    `SESI WAWANCARA: ${fitur}, tahap ${tahap}`,
+    `Repo: ${profil.nama}, branch ${branchSekarang(akar) ?? "(tidak di branch)"}. Jangan pindah branch. Branch fitur dibuat skrip saat gerbang 1 disetujui.`,
+    `Dokumen yang sudah ada: ${fs.existsSync(dokumen) ? fs.readdirSync(dokumen).filter((f) => !f.startsWith(".")).join(", ") : "belum ada"}`,
+    ...(arahan ? [`YANG SUDAH DISAMPAIKAN PENGGUNA KE KOORDINATOR:\n${arahan}`] : []),
+    r.stdout.trim(),
+    "",
+    "ATURAN SESI INI, menang atas bagian \"Selesai\" di petunjuk di bawah:",
+    "- Lanjutkan draf yang ada, jangan ditulis ulang dari awal, dan jangan menanyakan lagi yang sudah terjawab di sana.",
+    `- ${lanjut}`,
+    "",
+    ...(hook && teks.length > MAKS_HOOK ? [`Petunjuk tahap ini panjang, jadi baca dulu dengan: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap ${tahap}`] : [`=== PETUNJUK TAHAP ${tahap.toUpperCase()} ===`, teks]),
+  ].join("\n"));
+}
+
+// Membuka sesinya, atau menyebutkan yang sudah terbuka. Yang mati dilanjutkan dari percakapan lamanya.
+function buka(minta) {
+  const { fitur } = minta;
+  const { proyek: { pusat, nama }, akar } = cariFolder(minta);
+  const lepas = pegangKunci(pusat, "buka-wawancara");
+  try {
+    const lama = bacaWawancara(pusat)[fitur];
+    // Sesi hanya terlihat dari akun Claude yang memulainya.
+    if (lama) pakaiLingkungan(lama.lingkungan);
+    else if (minta.panel) pakaiLingkungan(lingkunganPanel());
+    const kini = lama && daftarWawancara(pusat).find((w) => w.fitur === fitur);
+    const sesi = lama ? daftarSesi() : null;
+    const milik = sesi?.find((s) => s.id === lama.idLatar);
+    const hidup = kini && kini.keadaan !== "terputus" && (!sesi || (milik && !MATI.includes(milik.state)));
+    const profil = bacaProfil(akar);
+    if (!hidup || (kini.keadaan === "selesai" && !minta.panel)) {
+      tentukanTahap(akar, fitur, minta.tahap);
+      const baru = bukaWawancara(akar, fitur, minta.tahap, profil, lama);
+      catatWawancara(pusat, fitur, { ...baru, sesi: baru.sesi ?? lama?.sesi ?? null, folder: akar, repo: profil.nama, mulai: new Date().toISOString(), selesai: null, lingkungan: lingkunganKini(), ...(minta.arahan ? { arahan: minta.arahan } : {}) });
+      catatRiwayat(akar, { fitur, pr: TANPA_PR, teks: lama ? "Sesi wawancara dilanjutkan" : "Sesi wawancara dibuka" });
+    } else if (milik?.sessionId && milik.sessionId !== lama.sesi) catatWawancara(pusat, fitur, { sesi: milik.sessionId });
+    const w = bacaWawancara(pusat)[fitur];
+    tulisPapan(susunPapan(pusat, bacaProfil(pusat)));
+    console.log([
+      `SESI WAWANCARA ${hidup ? "SUDAH TERBUKA" : lama ? "DILANJUTKAN" : "DIBUKA"}: ${fitur} (${nama})`,
+      `Repo ${w.repo}, folder ${akar}, branch ${branchSekarang(akar) ?? "-"}`,
+      "Cara membukanya:",
+      `- di Herdr: klik "${ID_WAWANCARA} ${fitur}" di daftar kiri`,
+      `- di terminal lain: ${awalanAkun(w)}claude attach ${w.idLatar}`,
+      ...(hidup && minta.arahan ? ["PERHATIKAN: sesinya sudah terbuka, jadi --arahan tidak dikirim. Minta pengguna menyampaikannya di sesi itu."] : []),
+    ].join("\n"));
+  } finally {
+    lepas();
+  }
+}
+
+jalankan(() => {
+  const minta = urai(process.argv.slice(2));
+  return minta.baca ? baca(minta) : buka(minta);
+});

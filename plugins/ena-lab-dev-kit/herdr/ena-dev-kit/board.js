@@ -38,9 +38,9 @@ export default class Board extends View {
     const bab = (id, nama) => div().id(`bab-${id}`).px(9).py(4).cursor_pointer().bg(this.bab === id ? KERTAS.stabilo : KERTAS.lembar).text_color(this.bab === id ? t.foreground : t.muted)
       .on_click((_e, cx) => { this.bab = id; cx.notify(); }).child(kecil(nama, 12.5));
     return h_flex().flex_none().gap(8).px(14).py(10).items_center().border_b(1).border_color(t.border)
-      .child(v_flex().flex_1().min_w(0).child(div().text_size(14).font_semibold().child(w ? "Worker" : "Board")).child(kecil(w ? `${w.id} ${w.repo}` : "Semua worker").text_color(t.muted).truncate()))
-      .when(Boolean(w), (el) => el.child(h_flex().flex_none().gap(2).child(bab("ringkas", "Ringkas")).child(bab("detail", "Detail")).child(bab("riwayat", "Riwayat")))
-        .child(tombol("ke-board", "Semua", () => setShared(PAKSA, true))))
+      .child(v_flex().flex_1().min_w(0).child(div().text_size(14).font_semibold().child(w?.wawancara ? "Wawancara" : w ? "Worker" : "Board")).child(kecil(w?.wawancara ? "Kebutuhan sampai rencana" : w ? `${w.id} ${w.repo}` : "Semua worker").text_color(t.muted).truncate()))
+      .when(Boolean(w) && !w?.wawancara, (el) => el.child(h_flex().flex_none().gap(2).child(bab("ringkas", "Ringkas")).child(bab("detail", "Detail")).child(bab("riwayat", "Riwayat"))))
+      .when(Boolean(w), (el) => el.child(tombol("ke-board", "Semua", () => setShared(PAKSA, true))))
       .when(!this.sibuk, (el) => el.child(tombol("segarkan", "", (_e, cx) => this.jalankan(p)("pantau.mjs", [], cx), { ikon: "mods/ena-dev-kit/segarkan.svg" }).tooltip("Perbarui")))
       .when(this.sibuk, (el) => el.child(svg("mods/workspace-chrome/spinner.svg").size(14).text_color(t.accent).spin(900)));
   }
@@ -54,7 +54,7 @@ export default class Board extends View {
 
   semua(p) {
     const t = theme(), pr = p.kartu.filter((k) => k.id !== "Rencana"), kolom = (k) => pr.filter((x) => x.kolom === k);
-    const jalan = p.worker.filter((w) => w.keadaan === "jalan" && !w.dilihat).length, buka = p.worker.filter((w) => !["selesai", "disetujui"].includes(w.keadaan)).length;
+    const jalan = p.worker.filter((w) => w.keadaan === "jalan" && !w.dilihat).length, buka = p.worker.filter((w) => !w.wawancara && !["selesai", "disetujui"].includes(w.keadaan)).length;
     // Temuan tampil di daftar, tetapi tidak dihitung sebagai PR.
     const hanyaPr = pr.filter((k) => !adalahTemuan(k)), gabung = hanyaPr.filter((k) => k.kolom === "selesai").length, temuan = pr.filter((k) => adalahTemuan(k) && k.kolom !== "selesai").length;
     const langkah = kolom("proses").flatMap((k) => k.langkah), selesai = langkah.filter((l) => l.status === "selesai").length;
@@ -65,7 +65,7 @@ export default class Board extends View {
       .child(kecil(`${p.inti} · diperbarui ${jam(p.pada)}`).text_color(t.muted))
       .child(h_flex().gap(10).pt(4).items_start().child(angka("Worker bekerja", `${jalan}/${buka}`, buka ? `${buka} belum selesai` : "tidak ada yang berjalan", WARNA.ungu, [jalan, buka]))
         .child(angka("PR digabung", `${gabung}/${hanyaPr.length}`, temuan ? `${temuan} temuan terbuka` : `${kolom("antre").length} masih antre`, WARNA.merahMuda, [gabung, hanyaPr.length])))
-      .child(h_flex().gap(10).items_start().child(angka("Perlu dijawab", String(p.perlu.length), `izin ${p.perlu.filter((x) => x.sesi).length}`, WARNA.biru))
+      .child(h_flex().gap(10).items_start().child(angka("Perlu dijawab", String(p.perlu.length), `izin ${p.perlu.filter((x) => x.sesi && !x.wawancara).length}`, WARNA.biru))
         .child(angka("Langkah", `${selesai}/${langkah.length}`, "di PR yang dikerjakan", WARNA.jingga, [selesai, langkah.length])))
       .children(p.repo.map((r) => { const milik = hanyaPr.filter((k) => k.repo === r), n = milik.filter((k) => k.kolom === "selesai").length;
         return h_flex().gap(8).items_center().child(kecil(r).w(96).flex_none().truncate()).child(div().flex_1().child(batang(n, milik.length, WARNA.hijau))).child(kecil(`${n}/${milik.length}`)); }));
@@ -83,7 +83,7 @@ export default class Board extends View {
   }
 
   kartuPr(p, k, id, warna) {
-    const t = theme(), w = p.worker.find((x) => x.fitur === k.fitur && x.id === k.id), n = k.langkah.filter((l) => l.status === "selesai").length;
+    const t = theme(), w = p.worker.find((x) => x.fitur === k.fitur && (x.id === k.id || (x.wawancara && k.id === "Fitur" && x.keadaan !== "selesai"))), n = k.langkah.filter((l) => l.status === "selesai").length;
     const kini = k.langkah.find((l) => l.status === "diproses"), [teks, warnaTag] = w ? keadaan(w) : [k.repo, WARNA.abu];
     return div().id(`kartu-${id}`).when(Boolean(w), (el) => el.cursor_pointer().on_click(() => bukaWorker(p, w))).child(kartu(`pr ${k.fitur} ${k.id}`, v_flex().gap(5)
       .child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(namaKartu(k))).child(tag(teks, warnaTag, { asli: !w })))
@@ -98,6 +98,13 @@ export default class Board extends View {
     const t = theme(), k = rincianWorker(p, w), perlu = perluWorker(p, w), [teks, warna] = keadaan(w);
     const selesai = w.keadaan === "selesai", tahap = selesai ? TAHAP.length : ["siap-manusia", "disetujui"].includes(w.keadaan) ? TAHAP.length - 1 : Math.max(0, TAHAP.indexOf(k.tahap ?? "bangun")), n = k.langkah.filter((l) => l.status === "selesai").length;
     const tanya = perlu.map((x, i) => kartuTanya(p, x, i, this.isian, this.jalankan(p)));
+    if (w.wawancara) return [
+      v_flex().gap(8).pb(2).child(div().text_size(24).font_semibold().child(w.fitur)).child(h_flex().gap(8).child(tag(`${teks} ${lalu(w.pada)}`, warna)).child(kecil(`${w.isi}, ${w.repo}`).text_color(t.muted)))
+        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta koordinator menyerahkannya ke worker." : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat.")),
+      ...tanya,
+      h_flex().child(tombol("buka-sesi", "Buka sesi", () => bukaWorker(p, w))),
+      bagian("Folder", ""), mono(w.folder ?? "-", 11.5),
+    ];
     if (this.bab === "riwayat") {
       const isi = p.riwayat.filter((r) => r.fitur === w.fitur && r.pr === w.id);
       return [bagian("Laporan terakhir", ""), kartu(`laporan ${w.id}`, div().text_size(12.5)).child(w.laporan ?? "Belum ada laporan dari worker."),

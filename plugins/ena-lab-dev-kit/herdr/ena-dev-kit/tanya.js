@@ -18,7 +18,7 @@ export function kartuTanya(p, x, i, isian, jalankan) {
   const t = theme(), kolom = isian.get(kunci(p, x)), w = p.worker.find((y) => y.fitur === x.fitur && y.id === x.pr);
   const jawab = (isi, cx) => jalankan("koordinasi.mjs", ["jawab", x.nomor, x.fitur, isi], cx);
   return kartu(`tanya ${i}`, v_flex().id(`perlu-${i}`).gap(8)
-    .child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(`${x.pr} ${x.fitur}`)).child(tag(x.nomor ?? (x.sesi ? "izin" : "langkah"), WARNA.jingga)))
+    .child(h_flex().gap(8).items_center().child(div().flex_1().min_w(0).truncate().font_semibold().child(`${x.pr} ${x.fitur}`)).child(tag(x.nomor ?? (x.wawancara ? "giliranmu" : x.sesi ? "izin" : "langkah"), WARNA.jingga)))
     .child(div().p(10).border_l(3).border_color(WARNA.jingga).bg("#fbe8cf").text_color(lembut(WARNA.jingga)[1]).text_size(12.5).child(`${x.judul}: ${x.isi}`))
     .children((x.pilihan ?? []).map((y, n) => h_flex().gap(8).items_start()
       .child(tombol(`pilih-${i}-${n}`, `Pilih ${n + 1}`, (_e, cx) => jawab(String(n + 1), cx), { utama: x.saran === n + 1 }))

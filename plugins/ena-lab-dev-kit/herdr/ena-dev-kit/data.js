@@ -56,7 +56,8 @@ export const semuaTab = () => spaces().flatMap((s) => s.tabs.map((t) => ({ ...t,
 // Claude yang dibuka pengguna sendiri di folder worker, misalnya untuk setujui 3, dianggap tab worker itu.
 export function tabWorker(w, tab = semuaTab()) {
   const milik = tab.find((t) => t.named && t.name === namaTab(w));
-  if (milik || !w.folder || w.keadaan === "selesai") return milik ?? null;
+  // Sesi wawancara dibuka di folder utama repo, yang juga bisa memuat koordinator atau wawancara lain.
+  if (milik || w.wawancara || !w.folder || w.keadaan === "selesai") return milik ?? null;
   const pane = panes().find((x) => x.cwd === w.folder && x.program?.key === "claude");
   return tab.find((t) => t.id === pane?.tab) ?? null;
 }
@@ -134,8 +135,8 @@ export function pekerjaanFolder(proyek, folder) {
 
 // Sesi yang sudah hilang dilanjutkan dulu oleh skrip, lalu nomor sesinya dibaca ulang.
 async function sesiTerbaru(p, w) {
-  if (w.keadaan !== "jalan") return w;
-  const teks = await jalankan(p, "koordinasi.mjs", ["sinkron", w.fitur]);
+  if (w.keadaan !== "jalan" && !w.wawancara) return w;
+  const teks = w.wawancara ? await jalankan(p, "wawancara.mjs", ["--panel", w.fitur]) : await jalankan(p, "koordinasi.mjs", ["sinkron", w.fitur]);
   if (/^(Gagal|DITOLAK)/.test(teks)) notify({ title: `Sesi ${w.id} belum bisa diperiksa`, body: teks });
   const baru = (await bacaJson(`${rumah()}/${p.kunci}/papan.json`))?.worker.find((x) => namaTab(x) === namaTab(w));
   return baru ?? w;

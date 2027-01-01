@@ -162,7 +162,7 @@ export function susunPapan(akar, profil) {
     if (k) k.aksi = w.keadaan === "siap-manusia" && !adalahTemuan(w.id) ? ["setujui"] : [];
   }
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
-  for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
+  for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => !w.wawancara && w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
     koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
   }
   return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, riwayat, koordinasi };

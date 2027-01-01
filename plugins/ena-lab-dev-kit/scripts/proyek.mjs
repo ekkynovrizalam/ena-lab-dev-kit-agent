@@ -46,7 +46,7 @@ export function lupakanProyek(nama) {
   return p[0];
 }
 
-const jalurRepo = (p) => repoPantauan(p.pusat, bacaProfil(p.pusat)).jalur;
+export const jalurRepo = (p) => repoPantauan(p.pusat, bacaProfil(p.pusat)).jalur;
 // Pengguna boleh menyebut nama projectnya, nama repo, atau nama foldernya.
 export const cocokProyek = (nama) => {
   const semua = semuaProyek();

@@ -11,7 +11,7 @@ import { siapkanArea } from "./area-kerja.mjs";
 import { catatKoordinator, kenalkanProyek } from "./proyek.mjs";
 import { adalahTemuan } from "./temuan.mjs";
 import { folderCatatanSendiri } from "./folder.mjs";
-import { catatRiwayat, mulaiTahap, prAktif, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
+import { TANPA_PR, bacaKemajuan, catatRiwayat, mulaiTahap, prAktif, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
 
 // Perintah untuk terminal baru ditampilkan Claude setelah kodenya diperiksa, supaya tidak ditempel sebelum risikonya diketahui.
 const TUNGGU_PERIKSA = "Folder kerja sudah disiapkan. Claude memeriksa kodenya dulu, lalu menampilkan perintah untuk terminal baru.";
@@ -32,6 +32,8 @@ const PERINTAH = {
     ? [["koordinasi.mjs", "periksa", fitur, pr], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"]]
     : [["koordinasi.mjs", "periksa", fitur, pr], ["sinkron.mjs", fitur], ["cek-gerbang.mjs", "2", fitur], ["cek-urutan.mjs", fitur, pr], ["pasang-hook.mjs"], ["cek-versi.mjs"], ["hasil-pr.mjs", fitur]]),
   herdr: ([aksi]) => [["herdr.mjs", ...(aksi ? [aksi] : [])]],
+  // Dipakai sesi pewawancara yang dibuka koordinator. Tahapnya ditentukan skrip dari dokumen yang sudah ada.
+  wawancara: ([fitur = "", tahap]) => [["wawancara.mjs", "--baca", "--hook", fitur, ...(tahap ? ["--tahap", tahap] : [])]],
   pantau: () => [["pantau.mjs", "--buka"]],
   rencana: ([fitur = ""]) => [["cek-sumber.mjs", "rencana", fitur], ["cek-gerbang.mjs", "1", fitur]],
   // Temuan dikerjakan di branch perbaikannya sendiri, jadi gerbang fiturnya tidak diperiksa di sini.
@@ -108,7 +110,7 @@ try {
       const baru = siapkanArea(cwd, sesi);
       if (nama === "koordinasi" && baru.length) hasil.push(`Area kerja sesi ini disiapkan, jadi tidak perlu izin lagi untuk:\n${baru.map((f) => `- ${f}`).join("\n")}`);
     } catch { /* Pengaturan yang rusak dibiarkan untuk diperbaiki pengguna. */ }
-    if (nama !== "koordinasi") hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama, fitur)));
+    if (nama !== "koordinasi") hasil.push(catat(() => mulaiTahap(akar, sesi, nama === "kerjakan" ? "bangun" : nama === "wawancara" ? bacaKemajuan(akar)[fitur][TANPA_PR].tahap : nama, fitur)));
     if (dicatat) catat(() => kejadian(["setujui", "sambungkan"].includes(nama) ? "berhasil" : "dimulai"));
     if (!["pantau", "herdr", "koordinasi"].includes(nama)) hasil.push(perbaruiStatus());
     const ringkas = hasil.filter(Boolean).join("\n\n");

@@ -40,6 +40,12 @@ function kerja(id, prompt) {
     return ubah(id, { state: "done" });
   }
   const konteks = jawab.hookSpecificOutput.additionalContext;
+  // Pewawancara berhenti dengan pertanyaan, dan sesinya tetap bisa dibuka.
+  if (nama.endsWith(":wawancara")) {
+    fs.writeFileSync(path.join(RUANG, `wawancara-${fitur}.txt`), konteks);
+    hook("rekam.mjs", { session_id: s.sessionId, hook_event_name: "Stop" }, s.cwd);
+    return ubah(id, { state: "done" });
+  }
   const lapor = (...a) => {
     const r = spawnSync(process.execPath, [path.join(SKRIP, "lapor.mjs"), ...a], { cwd: s.cwd, encoding: "utf8" });
     catat(`lapor ${a[0]}: ${r.stdout.trim().split("\n")[0]}`);
