@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cariBuang } from "./buang-perubahan.mjs";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook, tanyaHook, tolakHook } from "./lib.mjs";
-import { bacaKoordinator, folderSemuaProyek } from "./proyek.mjs";
+import { bacaKoordinator, folderSemuaProyek, sudahDisebut } from "./proyek.mjs";
 import { alasanTolakCommit } from "./izin-commit.mjs";
 import { tanyaAtauTolak } from "./izin-worker.mjs";
 import { nilaiOpsi, periksaPembuatanPr } from "./izin-pr.mjs";
@@ -358,9 +358,16 @@ function cariHapusDokumen(teks, akar, awal, tingkat = 0) {
 
 const { tool_input: masukan = {}, cwd = process.cwd(), session_id: sesi } = masukanHook();
 
-// Worker hanya boleh dibuat dari sesi koordinator, dan langsung berjalan hanya bila pengguna menyebut nomornya di pesan terakhir.
+// Worker hanya boleh dibuat dari sesi koordinator, dan langsung berjalan hanya bila pengguna pernah menyebut nomor atau nama fiturnya di sesi itu.
+const GIT_PEMBACA = new Set(["log", "show", "diff", "status", "blame"]);
+// Mencari atau menampilkan teks tidak membuat worker. Keluaran ke file dan perintah bersarang tetap diperiksa.
+function hanyaMenampilkan({ segmen, dalam }) {
+  const aman = (seg) => nama(seg[0]) === "cd" || hanyaMembaca(seg) || (nama(seg[0]) === "git" && GIT_PEMBACA.has(seg[1]));
+  const berbahaya = (t) => /^--(pre|output|ext-diff)/.test(t) || (t.includes(">") && !/^(\d?>&\d|[\d&]?>\/dev\/null)$/.test(t));
+  return !dalam.length && segmen.every((seg) => aman(seg) && !seg.some(berbahaya));
+}
 function periksaTugaskan(teks) {
-  if (!/tugaskan/.test(teks)) return;
+  if (!/tugaskan/.test(teks) || hanyaMenampilkan(pecah(teks))) return;
   const koordinator = bacaKoordinator(sesi);
   if (!koordinator) tolakHook("Worker hanya bisa dibuat dari sesi koordinator. Minta pengguna mengetik /ena-lab-dev-kit:koordinasi di sesi ini, lalu ulangi.");
   const { segmen, dalam } = pecah(teks);
@@ -368,8 +375,7 @@ function periksaTugaskan(teks) {
   if (nama(seg[0] ?? "") !== "node" || path.basename(seg[1] ?? "") !== "tugaskan.mjs") tolakHook("Jalankan tugaskan.mjs sendiri, tanpa digabung dengan perintah lain.");
   const letak = seg.indexOf("--arahan");
   const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1));
-  const id = kata.at(-1) ?? "";
-  if (!(koordinator.disebut ?? []).includes(id.toLowerCase())) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
+  if (!sudahDisebut(koordinator, kata)) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
 }
 periksaTugaskan(String(masukan.command ?? ""));
 // Membuka sesi pewawancara juga hanya dari koordinator. Di sesi pewawancara sendiri skripnya dipakai dengan --baca.

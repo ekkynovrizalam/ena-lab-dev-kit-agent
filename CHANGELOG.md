@@ -1,5 +1,14 @@
 # Catatan perubahan
 
+## 0.25.1
+
+Koordinator tidak lagi bertanya untuk pekerjaan yang sudah kamu sebut.
+
+- Menyebut nama fitur persis, misalnya `susun-beranda`, cukup untuk menyerahkan fitur itu atau PR-nya. Sebelumnya hanya nomor yang dikenali, jadi menyerahkan seluruh fitur selalu ditanya
+- Fitur dan temuan yang sudah disebut diingat selama sesi koordinator. Nomor PR diingat sampai kamu menyebut pekerjaan lain, karena nomor seperti `FE-1` dipakai ulang di fitur lain
+- Nama fitur yang hanya satu kata, misalnya `beranda`, tetap ditanya karena tidak bisa dibedakan dari kata biasa
+- Perbaikan: mencari atau membaca skrip penyerahan di luar sesi koordinator tidak lagi ditolak
+
 ## 0.25.0
 
 Beberapa PR di satu repo bisa dikerjakan bersamaan.

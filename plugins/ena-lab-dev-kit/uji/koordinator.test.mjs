@@ -72,8 +72,28 @@ test("project dikenalkan sekali, dan Claude hanya bisa membuat worker dari sesi 
   assert.equal(tulisFile(path.join(be, "src/a.js")), "deny");
   const bacaFile = (session_id) => hook("jaga-baca.mjs", { tool_name: "Read", cwd: luar, session_id, tool_input: { file_path: path.join(be, "src/a.js") } }, { TMPDIR: "/tidak-ada" });
   assert.equal(bacaFile("s1"), "lolos");
+  // Yang sudah disebut tetap diingat di pesan berikutnya.
   bilang("bagaimana kabarnya");
-  assert.equal(coba(perintah, "s1"), "ask");
+  assert.equal(coba(perintah, "s1"), "lolos");
+  // Nama fitur harus persis, dan kabar otomatis bukan ucapan pengguna.
+  const serahkan = (...kata) => coba(`node "/p/scripts/tugaskan.mjs" ${kata.join(" ")}`, "s1");
+  bilang(`bahas ${FITUR.replaceAll("-", " ")} dan ${FITUR}-baru`);
+  bilang(`<task-notification>${FITUR} selesai</task-notification>`);
+  assert.equal(serahkan("INGRAM", FITUR), "ask");
+  // Nomor PR dipakai ulang di fitur lain, jadi tidak ikut diingat setelah pekerjaan lain disebut.
+  bilang("kerjakan FE-1");
+  bilang("kok bisa ditolak");
+  assert.equal(serahkan("INGRAM", FITUR, "FE-1"), "lolos");
+  assert.equal(serahkan("INGRAM", FITUR, "FE-2"), "ask");
+  bilang("lanjutkan fitur-lain");
+  assert.equal(serahkan("INGRAM", FITUR, "FE-1"), "ask");
+  bilang(`Lanjutkan ${FITUR}.`);
+  bilang("kok bisa ditolak");
+  assert.equal(serahkan("INGRAM", FITUR), "lolos");
+  assert.equal(serahkan("INGRAM", FITUR, "FE-2"), "lolos");
+  // Mencari teks bukan membuat worker, tetapi menyalin atau meneruskan skripnya tetap ditolak.
+  for (const c of ["grep -rn tugaskan scripts | head -5", "cat scripts/tugaskan.mjs 2>/dev/null", "git log -S tugaskan"]) assert.equal(coba(c, "sesi-lain"), "lolos", c);
+  for (const c of ["cat tugaskan.mjs | node - x", "cat tugaskan.mjs > x.mjs", "echo $(node tugaskan.mjs x)", "grep -l tugaskan * | xargs node", "echo x; node tugaskan.mjs x"]) assert.equal(coba(c, "sesi-lain"), "deny", c);
   // Memeriksa worker dengan perintah susunan sendiri membuat pengguna ditanya, jadi diarahkan ke kabar.mjs.
   for (const c of ["CLAUDE_CONFIG_DIR=/x claude logs 2e9d830f 2>&1 | tail -c 2500", "date; claude agents --json", 'echo "$(claude logs 2e9d830f)"', "grep -v x /private/tmp/claude-501/p/s/tasks/bni1.output; echo y"]) {
     assert.equal(coba(c, "s1"), "deny", c);

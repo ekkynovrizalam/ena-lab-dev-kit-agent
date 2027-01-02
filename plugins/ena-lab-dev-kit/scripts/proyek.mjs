@@ -106,11 +106,27 @@ export function catatKoordinator(sesi, folder) {
   tulisIsi("sesi.json", Object.fromEntries(Object.entries(semua).sort(([, a], [, b]) => b.pada.localeCompare(a.pada)).slice(0, MAKS_SESI)));
 }
 
-// Yang disimpan hanya nomor temuan dan PR yang disebut pengguna di pesan terakhirnya, bukan isi pesannya.
+// Yang disimpan hanya nomor dan nama bertanda hubung yang disebut pengguna, bukan isi pesannya.
+// Nama fitur harus persis, supaya membahas "susun beranda" tidak dianggap menyebut fitur susun-beranda.
+const POLA_PR = /^[a-z][a-z0-9]{0,7}-\d+$/;
+const POLA_TEMUAN = /^t-[0-9a-f]{4}$/;
+const MAKS_DISEBUT = 200;
+// Kabar otomatis dari pemantau dan agent lain bukan ucapan pengguna.
+const KABAR_OTOMATIS = /<(task-notification|agent-message|teammate-message|system-reminder)\b[^]*?<\/\1>/g;
 export function catatDisebut(sesi, pesan) {
-  if (!bacaKoordinator(sesi)) return;
-  const disebut = [...new Set((pesan ?? "").match(/\b(T-[0-9a-f]{4}|[A-Z][A-Z0-9]{0,7}-\d+)\b/gi) ?? [])].map(kecilkan);
-  tulisIsi("sesi.json", { ...bacaIsi("sesi.json", {}), [sesi]: { ...bacaKoordinator(sesi), disebut } });
+  const lama = bacaKoordinator(sesi);
+  if (!lama) return;
+  const kata = [...new Set(kecilkan(pesan).replace(KABAR_OTOMATIS, " ").match(/(?<![\w-])[a-z0-9]+(?:-[a-z0-9]+)+(?![\w-])/g) ?? [])];
+  if (!kata.length) return;
+  const pr = kata.filter((k) => POLA_PR.test(k) && !POLA_TEMUAN.test(k));
+  const disebut = [...new Set([...(lama.disebut ?? []), ...kata.filter((k) => !pr.includes(k))])].slice(-MAKS_DISEBUT);
+  // Nomor PR seperti FE-1 dipakai ulang di fitur lain, jadi hanya berlaku sampai pengguna menyebut pekerjaan lain.
+  tulisIsi("sesi.json", { ...bacaIsi("sesi.json", {}), [sesi]: { ...lama, disebut, disebutPr: pr } });
+}
+// Menyebut fitur mencakup semua PR-nya.
+export function sudahDisebut({ disebut = [], disebutPr = [] }, kata) {
+  const [fitur, id] = [kata.at(-2), kata.at(-1)].map(kecilkan);
+  return disebut.includes(id) || (POLA_PR.test(id) && !POLA_TEMUAN.test(id) && (disebutPr.includes(id) || disebut.includes(fitur)));
 }
 
 export const folderSemuaProyek = () => semuaProyek().flatMap((p) => [...jalurRepo(p).values()].flatMap((j) => [j, ...daftarFolder(j).map((f) => f.jalur)]));
