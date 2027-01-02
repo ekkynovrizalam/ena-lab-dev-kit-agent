@@ -5,6 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { dasarKerja } from "../scripts/dasar-kerja.mjs";
+import { ringkasKoordinasi } from "../scripts/ringkas-koordinasi.mjs";
 import { FITUR, SKRIP, URUTAN, baca, daftarPr, g, hook, isiGerbang1, pasangan, sepertiGithub, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
@@ -113,10 +115,21 @@ test("temuan dikerjakan worker di repo yang benar, tanpa menyalakan PR lain", as
   const d = catatan(be);
   assert.deepEqual(Object.keys(d.pr), [T]);
   assert.equal(d.arahan[T], "Batasi ke pemilik data");
-  // Yang selesai sebelum pemantau dinyalakan tetap dikabarkan, sekali saja.
-  const kabar = skrip(luar, "kabar.mjs", "tunggu").stdout;
-  assert.match(kabar, new RegExp(`YANG BARU\\n## INGRAM[\\s\\S]*Gabungkan perbaikannya, ${FITUR} ${T}[\\s\\S]*Masih berjalan \\(0\\)`));
-  assert.doesNotMatch(kabar, /Belum selesai:/);
+  // Permintaan awalnya sampai ke panel, tetapi tidak ke riwayat atau halaman papan, karena arahan bisa memuat rincian celah.
+  const { minta } = ringkasKoordinasi(be).worker.find((w) => w.id === T);
+  assert.deepEqual([minta.disebut, minta.arahan], [true, "Batasi ke pemilik data"]);
+  assert.deepEqual(minta.dasar, { dokumen: [{ nama: `docs/temuan/${T}.md`, ket: "catatan temuan" }], ringkasan: "Rinciannya di percakapan" });
+  assert.deepEqual(dasarKerja(FITUR, "FE-1", fe).dokumen.map((d) => path.basename(d.nama)), ["rencana.md", "kebutuhan.md", "mockup"]);
+  const kejadian = baca(be, ".git/dev-kit/riwayat.jsonl").trim().split("\n").map((b) => JSON.parse(b)).filter((r) => r.pr === T);
+  assert.ok(kejadian.some((r) => r.teks === "Diserahkan ke worker") && kejadian.some((r) => r.jenis === "commit" && /^[0-9a-f]{7} /.test(r.teks)));
+  for (const f of ["riwayat.jsonl", "pantau.html"]) assert.doesNotMatch(baca(be, `.git/dev-kit/${f}`), /Batasi ke pemilik data/);
+  // Yang selesai sejak terakhir ditanya disebut lebih dulu, sekali saja. Tidak ada lagi pemantauan berkala.
+  const kabar = skrip(luar, "kabar.mjs").stdout;
+  assert.match(skrip(luar, "kabar.mjs", "tunggu").stdout, /tidak lagi memantau/);
+  assert.match(kabar, new RegExp(`YANG BARU SEJAK TERAKHIR DITANYA\\n## INGRAM[\\s\\S]*Gabungkan perbaikannya, ${FITUR} ${T}[\\s\\S]*KEADAAN SEKARANG`));
+  const lagi = skrip(luar, "kabar.mjs").stdout;
+  assert.match(lagi, /^KEADAAN SEKARANG/);
+  assert.doesNotMatch(lagi, /YANG BARU/);
   const rinci = skrip(luar, "kabar.mjs", "INGRAM", T.toLowerCase()).stdout;
   assert.match(rinci, new RegExp(`## ${T}, ${FITUR} \\(INGRAM\\)[\\s\\S]*branch fix/${T.toLowerCase()}, belum ada di server\\nCommit terakhir:\\n  [0-9a-f]{7}`));
   assert.match(skrip(luar, "kabar.mjs", "INGRAM", "T-0000").stdout, /Tidak ada worker atau wawancara bernama T-0000/);

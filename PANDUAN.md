@@ -148,24 +148,26 @@ Dengan cara biasa, kamu mengetik setiap tahap di setiap repo. Dengan mode koordi
 /ena-lab-dev-kit:koordinasi
 ```
 
-Perintah itu membuka koordinator untuk semua project, dan boleh diketik dari folder mana pun. Setelah itu, sebut saja pekerjaannya:
+Perintah itu membuka **Om Koor**, koordinator untuk semua project, dan boleh diketik dari folder mana pun. Setelah itu, sebut saja pekerjaannya:
 
 - "kerjakan T-bca5" untuk satu temuan
 - "kerjakan FE-2 di redesign-home-page" untuk satu PR
 - "lanjutkan pengingat-tugas di INGRAM" untuk seluruh fitur
 
-Koordinator mencari project dan repo-nya, lalu membuat worker di sana. Bila nomornya tidak kamu sebut di pesan itu, kamu diminta izin sekali. Boleh juga langsung ditulis, misalnya `/ena-lab-dev-kit:koordinasi T-bca5` atau `/ena-lab-dev-kit:koordinasi INGRAM pengingat-tugas FE-2`.
+Om Koor mencari project dan repo-nya, lalu membuat worker di sana. Bila nomor atau nama fiturnya belum pernah kamu sebut di sesi itu, kamu diminta izin sekali. Boleh juga langsung ditulis, misalnya `/ena-lab-dev-kit:koordinasi T-bca5` atau `/ena-lab-dev-kit:koordinasi INGRAM pengingat-tugas FE-2`.
+
+Om Koor tidak memantau worker dan tidak mengirim laporan sendiri. Worker yang melapor, dan papannya diperbarui otomatis. Bila kamu kehilangan jejak, tanya saja "sampai mana?". Jawabannya singkat: yang menunggu kamu, yang sedang berjalan, dan satu langkah yang sebaiknya dikerjakan sekarang. Worker yang mati mendadak dilanjutkan saat kamu bertanya, membuka `pantau`, atau mengklik barisnya di Herdr.
 
 PR yang sudah kamu mulai sendiri juga bisa diserahkan dengan menyebut nomornya. Syaratnya: branch-nya tidak terbuka di folder utama, tidak ada Claude yang terbuka di foldernya, dan perubahannya sudah di-commit.
 
 PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang.
 
-Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut susun-beranda". Koordinator membuka sesi wawancara di repo fiturnya, terpisah dari kabar worker:
+Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut susun-beranda". Om Koor membuka sesi wawancara di repo fiturnya, terpisah dari kabar worker:
 
-1. Claude di sesi itu membaca draf yang ada, lalu menyiapkan pertanyaan. Di Herdr barisnya bernama "Wawancara susun-beranda", dengan tanda "giliranmu" saat menunggu jawabanmu. Klik, lalu jawab di sana. Tanpa Herdr, tempel perintah `claude attach` yang ditampilkan koordinator.
+1. Claude di sesi itu membaca draf yang ada, lalu menyiapkan pertanyaan. Di Herdr barisnya bernama "Wawancara susun-beranda", dengan tanda "giliranmu" saat menunggu jawabanmu. Klik, lalu jawab di sana. Tanpa Herdr, tempel perintah `claude attach` yang ditampilkan Om Koor.
 2. Kebutuhan dan analisis ditulis di branch yang sedang terbuka di repo itu, misalnya `development`. Branch fitur baru dibuat saat kamu mengetik `setujui 1`.
 3. `setujui 1`, `setujui 2`, dan `lihat` diketik di sesi wawancara itu. Tahap berikutnya berjalan sendiri.
-4. Setelah `setujui 2`, koordinator menawarkan menyerahkan PR-nya ke worker.
+4. Setelah `setujui 2`, kembali ke Om Koor dan minta PR-nya diserahkan ke worker.
 
 Beberapa fitur boleh diwawancarai bersamaan. Karena foldernya sama, `setujui 1` untuk fitur kedua menunggu sampai rencana fitur pertama disetujui. Wawancaranya sendiri tidak perlu menunggu.
 
@@ -197,7 +199,7 @@ Worker tambahan hanya dimulai bila file PR-nya tertulis di tabel file `rencana.m
 
 | Peran | Tugasnya |
 | --- | --- |
-| Koordinator | Claude di terminalmu. Memberi tahu bila ada yang perlu kamu jawab |
+| Om Koor | Claude di terminalmu. Menjawab saat ditanya, dan menyerahkan pekerjaan yang kamu sebut |
 | Worker backend dan frontend | Menulis test dan kode, menguji, memperbaiki temuan, lalu menyerahkan PR-nya |
 | Pemeriksa | Agent terpisah yang membaca kode worker, sama seperti di `review` |
 | Kamu | Menyetujui kebutuhan dan rencana, menjawab hal krusial, memeriksa gabungannya, dan merge ke branch utama |

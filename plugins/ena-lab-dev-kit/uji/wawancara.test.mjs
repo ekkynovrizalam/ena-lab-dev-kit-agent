@@ -105,6 +105,39 @@ test("dua wawancara di satu folder: gerbang 1 yang kedua menunggu rencana yang p
   assert.equal(keadaan(be, FITUR), "selesai");
 });
 
+test("fitur lama yang diubah di branch fitur lain: dua persetujuannya tetap di satu branch", async () => {
+  // LAMA sudah ada di branch utama, dan kebutuhannya diubah di branch LAIN yang rencananya sudah disetujui.
+  const LAMA = "ganti-akun", BARU = "naik-versi", nama = JSON.parse(baca(fe, ".claude/dev-kit.json")).nama;
+  const rencana = (f) => { tulis(fe, `docs/fitur/${f}/rencana.md`, `# Rencana\n\n${URUTAN}| FE-1 | ${nama} | Layar | KP-1 | - | - | - |\nMockup: tidak perlu, uji\n`); };
+  const isi = (f) => { tulis(fe, `docs/fitur/${f}/kebutuhan.md`, "# Kebutuhan\n\nLingkup: terpisah\n"); tulis(fe, `docs/fitur/${f}/analisis.md`, ANALISIS); };
+  rencana(LAIN);
+  assert.match(ketik(fe, "setujui", `2 ${LAIN}`, "w2"), /BERHASIL: Gerbang 2/);
+  g(fe, "switch", "-q", "main");
+  isi(LAMA);
+  g(fe, "add", `docs/fitur/${LAMA}`);
+  g(fe, "commit", "-qm", "docs(ganti-akun): lama");
+  g(fe, "switch", "-q", `feat/${LAIN}`);
+  g(fe, "merge", "-q", "--no-edit", "main");
+  isi(BARU);
+  wajibBerhasil(skrip(be, "wawancara.mjs", "SATU", LAMA));
+  await tunggu(be, LAMA, "menunggu");
+  assert.match(skrip(be, "wawancara.mjs", "SATU", BARU).stdout, /SATU FOLDER dengan wawancara ganti-akun/);
+  await tunggu(be, BARU, "menunggu");
+  assert.match(ketik(fe, "setujui", `1 ${LAMA}`, "w3"), /BERHASIL: Gerbang 1/);
+  assert.equal(catatan(be)[LAMA].cabang, `feat/${LAIN}`);
+  assert.match(ketik(fe, "setujui", `1 ${BARU}`, "w4"), /Selesaikan dulu sampai setujui 2 untuk ganti-akun/);
+  assert.equal(g(fe, "branch", "--show-current"), `feat/${LAIN}`);
+  // Folder yang dipindah dengan cara lain juga tidak menerima gerbang 2.
+  rencana(LAMA);
+  g(fe, "switch", "-qc", "feat/lain-lagi", "main");
+  tulis(fe, `docs/fitur/${LAMA}/persetujuan.json`, g(fe, "show", `feat/${LAIN}:docs/fitur/${LAMA}/persetujuan.json`));
+  assert.match(ketik(fe, "setujui", `2 ${LAMA}`, "w3"), /Gerbang 1 ganti-akun disetujui di branch feat\/susun-beranda/);
+  fs.rmSync(path.join(fe, `docs/fitur/${LAMA}/persetujuan.json`));
+  g(fe, "switch", "-q", `feat/${LAIN}`);
+  assert.match(ketik(fe, "setujui", `2 ${LAMA}`, "w3"), /BERHASIL: Gerbang 2/);
+  assert.match(ketik(fe, "setujui", `1 ${BARU}`, "w4"), /BERHASIL: Gerbang 1/);
+});
+
 test("fitur baru dibuka di project inti, atau di repo yang disebut", async () => {
   wajibBerhasil(skrip(be, "wawancara.mjs", "SATU", "fitur-baru"));
   assert.equal(fs.realpathSync(catatan(be)["fitur-baru"].folder), fs.realpathSync(be));

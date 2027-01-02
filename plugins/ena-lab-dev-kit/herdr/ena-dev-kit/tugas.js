@@ -82,7 +82,7 @@ export function barisSub(p, k, id, layar) {
 // Halaman Papan: daftar tugas utama di kiri, subtugas dari yang dipilih di kanan.
 export function halamanTugas(p, layar) {
   const warna = theme(), semua = p.tugas ?? [], kini = semua.find((t) => t.fitur === layar.tugas) ?? semua[0];
-  if (!kini) return div().p(16).text_color(warna.muted).child("Belum ada tugas. Mulai dari koordinator, sebut nama fitur yang mau dikerjakan.");
+  if (!kini) return div().p(16).text_color(warna.muted).child("Belum ada tugas. Mulai dari Om Koor, sebut nama fitur yang mau dikerjakan.");
   const pilih = (t, i) => {
     const [teks, w] = KEADAAN[t.keadaan], aktif = t === kini;
     return v_flex().id(`pilih-${i}`).px(10).py(7).gap(3).cursor_pointer().bg(aktif ? KERTAS.stabilo : KERTAS.lembar).hover((s) => s.bg(aktif ? KERTAS.stabilo : warna.hover)).on_click((_e, cx) => { layar.tugas = t.fitur; layar.lengkap = new Set(); cx.notify(); })

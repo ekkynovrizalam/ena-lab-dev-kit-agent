@@ -11,4 +11,4 @@ Jawabannya sudah dicatat saat pengguna mengetik perintah ini, dan hasilnya ada d
 
 Sampaikan dalam satu atau dua kalimat jawaban apa yang tercatat dan apakah worker sudah melanjutkan. Bila jawabannya mengubah kebutuhan atau kontrak, ingatkan bahwa dokumennya diperbaiki dan disetujui ulang di project inti dengan `setujui 1` atau `setujui 2`, karena worker berhenti sampai persetujuannya berlaku lagi.
 
-Jangan mengerjakan apa pun untuk worker, dan jangan menjawab pertanyaan lain yang masih terbuka. Bila di sesi ini pemantau koordinasi sedang berjalan, biarkan.
+Jangan mengerjakan apa pun untuk worker, dan jangan menjawab pertanyaan lain yang masih terbuka.

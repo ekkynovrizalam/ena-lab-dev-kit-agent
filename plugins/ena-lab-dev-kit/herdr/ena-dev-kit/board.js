@@ -3,7 +3,7 @@ import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, theme } from "herdr";
 import { PAKSA, bacaSemua, bukaWorker, ikuti, jalankan, perluWorker, pilih, pilihan, rincianWorker, sedangDilihat } from "./data.js";
-import { WARNA, adalahTemuan, angka, bagian, batang, jam, kartu, keadaan, kecil, lalu, lembut, mono, tag, tombol } from "./gaya.js";
+import { WARNA, adalahTemuan, angka, bagian, batang, jam, kartu, keadaan, kejadian, kecil, lalu, lembut, mono, tag, tombol } from "./gaya.js";
 import { daftarPr, gagalPr, kartuPr } from "./pr.js";
 import { bukaBesar } from "./atas.js";
 import { barisSisa, kartuTugas, tugasKelompok } from "./tugas.js";
@@ -23,13 +23,13 @@ export default class Board extends View {
   }
 
   jalankan(p) {
-    return (skrip, arg, cx) => {
+    return (skrip, arg, cx, folder = p.pusat) => {
       if (this.sibuk) return;
       this.sibuk = true; this.kabar = "Sedang dikerjakan…";
       cx.notify();
       cx.spawn(async (cx) => {
-        const teks = await jalankan(p, skrip, arg);
-        this.kabar = (skrip === "pantau.mjs" || arg[0] === "buka") && !teks.startsWith("Gagal") ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
+        const teks = await jalankan(p, skrip, arg, folder);
+        this.kabar = (skrip === "pantau.mjs" || skrip === "lihat.mjs" || arg[0] === "buka") && !/^(Gagal|DITOLAK)/.test(teks) ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
         this.sibuk = false;
         cx.notify();
       });
@@ -42,7 +42,7 @@ export default class Board extends View {
       .on_click((_e, cx) => { this.bab = id; cx.notify(); }).child(kecil(nama, 12.5));
     return h_flex().flex_none().gap(8).px(14).py(10).items_center().border_b(1).border_color(t.border)
       .child(v_flex().flex_1().min_w(0).child(div().text_size(14).font_semibold().child(w?.wawancara ? "Wawancara" : w ? "Worker" : "Board")).child(kecil(w?.wawancara ? "Kebutuhan sampai rencana" : w ? `${w.id} ${w.repo}` : "Semua worker").text_color(t.muted).truncate()))
-      .when(Boolean(w) && !w?.wawancara, (el) => el.child(h_flex().flex_none().gap(2).child(bab("ringkas", "Ringkas")).child(bab("detail", "Detail")).child(bab("riwayat", "Riwayat"))))
+      .when(Boolean(w), (el) => el.child(h_flex().flex_none().gap(2).child(bab("ringkas", "Ringkas")).children(w?.wawancara ? [] : [bab("detail", "Detail")]).child(bab("riwayat", "Riwayat"))))
       .when(Boolean(w), (el) => el.child(tombol("ke-board", "Semua", () => setShared(PAKSA, true))))
       .when(!this.sibuk, (el) => el.child(tombol("segarkan", "", (_e, cx) => this.jalankan(p)("pantau.mjs", [], cx), { ikon: "mods/ena-dev-kit/segarkan.svg" }).tooltip("Perbarui")))
       .when(this.sibuk, (el) => el.child(svg("mods/workspace-chrome/spinner.svg").size(14).text_color(t.accent).spin(900)));
@@ -97,22 +97,40 @@ export default class Board extends View {
       h_flex().gap(8).items_center().child(div().flex_1().child(kecil([lebih > 0 ? `${lebih} lagi perlu ditindak` : "", tunggu ? `${tunggu} menunggu` : "", isi.length ? "" : "Tidak ada yang perlu kamu tindak"].filter(Boolean).join(", ")).text_color(t.muted))).child(tombol("semua-pr", "Semua PR", () => bukaBesar("pr", p.kunci)))];
   }
 
+  // Dari dasar kerjanya sampai laporan terakhir. Kejadian terbaru di atas.
+  riwayat(p, w) {
+    const t = theme(), isi = p.riwayat.filter((r) => r.fitur === w.fitur && r.pr === (w.wawancara ? "-" : w.id)), { disebut, oleh, arahan, dasar } = w.minta ?? {};
+    const awal = isi.findLast((r) => /^Diserahkan|^Sesi wawancara dibuka/.test(r.teks))?.pada ?? w.mulai;
+    const waktu = kecil([awal ? jam(awal) : "", oleh ? `diserahkan ${oleh}` : "", w.wawancara || disebut ? "" : `ikut saat seluruh fitur ${w.fitur} diserahkan`].filter(Boolean).join(", ")).text_color(t.muted);
+    const tambahan = arahan ? [v_flex().gap(2).child(kecil("Arahan tambahan").text_color(t.muted)).child(div().child(arahan))] : [];
+    const wadah = (judul) => kartu(`dasar ${w.id} ${w.fitur}`, v_flex().gap(8).text_size(12.5)).child(div().font_medium().child(judul)).child(waktu);
+    // Wawancara belum punya dokumen, jadi yang tampil permintaannya. Worker bekerja dari dokumen yang sudah disetujui atau catatan temuan.
+    const atas = w.wawancara ? [bagian("Diminta di awal", null), wadah(`Susun kebutuhan sampai rencana untuk ${w.fitur}`).children(tambahan)]
+      : [bagian("Dasar kerjanya", null), wadah(w.isi ?? w.id)
+        .children((dasar?.dokumen ?? []).map((d, i) => v_flex().id(`dasar-${i}`).child(mono(d.nama, 11.5)).child(kecil(d.ket, 11.5).text_color(t.muted))))
+        .children(dasar?.ringkasan ? [div().child(dasar.ringkasan)] : []).children(tambahan)
+        .children(/^T-/.test(w.id) || !w.folder ? [] : [h_flex().child(tombol("buka-dokumen", "Buka dokumen", (_e, cx) => this.jalankan(p)("lihat.mjs", [w.fitur, "--buka"], cx, w.folder)))])];
+    return [
+      ...atas,
+      ...(w.wawancara ? [] : [bagian("Laporan terakhir", null), kartu(`laporan ${w.id}`, div().text_size(12.5)).child(w.laporan ?? "Belum ada laporan dari worker.")]),
+      bagian("Perjalanan", isi.length),
+      ...(isi.length ? isi.map((r, i) => v_flex().id(`r-${i}`).gap(4).pl(12).py(6).border_l(2).border_color(t.border)
+        .child(h_flex().gap(8).items_center().child(kecil(jam(r.pada)).text_color(t.muted)).child(tag(...kejadian(r)))).child(div().text_size(12).child(r.teks))) : [kecil("Belum ada kejadian yang tercatat.").text_color(t.muted)]),
+    ];
+  }
+
   satu(p, w, cx) {
     const t = theme(), k = rincianWorker(p, w), perlu = perluWorker(p, w), [teks, warna] = keadaan(w);
     const selesai = w.keadaan === "selesai", tahap = selesai ? TAHAP.length : ["siap-manusia", "disetujui"].includes(w.keadaan) ? TAHAP.length - 1 : Math.max(0, TAHAP.indexOf(k.tahap ?? "bangun")), n = k.langkah.filter((l) => l.status === "selesai").length;
     const tanya = perlu.map((x, i) => kartuTanya(p, x, i, this.isian, this.jalankan(p)));
+    if (this.bab === "riwayat") return this.riwayat(p, w);
     if (w.wawancara) return [
       v_flex().gap(8).pb(2).child(div().text_size(24).font_semibold().child(w.fitur)).child(h_flex().gap(8).child(tag(`${teks} ${lalu(w.pada)}`, warna)).child(kecil(`${w.isi}, ${w.repo}`).text_color(t.muted)))
-        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta koordinator menyerahkannya ke worker." : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat.")),
+        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta Om Koor menyerahkannya ke worker." : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat.")),
       ...tanya,
       h_flex().child(tombol("buka-sesi", "Buka sesi", () => bukaWorker(p, w))),
       bagian("Folder", ""), mono(w.folder ?? "-", 11.5),
     ];
-    if (this.bab === "riwayat") {
-      const isi = p.riwayat.filter((r) => r.fitur === w.fitur && r.pr === w.id);
-      return [bagian("Laporan terakhir", ""), kartu(`laporan ${w.id}`, div().text_size(12.5)).child(w.laporan ?? "Belum ada laporan dari worker."),
-        bagian("Kejadian", isi.length), ...isi.map((r, i) => v_flex().id(`r-${i}`).gap(3).pl(12).py(5).border_l(2).border_color(t.border).child(kecil(jam(r.pada)).text_color(t.muted)).child(div().text_size(12).child(r.teks)))];
-    }
     if (this.bab === "detail") return [...tanya, bagian("Langkah", `${n}/${k.langkah.length}`),
       ...(k.langkah.length ? k.langkah.map((l, i) => h_flex().id(`l-${i}`).gap(8).items_start().py(4).child(div().mt(4).size(8).flex_none().rounded(4).bg({ selesai: WARNA.hijau, diproses: WARNA.biru }[l.status] ?? t.input)).child(div().flex_1().min_w(0).text_size(12).child(l.nama)))
         : [div().text_size(12).text_color(t.muted).child("Worker belum menulis daftar langkahnya.")]),
@@ -135,10 +153,10 @@ export default class Board extends View {
   }
 
   render(cx) {
-    const t = theme(), { p: kini, w: terbuka } = sedangDilihat(this.proyek), p = (shared(PAKSA) && this.proyek.find((x) => x.kunci === pilihan()?.proyek)) || kini, w = shared(PAKSA) ? null : terbuka;
+    const t = theme(), { p: kini, w: terbuka, sesi } = sedangDilihat(this.proyek), p = (shared(PAKSA) && this.proyek.find((x) => x.kunci === pilihan()?.proyek)) || kini, w = shared(PAKSA) ? null : terbuka;
     if (!p) return lembar("board", KERTAS.lembar, v_flex().p(20).text_color(t.muted).child("Belum ada data. Ketik /ena-lab-dev-kit:herdr di Claude, di folder project inti."));
     return lembar("board", KERTAS.lembar, v_flex().pt(4).pb(8).text_color(t.foreground).text_size(13).child(this.kepala(p, w))
       .when(Boolean(this.kabar), (el) => el.child(h_flex().flex_none().gap(8).px(14).py(8).bg(t.raised).items_start().child(div().flex_1().min_w(0).text_size(12).child(this.kabar ?? "")).child(tombol("tutup", "Tutup", (_e, cx) => { this.kabar = null; cx.notify(); }))))
-      .child(v_flex().id(`gulir-${w ? `${w.id}-${this.bab}` : "semua"}`).flex_1().min_h(0).overflow_y_scroll().p(16).gap(12).children(w ? this.satu(p, w, cx) : this.semua(p))));
+      .child(v_flex().id(`gulir-${w ? `${w.id}-${this.bab}` : "semua"}`).flex_1().min_h(0).overflow_y_scroll().p(16).gap(12).children(w ? [...(sesi ? [] : [kecil("Sesi ini sudah ditutup, jadi yang tampil hanya rinciannya. Terminal di tengah bukan miliknya.").text_color(t.muted)]), ...this.satu(p, w, cx)] : this.semua(p))));
   }
 }

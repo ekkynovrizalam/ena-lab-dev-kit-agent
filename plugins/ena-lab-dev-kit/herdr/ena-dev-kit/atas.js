@@ -2,7 +2,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { checking, layout, notify, openOverlay, panes, run, setShared, settings, shared, theme, window } from "herdr";
-import { PAKSA, bacaJson, bacaSemua, ikuti, jalankan, rapikanTab, rumah, sedangDilihat, semuaTab } from "./data.js";
+import { NAMA_KOORDINATOR, PAKSA, bacaJson, bacaSemua, ikuti, jalankan, rapikanTab, rumah, sedangDilihat, semuaTab, tabKoordinator } from "./data.js";
 import { KERTAS, bingkai } from "./kertas.js";
 import { IKON, WARNA, keadaan, kecil, tag } from "./gaya.js";
 import { daftarPr } from "./pr.js";
@@ -74,7 +74,9 @@ export default class Atas extends View {
   }
 
   render() {
-    const t = theme(), akar = layout(), w = window(), { p, w: worker } = sedangDilihat(this.proyek);
+    const t = theme(), akar = layout(), w = window(), dilihat = sedangDilihat(this.proyek), { p } = dilihat;
+    // Judul mengikuti terminal di tengah. Worker yang hanya rinciannya dibuka tidak memakai judul ini.
+    const worker = dilihat.sesi ? dilihat.w : null;
     const panel = cariNode(akar, "panel"), badan = cariNode(akar, "panel-body"), sisi = cariNode(akar, "sidebar");
     const buka = panel && !panel.hidden ? badan?.active : null;
     const tab = semuaTab().find((x) => x.tampil), pane = panes().find((x) => x.tab === tab?.id);
@@ -86,7 +88,7 @@ export default class Atas extends View {
     return h_flex().size_full().pl(Math.max(12, lampu / (settings().zoom || 1))).pr(10).gap(8).items_center().bg(t.chrome).text_color(t.foreground)
       .on_size_change((s, cx) => { if (Math.abs(s.width - this.lebar) > 8) { this.lebar = s.width; cx.notify(); } })
       .when(Boolean(sisi?.hidden), (el) => el.child(this.tombol("sisi", "Daftar", IKON("sidebar"), false, () => { run("layout.show", { id: "sidebar" }); run("layout.hide", { id: "sheet-left-margin" }); })))
-      .child(div().flex_initial().min_w(0).truncate().text_size(14).font_semibold().child(worker ? `${worker.id} ${worker.isi}` : tab ? (tab.named ? tab.name : pane?.program?.name ?? "Terminal") : "Dev-kit"))
+      .child(div().flex_initial().min_w(0).truncate().text_size(14).font_semibold().child(worker ? `${worker.id} ${worker.isi}` : tab && tab.id === tabKoordinator()?.id ? NAMA_KOORDINATOR : tab ? (tab.named ? tab.name : pane?.program?.name ?? "Terminal") : "Dev-kit"))
       .when(Boolean(teks), (el) => el.child(tag(teks ?? "", warna))).when(Boolean(p) && this.lebar > 1000, (el) => el.child(kecil(worker?.fitur ?? p?.inti ?? "").text_color(t.muted)))
       .child(div().flex_1())
       .child(this.tombol("perlu", "Perlu dijawab", IKON("circle-check"), false, () => { setShared(PAKSA, true); this.panel("board"); }, perlu))
@@ -94,7 +96,7 @@ export default class Atas extends View {
       .children(p?.github ? [this.tombol("pr", "PR", IKON("git-branch"), false, () => bukaBesar("pr", p.kunci), this.proyek.reduce((n, x) => n + daftarPr(x, "perlu").length, 0))] : [])
       .child(this.tombol("files", "Files", "mods/files/file.svg", buka === "files", () => this.panel(buka === "files" ? null : "files")))
       .child(this.tombol("changes", "Changes", "mods/changes/changes.svg", buka === "changes", () => this.panel(buka === "changes" ? null : "changes")))
-      .child(this.tombol("board", worker ? "Worker" : "Board", IKON("panel-right"), buka === "board", () => board(false)))
+      .child(this.tombol("board", dilihat.w ? "Worker" : "Board", IKON("panel-right"), buka === "board", () => board(false)))
       .when(Boolean(w?.buttons), (el) => el.child(tombolJendela("kecilkan", "mods/tabs/win-min.svg", "window.minimize")).child(tombolJendela("besarkan", "mods/tabs/win-max.svg", "window.maximize")).child(tombolJendela("tutup-jendela", "mods/tabs/win-close.svg", "window.close")));
   }
 }

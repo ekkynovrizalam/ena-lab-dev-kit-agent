@@ -18,7 +18,7 @@ import { bukaWawancara, daftarSesi, lingkunganKini, pakaiLingkungan } from "./pe
 import { branchSekarang } from "./pr-aktif.mjs";
 import { asalFitur, cocokProyek, daftarProyek, folderIniProyek, jalurRepo, kenalkanProyek, semuaProyek, wajibAsalFitur } from "./proyek.mjs";
 import { awalanAkun } from "./ringkas-koordinasi.mjs";
-import { ID_WAWANCARA, bacaWawancara, catatWawancara, daftarWawancara } from "./sesi-wawancara.mjs";
+import { ID_WAWANCARA, bacaWawancara, catatWawancara, daftarWawancara, wawancaraSefolder } from "./sesi-wawancara.mjs";
 import { adaFitur } from "./sumber.mjs";
 import { tulisPapan } from "./tulis-papan.mjs";
 
@@ -97,7 +97,7 @@ function baca({ fitur, tahap: diminta, hook }) {
   const lanjut = {
     kebutuhan: `Setelah kebutuhannya disepakati, langsung lanjutkan ke analisis: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap analisis. Pengguna tidak perlu mengetik apa pun.`,
     analisis: `Setelah selesai, minta pengguna membaca dokumennya, lalu mengetik /ena-lab-dev-kit:setujui 1 ${fitur} di sesi ini. Begitu berhasil, langsung lanjutkan: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap rencana`,
-    rencana: `Setelah selesai, minta pengguna mengetik /ena-lab-dev-kit:setujui 2 ${fitur} di sesi ini. Begitu berhasil, tugasmu selesai: katakan bahwa pengguna bisa kembali ke koordinator untuk menyerahkannya ke worker. Jangan menyuruhnya mengetik bangun.`,
+    rencana: `Setelah selesai, minta pengguna mengetik /ena-lab-dev-kit:setujui 2 ${fitur} di sesi ini. Begitu berhasil, tugasmu selesai: katakan bahwa pengguna bisa kembali ke Om Koor untuk menyerahkannya ke worker. Jangan menyuruhnya mengetik bangun.`,
   }[tahap];
   const teks = petunjuk(tahap, fitur);
   console.log([
@@ -138,12 +138,14 @@ function buka(minta) {
     } else if (milik?.sessionId && milik.sessionId !== lama.sesi) catatWawancara(pusat, fitur, { sesi: milik.sessionId });
     const w = bacaWawancara(pusat)[fitur];
     tulisPapan(susunPapan(pusat, bacaProfil(pusat)));
+    const sefolder = wawancaraSefolder(pusat, fitur, akar);
     console.log([
       `SESI WAWANCARA ${hidup ? "SUDAH TERBUKA" : lama ? "DILANJUTKAN" : "DIBUKA"}: ${fitur} (${nama})`,
       `Repo ${w.repo}, folder ${akar}, branch ${branchSekarang(akar) ?? "-"}`,
       "Cara membukanya:",
       `- di Herdr: klik "${ID_WAWANCARA} ${fitur}" di daftar kiri`,
       `- di terminal lain: ${awalanAkun(w)}claude attach ${w.idLatar}`,
+      ...(sefolder.length ? [`SATU FOLDER dengan wawancara ${sefolder.join(", ")}. Setujui satu fitur sampai gerbang 2 sebelum menyetujui gerbang 1 fitur lain.`] : []),
       ...(hidup && minta.arahan ? ["PERHATIKAN: sesinya sudah terbuka, jadi --arahan tidak dikirim. Minta pengguna menyampaikannya di sesi itu."] : []),
     ].join("\n"));
   } finally {

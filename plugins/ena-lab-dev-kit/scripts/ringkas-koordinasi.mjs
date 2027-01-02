@@ -1,5 +1,6 @@
 // Ringkasan mode koordinasi untuk papan, terminal, dan panel Herdr.
 import path from "node:path";
+import { dasarKerja } from "./dasar-kerja.mjs";
 import { kutip } from "./folder.mjs";
 import { ID_WAWANCARA, daftarWawancara } from "./sesi-wawancara.mjs";
 import { JENIS_TANYA, bacaKoordinasi, tanyaTerbuka } from "./koordinasi-data.mjs";
@@ -9,7 +10,7 @@ const TULISAN = {
   "menunggu-gabung": "selesai, menunggu PR lain digabung", "gagal-mulai": "belum bisa dimulai", "menunggu-file": "menunggu file pribadi disalin",
 };
 
-const STATUS_WAWANCARA = { menyiapkan: "Claude sedang menyiapkan", menunggu: "menunggu jawabanmu", terputus: "terputus, minta koordinator membukanya lagi", selesai: "rencana sudah disetujui, siap diserahkan ke worker" };
+const STATUS_WAWANCARA = { menyiapkan: "Claude sedang menyiapkan", menunggu: "menunggu jawabanmu", terputus: "terputus, minta Om Koor membukanya lagi", selesai: "rencana sudah disetujui, siap diserahkan ke worker" };
 
 // Sesi worker hanya terlihat dari akun Claude yang memulainya.
 // Akun bawaan juga ditulis bila terminal pengguna memakai akun lain. Dibaca di awal, karena putaran menggantinya.
@@ -26,7 +27,9 @@ export function ringkasKoordinasi(pusat) {
     }
     for (const [id, t] of Object.entries(d.pr)) {
       const dilihat = t.keadaan === "jalan" && t.perluDilihat;
-      worker.push({ fitur, id, repo: t.repo, isi: t.isi, keadaan: t.keadaan, dilihat: Boolean(dilihat), status: dilihat ? `berhenti di sesinya: ${t.perluDilihat}` : TULISAN[t.keadaan] ?? t.keadaan, folder: t.folder, mulai: t.mulai, pada: t.selesai ?? t.mulai, idLatar: t.ditutup ? null : t.idLatar, laporan: t.laporan, akun: d.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat: t.idLatar && !t.ditutup ? `${awalanAkun(d)}claude attach ${t.idLatar}` : null });
+      // Permintaan awalnya hanya ditampilkan di panel Herdr. Arahannya bisa memuat rincian celah, jadi tidak ditulis ke riwayat atau halaman papan.
+      const minta = { disebut: (d.pilih ?? []).includes(id), oleh: d.oleh ?? null, arahan: d.arahan?.[id] ?? null, dasar: dasarKerja(fitur, id, t.folder) };
+      worker.push({ fitur, id, repo: t.repo, isi: t.isi, keadaan: t.keadaan, dilihat: Boolean(dilihat), status: dilihat ? `berhenti di sesinya: ${t.perluDilihat}` : TULISAN[t.keadaan] ?? t.keadaan, folder: t.folder, mulai: t.mulai, pada: t.selesai ?? t.mulai, idLatar: t.ditutup ? null : t.idLatar, laporan: t.laporan, minta, akun: d.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat: t.idLatar && !t.ditutup ? `${awalanAkun(d)}claude attach ${t.idLatar}` : null });
       if (dilihat) perlu.push({ fitur, pr: id, judul: "Worker menunggu di sesinya", sesi: true, isi: t.izin ? `${id} meminta izin menjalankan ${t.izin}` : `${id} meminta izin atau masukan: ${t.perluDilihat}.`, perintah: `${awalanAkun(d)}claude attach ${t.idLatar}` });
       if (t.keadaan === "menunggu-file") perlu.push({ fitur, pr: id, judul: "Salin file pribadi", isi: `Dev-kit tidak menyalin file seperti .env. Setelah disalin, ketik /ena-lab-dev-kit:koordinasi ${fitur}`, perintah: t.salin.join("\n"), ulangi: "Sudah saya salin" });
       if (t.keadaan === "gagal-mulai") perlu.push({ fitur, pr: id, judul: "Worker belum bisa dimulai", isi: t.sebab, perintah: `/ena-lab-dev-kit:koordinasi ${fitur}`, ulangi: "Coba lagi" });
@@ -37,7 +40,7 @@ export function ringkasKoordinasi(pusat) {
   // Wawancara yang selesai masih ditampilkan sehari, supaya koordinator sempat menawarkan langkah berikutnya.
   for (const w of daftarWawancara(pusat).filter((x) => !x.selesai || Date.now() - Date.parse(x.selesai) < 86400000)) {
     const lihat = w.keadaan === "selesai" ? null : `${awalanAkun(w)}claude attach ${w.idLatar}`;
-    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: STATUS_WAWANCARA[w.keadaan], folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: w.idLatar, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
+    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: STATUS_WAWANCARA[w.keadaan], folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: w.idLatar, minta: { disebut: true, oleh: null, arahan: w.arahan ?? null }, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
     if (["menunggu", "terputus"].includes(w.keadaan)) perlu.push({ fitur: w.fitur, pr: ID_WAWANCARA, wawancara: true, sesi: true, judul: w.keadaan === "menunggu" ? "Wawancara menunggu jawabanmu" : "Wawancara terputus", isi: `Tahap ${w.tahap} untuk ${w.fitur}. Jawab di sesinya.`, perintah: lihat });
   }
   return { worker, perlu };

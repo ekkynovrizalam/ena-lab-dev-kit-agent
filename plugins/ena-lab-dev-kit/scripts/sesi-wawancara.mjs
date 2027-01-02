@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { denganKunci, folderCatatan } from "./folder.mjs";
 import { TANPA_PR, bacaKemajuan, sesiTerakhir, terputus, tulisSesi, tulisUtuh } from "./kemajuan.mjs";
-import { FOLDER_FITUR, Tolak, bacaProfil, berkasDokumen, filePerubahan, git, gitAtauNull, statusGerbang } from "./lib.mjs";
+import { FOLDER_FITUR, Tolak, bacaProfil, berkasDokumen, filePerubahan, git, gitAtauNull, jalurNyata, statusGerbang } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
 
@@ -48,9 +48,21 @@ export function tandaiMenunggu(akar, sesi) {
   return s.fitur;
 }
 
+const samaFolder = (a, b) => fs.existsSync(a) && jalurNyata(a) === jalurNyata(b);
+// Wawancara lain yang belum selesai di folder yang sama.
+export const wawancaraSefolder = (pusat, fitur, akar) => Object.entries(bacaWawancara(pusat)).filter(([f, w]) => f !== fitur && !w.selesai && samaFolder(w.folder, akar)).map(([f]) => f);
+
+// Gerbang 2 dicatat di branch tempat gerbang 1 disetujui. Folder yang sudah berpindah membuat persetujuannya masuk ke fitur lain.
+export function periksaCabang(akar, fitur, pusat) {
+  const { cabang } = bacaWawancara(pusat)[fitur] ?? {}, kini = branchSekarang(akar);
+  if (!cabang || cabang === kini || gitAtauNull(["rev-parse", "--verify", `refs/heads/${cabang}`], akar) === null) return;
+  if (gitAtauNull(["merge-base", "--is-ancestor", cabang, "HEAD"], akar) !== null) return;
+  throw new Tolak(`Gerbang 1 ${fitur} disetujui di branch ${cabang}, tetapi folder ini sekarang di ${kini ?? "luar branch"}. Bila diteruskan, persetujuannya masuk ke fitur lain. Pastikan tidak ada sesi lain yang sedang bekerja di folder ini, jalankan git switch ${cabang}, lalu ketik perintah ini lagi.`);
+}
+
 // Beberapa wawancara memakai satu folder repo. Persetujuan gerbang 1 memindahkan branch-nya, jadi folder itu dikembalikan ke branch utama
 // hanya bila rencana fitur sebelumnya sudah disetujui dan tidak ada kode di dalamnya. Mengembalikan kalimat untuk pengguna, atau null.
-export function lepaskanFolder(akar, fitur) {
+export function lepaskanFolder(akar, fitur, pusat) {
   const profil = bacaProfil(akar), utama = branchUtama(profil), branch = branchSekarang(akar);
   if (!branch || (profil.branchUtama ?? ["main", "master"]).includes(branch)) return null;
   // Dokumen yang sudah ada di branch ini akan hilang dari folder bila branch-nya dipindah.
@@ -59,6 +71,9 @@ export function lepaskanFolder(akar, fitur) {
   const pemilik = fs.existsSync(folder) ? fs.readdirSync(folder).find((f) => f !== fitur && /^[a-z0-9-]+$/.test(f) && branchFitur(akar, profil, f) === branch) : null;
   if (!pemilik) return null;
   if (!rencanaDisetujui(akar, pemilik)) throw new Tolak(`Folder ini masih dipakai menyusun rencana ${pemilik} di branch ${branch}. Selesaikan dulu sampai setujui 2 untuk ${pemilik}, lalu ketik perintah ini lagi. Wawancara ${fitur} boleh diteruskan sambil menunggu.`);
+  // Fitur lama yang kebutuhannya diubah bisa memakai branch fitur lain. Dua persetujuannya harus tercatat di branch yang sama.
+  const tengah = Object.entries(bacaWawancara(pusat)).find(([f, w]) => f !== fitur && !w.selesai && w.cabang === branch && samaFolder(w.folder, akar) && statusGerbang(akar, f, 1).ok && !statusGerbang(akar, f, 2).ok)?.[0];
+  if (tengah) throw new Tolak(`Wawancara ${tengah} di folder ini baru disetujui sampai gerbang 1, dan rencananya harus tercatat di branch yang sama, ${branch}. Selesaikan dulu sampai setujui 2 untuk ${tengah}, lalu ketik perintah ini lagi. Wawancara ${fitur} boleh diteruskan sambil menunggu.`);
   const sebab = bacaAktif(akar, pemilik)[branch] ? "PR-nya sedang dikerjakan di folder itu"
     : filePerubahan(akar, "HEAD").some((f) => !berkasDokumen(f) && !f.startsWith(".claude/")) ? "ada kode yang belum di-commit"
       : filePerubahan(akar, "HEAD").some((f) => f.startsWith(`${FOLDER_FITUR}/${pemilik}/`)) ? `ada dokumen ${pemilik} yang belum di-commit` : null;

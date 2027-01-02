@@ -375,7 +375,7 @@ function periksaTugaskan(teks) {
   if (nama(seg[0] ?? "") !== "node" || path.basename(seg[1] ?? "") !== "tugaskan.mjs") tolakHook("Jalankan tugaskan.mjs sendiri, tanpa digabung dengan perintah lain.");
   const letak = seg.indexOf("--arahan");
   const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1));
-  if (!sudahDisebut(koordinator, kata)) tanyaHook(`Koordinator ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
+  if (!sudahDisebut(koordinator, kata)) tanyaHook(`Om Koor ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
 }
 periksaTugaskan(String(masukan.command ?? ""));
 // Membuka sesi pewawancara juga hanya dari koordinator. Di sesi pewawancara sendiri skripnya dipakai dengan --baca.

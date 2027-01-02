@@ -38,6 +38,7 @@ function tanya(tugas, jenis, arg) {
   // Catatan ini tampil di papan, yang bisa dibuka orang lain.
   if (jenis === "keamanan" && adaRincian([isi, ...pilihan].join(" "))) throw new Tolak("Tulis ringkasannya saja, tanpa nama file, nomor baris, endpoint, atau kode. Sebutkan bahwa rinciannya ada di percakapan worker ini.");
   const t = tambahTanya(tugas.pusat, tugas.fitur, { pr: tugas.id, jenis, isi, pilihan, boleh: nomor(boleh), saran: nomor(saran)[0] ?? 1 });
+  catatRiwayat(akarRepo(), { fitur: tugas.fitur, pr: tugas.id, jenis: "tanya", teks: `${t}: ${isi}` });
   return `Pertanyaan ${t} tercatat dan tampil di papan pengguna. Berhenti sekarang dan jangan mengerjakan bagian yang ditanyakan. Setelah dijawab, sesi ini dilanjutkan otomatis.`;
 }
 
@@ -47,6 +48,7 @@ function putuskan(akar, { fitur, id }, kalimat) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   if (!fs.existsSync(file)) fs.writeFileSync(file, `# Keputusan worker ${id}\n\nHal yang diputuskan sendiri karena tidak termasuk hal krusial.\n\n`);
   fs.appendFileSync(file, `- ${kalimat.replace(/\s+/g, " ")}\n`);
+  catatRiwayat(akar, { fitur, pr: id, jenis: "putusan", teks: kalimat.replace(/\s+/g, " ") });
   return "Keputusan dicatat. Lanjutkan pekerjaan.";
 }
 
@@ -82,7 +84,11 @@ jalankan(async () => {
     tanya: () => tanya(tugas, sisa[0], sisa.slice(1)),
     petunjuk: () => petunjuk(sisa[0]),
     putuskan: () => putuskan(akar, tugas, sisa.join(" ").trim()),
-    simpan: () => `Tersimpan: ${simpanKode(akar, profil, tugas, sisa.join(" ").trim())}`,
+    simpan: () => {
+      const commit = simpanKode(akar, profil, tugas, sisa.join(" ").trim());
+      catatRiwayat(akar, { fitur: tugas.fitur, pr: tugas.id, jenis: "commit", teks: commit });
+      return `Tersimpan: ${commit}`;
+    },
     selesai: () => selesai(akar, profil, tugas),
   }[aksi];
   if (!kerja) throw new Tolak("Pakai: petunjuk, tanya, putuskan, simpan, atau selesai.");

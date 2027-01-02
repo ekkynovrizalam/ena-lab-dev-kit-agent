@@ -5,6 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { uraikan } from "../scripts/pemakaian.mjs";
 import { FITUR, SKRIP, baca, isiGerbang1, isiGerbang2, perintah, repo, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
@@ -158,4 +159,63 @@ test("nama Koordinator hanya untuk terminal yang perannya aktif, dan kartu memba
   assert.deepEqual([kartu().aksi, kartu().buka], [["lanjutkan", "serahkan"], akar]);
   assert.match(skrip(akar, "koordinasi.mjs", "serahkan", FITUR, "BE-1").stdout, /DITOLAK: BE-1 sudah dimulai[\s\S]*folder utama/);
   assert.equal(koordinator().terminal, "t2");
+});
+
+test("worker tanpa sesi hanya membuka rinciannya, tanpa menampilkan terminal koordinator sebagai miliknya", async () => {
+  const ruang = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-panel-"));
+  tulis(ruang, "package.json", '{"type":"module"}');
+  tulis(ruang, "node_modules/herdr/package.json", '{"type":"module","main":"i.js"}');
+  tulis(ruang, "node_modules/herdr/i.js", `export const jendela = { tampil: "inti", bagi: {}, perintah: [] };
+const tab = (id, name) => ({ id, name, named: true, active: jendela.tampil === id });
+export const spaces = () => [{ id: "s1", active: true, name: "r", tabs: [tab("inti", "Koordinator"), tab("lain", "Terminal"), ...(jendela.hidup ? [tab("w2", "T-2222 f")] : [])] }];
+export const panes = () => [{ tab: "inti", terminal: "t1", cwd: "/r", program: { key: "claude" } }, { tab: "lain", terminal: "t2", cwd: "/x", program: { shell: true } }];
+export const run = (nama, isi) => { jendela.perintah.push(nama); if (nama === "tab.select") jendela.tampil = isi.id; };
+export const shared = (k) => jendela.bagi[k]; export const setShared = (k, v) => { jendela.bagi[k] = v; };
+export const readTextFile = async (f) => f.endsWith("/koordinator.json") ? '{"terminal":"t1","folder":"/r"}' : null;
+export const appHome = () => "/rumah", checking = () => false, closeOverlay = () => {}, exec = async () => ({}), notify = () => {}, props = () => null, watchFolder = async () => {};
+`);
+  fs.copyFileSync(path.join(SKRIP, "../herdr/ena-dev-kit/data.js"), path.join(ruang, "data.js"));
+  const { jendela } = await import(pathToFileURL(path.join(ruang, "node_modules/herdr/i.js")));
+  const d = await import(pathToFileURL(path.join(ruang, "data.js")));
+  await d.bacaSemua();
+  // Folder worker sama dengan folder koordinator, dan itu pun tidak membuatnya dianggap satu sesi.
+  const beres = { id: "T-1111", fitur: "f", folder: "/r", keadaan: "siap-manusia", idLatar: null }, jalan = { id: "T-2222", fitur: "f", folder: "/w", keadaan: "jalan", idLatar: "a1" };
+  const proyek = [{ kunci: "p", perlu: [], worker: [beres, jalan] }], lihat = () => { const { w, sesi } = d.sedangDilihat(proyek); return [w?.id ?? null, sesi]; };
+  jendela.tampil = "lain";
+  await d.bukaWorker(proyek[0], beres);
+  assert.equal(jendela.tampil, "lain");
+  assert.deepEqual(jendela.perintah, ["layout.select", "layout.show"]);
+  assert.deepEqual(lihat(), ["T-1111", false]);
+  d.bukaKoordinator(proyek[0]);
+  assert.equal(jendela.tampil, "inti");
+  assert.deepEqual(lihat(), [null, false]);
+  jendela.hidup = true;
+  jendela.tampil = "w2";
+  assert.deepEqual(lihat(), ["T-2222", true]);
+});
+
+test("tab Riwayat: dokumen dasar untuk worker, permintaan awal untuk wawancara, dan arahan bila ada", async () => {
+  const ruang = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-riwayat-"));
+  tulis(ruang, "package.json", '{"type":"module"}');
+  fs.cpSync(path.join(SKRIP, "../herdr/ena-dev-kit"), path.join(ruang, "panel"), { recursive: true });
+  // Setiap komponen menerima sembarang gaya dan hanya mengingat tulisan di dalamnya.
+  const tiruan = `export function el() { const isi = []; const x = new Proxy({}, { get: (_, k) => k === "teks" ? () => isi.flatMap((i) => i?.teks ? i.teks() : [String(i)]) : k === "child" ? (i) => { isi.push(i); return x; } : k === "children" ? (d) => { isi.push(...d); return x; } : k === "when" ? (c, f) => (c ? f(x) : x) : (...a) => x }); return x; }
+`;
+  const modul = (nama, isi) => { tulis(ruang, `node_modules/${nama}/package.json`, '{"type":"module","main":"i.js"}'); tulis(ruang, `node_modules/${nama}/i.js`, tiruan + isi); };
+  modul("gpui-kit", "export class View {} export const div = el, svg = el, image = el, canvas = el, img = el, PathBuilder = { stroke: el, fill: el }; globalThis.window = { paint_path: el };");
+  modul("gpui-base", "export const h_flex = el, v_flex = el, InputState = {}, Input = el, TextView = { markdown: el };");
+  const asal = fs.readdirSync(path.join(ruang, "panel")).filter((f) => f.endsWith(".js")).map((f) => baca(ruang, `panel/${f}`)).join("\n");
+  const nama = new Set([...asal.matchAll(/import \{([^}]*)\} from "herdr"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim()).filter(Boolean)));
+  modul("herdr", [...nama].map((n) => `export const ${n} = () => ({});`).join("\n"));
+  const { default: Board } = await import(pathToFileURL(path.join(ruang, "panel/board.js")));
+  const b = Object.assign(new Board(), { bab: "riwayat", isian: new Map() });
+  const teks = (w, riwayat = []) => b.satu({ kartu: [], perlu: [], riwayat }, w).flatMap((x) => x.teks()).join("\n");
+  const T1 = { id: "T-1111", fitur: "f", isi: "Celah", keadaan: "jalan", folder: "/w", minta: { disebut: true, oleh: "Dewi", arahan: "Batasi ke pemilik", dasar: { dokumen: [{ nama: "docs/temuan/T-1111.md", ket: "catatan temuan" }], ringkasan: "Tingkat rendah" } } };
+  const hasil = teks(T1, [{ pada: "2027-01-02T05:00:00Z", fitur: "f", pr: "T-1111", teks: "Langkah 1 mulai: Uji" }, { pada: "2027-01-02T04:00:00Z", fitur: "f", pr: "T-1111", teks: "Diserahkan ke worker" }, { pada: "2027-01-02T04:00:00Z", fitur: "f", pr: "FE-9", teks: "milik worker lain" }]);
+  assert.match(hasil, /Dasar kerjanya[\s\S]*docs\/temuan\/T-1111\.md[\s\S]*Tingkat rendah[\s\S]*Arahan tambahan\nBatasi ke pemilik[\s\S]*Perjalanan\n2[\s\S]*Langkah\nLangkah 1 mulai[\s\S]*Diminta\nDiserahkan/);
+  assert.doesNotMatch(hasil, /worker lain|Diminta di awal|Buka dokumen/);
+  const pr = teks({ ...T1, id: "FE-1", minta: { disebut: false, arahan: null, dasar: { dokumen: [{ nama: "docs/fitur/f/rencana.md", ket: "bagian FE-1" }], ringkasan: null } } });
+  assert.match(pr, /seluruh fitur f diserahkan[\s\S]*bagian FE-1[\s\S]*Buka dokumen[\s\S]*Belum ada kejadian/);
+  assert.doesNotMatch(pr, /Arahan tambahan/);
+  assert.match(teks({ id: "Wawancara", wawancara: true, fitur: "f", keadaan: "menunggu", isi: "Tahap rencana", minta: { disebut: true, arahan: "Hanya dosen" } }), /Diminta di awal\nSusun kebutuhan[\s\S]*Hanya dosen/);
 });

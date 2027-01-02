@@ -1,5 +1,19 @@
 # Catatan perubahan
 
+## 0.27.0
+
+Koordinator sekarang bernama Om Koor, dan diam sampai ditanya.
+
+- Om Koor tidak lagi memantau worker atau mengirim laporan yang tidak diminta. Worker melapor sendiri, dan papannya diperbarui otomatis
+- Tanya "sampai mana?" bila kehilangan jejak. Jawabannya paling banyak lima baris: yang menunggu kamu, yang berjalan, dan satu langkah yang sebaiknya dikerjakan sekarang. Yang baru sejak terakhir kamu bertanya ikut diperhitungkan
+- Tab Riwayat di panel kanan Herdr dimulai dari dokumen yang menjadi dasar kerja worker, misalnya bagian PR-nya di `rencana.md` atau catatan temuannya, beserta arahan tambahanmu bila ada. Di sesi wawancara, yang tampil permintaan awalnya. Setelah itu perjalanannya: langkah, pertanyaan dan jawabannya, keputusan yang diambil worker, commit, dan laporan akhirnya. Sesi wawancara juga punya tab ini. Pertanyaan, keputusan, dan commit tercatat mulai versi ini
+- Worker yang mati mendadak dilanjutkan saat kamu bertanya, membuka `pantau`, atau mengklik barisnya di Herdr, bukan lagi setiap menit
+- Di Herdr, mengklik worker yang sesinya sudah ditutup hanya membuka rinciannya di kanan. Sebelumnya terminal koordinator ikut tampil dengan judul worker itu
+- Bila dua wawancara memakai satu folder, gerbang 1 fitur lain ditahan sampai fitur yang sedang berjalan disetujui di gerbang 2. Gerbang 2 juga ditolak bila foldernya sudah pindah dari branch tempat gerbang 1 disetujui
+- Om Koor menyebutkan urutan persetujuan saat membuka wawancara yang berbagi folder
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui.
+
 ## 0.26.0
 
 Analisis lebih ringkas, dan diagramnya dipilih sesuai kebutuhan fitur.

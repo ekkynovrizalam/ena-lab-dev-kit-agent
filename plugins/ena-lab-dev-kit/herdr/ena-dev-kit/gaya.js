@@ -68,6 +68,17 @@ export function batang(selesai, total, warna) {
   return h_flex().gap(2).py(2).children(Array.from({ length: n }, (_, i) => div().flex_1().h(6).rounded(2).bg(i < Math.round((selesai / Math.max(1, total)) * n) ? warna : t.raised)));
 }
 
+// Jenis kejadian di riwayat. Catatan dari versi lama belum menyebut jenisnya, jadi dibaca dari tulisannya.
+const KEJADIAN = {
+  minta: ["diminta", WARNA.biru], mulai: ["mulai", WARNA.ungu], langkah: ["langkah", WARNA.abu], tanya: ["bertanya", WARNA.jingga], jawab: ["dijawab", WARNA.biru],
+  putusan: ["keputusan", WARNA.merahMuda], commit: ["commit", WARNA.abu], selesai: ["selesai", WARNA.hijau], masalah: ["masalah", WARNA.merah], lain: ["catatan", WARNA.abu],
+};
+const POLA = [
+  ["masalah", /ditolak|berhenti karena|ditutup di tengah|dimatikan/i], ["minta", /^Diserahkan|dinyalakan/], ["langkah", /^Langkah \d/], ["jawab", /^T\d+ dijawab/],
+  ["selesai", /^Worker selesai|digabung|berhasil|disetujui/i], ["mulai", /mulai|dibuka|dilanjutkan/i],
+];
+export const kejadian = (r) => KEJADIAN[r.jenis] ?? KEJADIAN[POLA.find(([, p]) => p.test(r.teks))?.[0] ?? "lain"];
+
 // Warna dan tulisan singkat untuk keadaan worker. Jingga berarti menunggu pengguna.
 export function keadaan(w) {
   if (w.dilihat) return ["minta izin", WARNA.jingga];

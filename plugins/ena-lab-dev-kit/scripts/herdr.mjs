@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { folderCatatan, folderUtama } from "./folder.mjs";
-import { tulisUtuh } from "./kemajuan.mjs";
+import { TANPA_PR, tulisUtuh } from "./kemajuan.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { bacaPemakaian, segarkanPemakaian } from "./pemakaian.mjs";
 import { perintahClaude } from "./pekerja.mjs";
@@ -36,6 +36,10 @@ export function folderHerdr(pusat) {
   return !lepas && fs.existsSync(path.join(rumah, "mods", PANEL)) ? { rumah, proyek, folder: path.join(rumah, PANEL, proyek) } : null;
 }
 
+// Riwayat terbaru, ditambah riwayat lengkap setiap worker yang masih tampil supaya awalnya tidak hilang terdorong pekerjaan lain.
+const milikWorker = (r, w) => r.fitur === w.fitur && r.pr === (w.wawancara ? TANPA_PR : w.id);
+const riwayatPanel = (riwayat, worker) => riwayat.filter((r, i) => i < 120 || worker.some((w) => w.keadaan !== "selesai" && milikWorker(r, w)));
+
 // Letak Node ikut dicatat, karena aplikasi desktop tidak selalu memakai PATH yang sama dengan terminal.
 export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, tugas, github, riwayat, koordinasi }) {
   // Papan bisa disusun dari folder worker. Yang ditulis tetap folder utama project intinya.
@@ -45,7 +49,7 @@ export function tulisPapanHerdr({ inti, pusat: letak, jalur, kartu, tugas, githu
   tulisUtuh(path.join(tujuan.folder, "papan.json"), JSON.stringify({
     inti, nama: semuaProyek().find((p) => p.pusat === pusat)?.nama ?? inti, pusat, skrip: SKRIP, node: process.execPath, pada: new Date().toISOString(), repo: [...jalur.keys()], pemakaian: bacaPemakaian(pusat), claude: perintahClaude(), akun: process.env.CLAUDE_CONFIG_DIR ?? null,
     kartu: kartu.map(({ kolom, repo, fitur, id, isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi, tingkat }) => ({ kolom, repo, fitur, id, judul: isi, status, tahap, langkah, terputus, kabar, buka, letak, aksi, tingkat })), tugas, github,
-    riwayat: riwayat.slice(0, 120).map(({ pada, repo, fitur, pr, teks }) => ({ pada, repo, fitur, pr, teks })), ...koordinasi,
+    riwayat: riwayatPanel(riwayat, koordinasi.worker).map(({ pada, repo, fitur, pr, jenis, teks }) => ({ pada, repo, fitur, pr, jenis, teks })), ...koordinasi,
   }));
   segarkanPemakaian(pusat);
 }

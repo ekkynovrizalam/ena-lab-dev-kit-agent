@@ -111,7 +111,7 @@ export function catatKoordinator(sesi, folder) {
 const POLA_PR = /^[a-z][a-z0-9]{0,7}-\d+$/;
 const POLA_TEMUAN = /^t-[0-9a-f]{4}$/;
 const MAKS_DISEBUT = 200;
-// Kabar otomatis dari pemantau dan agent lain bukan ucapan pengguna.
+// Kabar otomatis dari tugas latar dan agent lain bukan ucapan pengguna.
 const KABAR_OTOMATIS = /<(task-notification|agent-message|teammate-message|system-reminder)\b[^]*?<\/\1>/g;
 export function catatDisebut(sesi, pesan) {
   const lama = bacaKoordinator(sesi);

@@ -1,5 +1,5 @@
 // Satu putaran koordinasi: memeriksa worker yang berjalan, melanjutkan yang mati, dan memulai PR berikutnya.
-// Dipanggil saat pengguna mengetik perintah, saat worker selesai, dan oleh pemantau di sesi koordinator.
+// Dipanggil saat pengguna mengetik perintah, saat worker selesai, dan saat pengguna menanyakan keadaan ke Om Koor.
 import fs from "node:fs";
 import path from "node:path";
 import { folderUtama, kutip, pegangKunci } from "./folder.mjs";

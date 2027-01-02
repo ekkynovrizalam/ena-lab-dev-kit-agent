@@ -18,7 +18,7 @@ import { perubahanDokumen } from "./perubahan-dokumen.mjs";
 import { ambilTerbaru, branchSekarang, catatAktif, prBranchIni } from "./pr-aktif.mjs";
 import { letakHasil } from "./hasil-pr.mjs";
 import { belumDicoba } from "./jenis-uji.mjs";
-import { bacaWawancara, catatWawancara, lepaskanFolder } from "./sesi-wawancara.mjs";
+import { bacaWawancara, catatWawancara, lepaskanFolder, periksaCabang } from "./sesi-wawancara.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { siapkanPr } from "./siapkan-pr.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
@@ -182,7 +182,8 @@ jalankan(async () => {
   // 4. Catat dan simpan.
   const pusat = pusatKoordinasi(akar, profil);
   const diwawancarai = gerbang < 3 && Boolean(bacaWawancara(pusat)[fitur]);
-  const dilepas = gerbang === 1 && diwawancarai ? lepaskanFolder(akar, fitur) : null;
+  const dilepas = gerbang === 1 && diwawancarai ? lepaskanFolder(akar, fitur, pusat) : null;
+  if (gerbang === 2 && diwawancarai) periksaCabang(akar, fitur, pusat);
   if (dilepas) console.log(dilepas);
   const branch = siapkanBranch(akar, profil, fitur, gerbang !== 3);
   const pada = new Date().toISOString();
@@ -217,7 +218,7 @@ jalankan(async () => {
   });
   console.log(`BERHASIL: Gerbang ${g} (${NAMA_GERBANG[g]}) untuk ${fitur}${pr ? ` ${pr.id}` : ""} disetujui oleh ${oleh}.`);
   if (catatanDokumen) console.log(catatanDokumen);
-  if (diwawancarai) catatWawancara(pusat, fitur, { selesai: gerbang === 2 ? pada : null });
+  if (diwawancarai) catatWawancara(pusat, fitur, { selesai: gerbang === 2 ? pada : null, ...(gerbang === 1 ? { cabang: branch } : {}) });
   if (dibuka.length) console.log(`Gerbang ${dibuka.join(", ")} perlu disetujui ulang.`);
   console.log(`Commit dokumen: ${git(["rev-parse", "--short", "HEAD"], akar).trim()} di branch ${branch}`);
   kirimDokumen(akar, profil, branch);

@@ -2,7 +2,7 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openOverlay, panes, run, setShared, theme } from "herdr";
-import { PAKSA, bacaSemua, bukaKoordinator, bukaWorker, ikuti, namaTab, pekerjaanFolder, perluWorker, pilih, rincianWorker, sedangDilihat, semuaTab, tabKoordinator, tabWorker } from "./data.js";
+import { NAMA_KOORDINATOR, PAKSA, bacaSemua, bukaKoordinator, bukaWorker, ikuti, lepasWorker, namaTab, pekerjaanFolder, perluWorker, pilih, rincianWorker, sedangDilihat, semuaTab, tabKoordinator, tabWorker } from "./data.js";
 import { KERTAS, bingkai, garis, lembar, putus, stabilo } from "./kertas.js";
 import { IKON, WARNA, keadaan, lalu, kecil, tag } from "./gaya.js";
 
@@ -34,8 +34,8 @@ export default class Daftar extends View {
     const kini = k.langkah.find((l) => l.status === "diproses");
     const tahap = w.keadaan === "jalan" || w.keadaan === "bertanya" ? k.tahap ?? "bangun" : null;
     return this.baris(`worker-${p.kunci}-${namaTab(w)}`, {
-      nama: w.wawancara ? namaTab(w) : `${w.id} ${w.repo}`, waktu: lalu(w.pada), isi: w.wawancara ? `${w.isi}, ${w.repo}` : w.isi, aktif: dilihat.w === w,
-      tanda: [...(tahap ? [tag(tahap, WARNA.abu)] : []), tag(teks, warna), ...(k.langkah.length ? [kecil(`${k.langkah.filter((l) => l.status === "selesai").length}/${k.langkah.length}`, 10.5)] : [])],
+      nama: w.wawancara ? namaTab(w) : `${w.id} ${w.repo}`, waktu: lalu(w.pada), isi: w.wawancara ? `${w.isi}, ${w.repo}` : w.isi, aktif: dilihat.w === w && dilihat.sesi,
+      tanda: [...(tahap ? [tag(tahap, WARNA.abu)] : []), tag(teks, warna), ...(dilihat.w === w && !dilihat.sesi ? [tag("rincian di kanan", WARNA.abu)] : []), ...(k.langkah.length ? [kecil(`${k.langkah.filter((l) => l.status === "selesai").length}/${k.langkah.length}`, 10.5)] : [])],
       berikut: perlu ? `Menunggu kamu: ${perlu.isi}` : kini?.nama ?? (w.keadaan === "selesai" ? null : w.keadaan === "disetujui" ? "Tinggal digabung ke branch utama" : k.kabar),
       titik: perlu ? WARNA.jingga : { jalan: WARNA.ungu, menyiapkan: WARNA.ungu, selesai: WARNA.hijau, disetujui: WARNA.hijau }[w.keadaan], aksi: () => bukaWorker(p, w), menu: this.menu(tabWorker(w, tab)),
     });
@@ -68,7 +68,7 @@ export default class Daftar extends View {
     if (inti) dipakai.add(inti.id);
     const status = inti ? { working: ["bekerja", WARNA.ungu], blocked: ["perlu kamu", WARNA.jingga], done: ["selesai", WARNA.hijau] }[inti.status] ?? ["siaga", WARNA.abu] : ["belum dibuka", WARNA.abu];
     if (this.proyek.length) isi.unshift(this.baris("koordinator", {
-      nama: "Koordinator", isi: inti ? "Semua project" : "Klik untuk membuka koordinator", tanda: [tag(...status)],
+      nama: NAMA_KOORDINATOR, isi: inti ? "Semua project" : "Klik untuk membuka Om Koor", tanda: [tag(...status)],
       waktu: lalu(inti?.changed_at), titik: inti?.status ? status[1] : null, aktif: Boolean(inti?.tampil), aksi: () => bukaKoordinator(this.proyek[0]), menu: this.menu(inti),
     }));
     const lain = tab.filter((x) => !dipakai.has(x.id));
@@ -86,7 +86,7 @@ export default class Daftar extends View {
             nama: x.named ? x.name : k && program?.key === "claude" ? `${k.id} ${k.fitur}` : program?.name ?? `Terminal ${x.index}`,
             isi: k && program?.key === "claude" ? `Folder ${folder}. Kamu kerjakan sendiri, bukan worker` : `Folder ${folder}`, aktif: x.tampil, menu: this.menu(x),
             ikon: program?.icon ? (program.tint ? svg(program.icon).size(13).text_color(t.muted) : image(program.icon).size(13)).flex_none() : svg(IKON("terminal")).size(13).text_color(t.muted),
-            titik: { working: WARNA.ungu, blocked: WARNA.jingga, done: WARNA.hijau }[x.status], aksi: () => { run("space.select", { id: x.ruang }); run("tab.select", { id: x.id }); },
+            titik: { working: WARNA.ungu, blocked: WARNA.jingga, done: WARNA.hijau }[x.status], aksi: () => { lepasWorker(); run("space.select", { id: x.ruang }); run("tab.select", { id: x.id }); },
           });
         })))));
   }

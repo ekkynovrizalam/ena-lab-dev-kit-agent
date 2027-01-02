@@ -90,10 +90,13 @@ export const readTextFile = async (f) => L.file[f] ?? null, shared = (k) => L.be
   L.tab = [{ id: "a", name: "Koordinator", named: true, active: false }, { id: "b", name: "redesign", named: true, active: true }];
   L.panes = [{ tab: "a", terminal: "t9", cwd: "/be", program: claude }, { tab: "b", terminal: "t8", cwd: "/fe", program: claude }];
   assert.equal(data.tabKoordinator()?.id, "a");
+  L.tab[0].name = "Om Koor";
+  assert.equal(data.tabKoordinator()?.id, "a");
   data.pilih(p, w);
-  assert.equal(data.sedangDilihat([p]).w, null);
+  // Rinciannya tampil di tempat worker itu diklik, tanpa mengaku memiliki terminalnya, dan hilang setelah pindah terminal.
+  assert.deepEqual([data.sedangDilihat([p]).w, data.sedangDilihat([p]).sesi], [w, false]);
   [L.tab[0].active, L.tab[1].active] = [true, false];
-  assert.equal(data.sedangDilihat([p]).w, w);
+  assert.equal(data.sedangDilihat([p]).w, null);
   // Claude biasa di folder yang sama tetap tidak dianggap koordinator.
   L.tab[0].name = "Catatan";
   assert.equal(data.tabKoordinator(), null);

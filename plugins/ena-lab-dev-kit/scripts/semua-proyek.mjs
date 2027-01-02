@@ -7,7 +7,6 @@ import { daftarWawancara } from "./sesi-wawancara.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 
 const fiturAktif = (pusat) => Object.entries(bacaKoordinasi(pusat)).filter(([, d]) => d.aktif).map(([f]) => f);
-export const adaYangAktif = () => semuaProyek().some((p) => fiturAktif(p.pusat).length || daftarWawancara(p.pusat).some((w) => w.keadaan !== "selesai"));
 export const semuaAktif = () => semuaProyek().flatMap((p) => fiturAktif(p.pusat).map((fitur) => ({ ...p, fitur })));
 
 function satu(p) {
@@ -38,13 +37,11 @@ function kabarSatu({ nama, worker, perlu }) {
 export const semuaKabar = () => tandaSemua().flatMap(kabarSatu);
 export const kunciKabar = (kabar) => kabar.map((k) => k.kunci).sort();
 
-// Hanya yang belum pernah dikabarkan, ditambah daftar pendek worker yang masih berjalan.
+// Hanya yang belum pernah dikabarkan. Kosong bila tidak ada.
 export function teksKabarBaru(lama) {
   const baru = semuaKabar().filter((k) => !lama.includes(k.kunci));
-  const bagian = [...new Set(baru.map((k) => k.nama))].map((nama) => {
+  return [...new Set(baru.map((k) => k.nama))].map((nama) => {
     const milik = baru.filter((k) => k.nama === nama);
     return `## ${nama}\n${teksKoordinasi({ perlu: milik.flatMap((k) => k.perlu ?? []), worker: milik.flatMap((k) => k.worker ?? []) })}`;
-  });
-  const jalan = tandaSemua().flatMap(({ nama, worker }) => worker.filter((w) => BERJALAN.includes(w.keadaan)).map((w) => `- ${w.id}, ${w.fitur} (${nama}): ${w.status}`));
-  return ["YANG BARU", bagian.join("\n\n") || "Ada pertanyaan atau hambatan yang sudah terjawab. Tidak ada hal baru.", `Masih berjalan (${jalan.length})`, ...jalan].join("\n");
+  }).join("\n\n");
 }
