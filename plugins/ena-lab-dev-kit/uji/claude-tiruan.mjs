@@ -102,6 +102,8 @@ else if (arg.includes("--bg")) {
   const s = { ...(lama || { id: randomUUID().slice(0, 8), cwd: process.cwd(), kind: "background", akun: AKUN, sessionId: randomUUID(), name: nilai("--name") }), state: "working" };
   simpan(s);
   fs.appendFileSync(path.join(RUANG, "panggilan.txt"), `${lama ? "lanjut" : "mulai"} ${s.name} ${arg.join(" ")}\n`);
-  spawn(process.execPath, [import.meta.filename, "__kerja", s.id, arg.at(-1)], { cwd: s.cwd, detached: true, stdio: ["ignore", "ignore", fs.openSync(path.join(RUANG, "galat.txt"), "a")] }).unref();
+  // File cepat meniru worker yang melapor selesai sebelum perintah pembukanya kembali.
+  if (lama && fs.existsSync(path.join(RUANG, "cepat"))) kerja(s.id, arg.at(-1));
+  else spawn(process.execPath, [import.meta.filename, "__kerja", s.id, arg.at(-1)], { cwd: s.cwd, detached: true, stdio: ["ignore", "ignore", fs.openSync(path.join(RUANG, "galat.txt"), "a")] }).unref();
   console.log(`backgrounded · ${s.id} · ${s.name}`);
 }

@@ -1,5 +1,6 @@
 // Memberi pekerjaan ke worker: seluruh fitur, satu PR, atau satu temuan, di project mana pun yang sudah dikenal.
 // Dipakai koordinasi.mjs saat pengguna mengetik perintahnya, dan tugaskan.mjs saat Claude di sesi koordinator menjalankan permintaannya.
+import { catatWawancara, syaratTerbuka } from "./sesi-wawancara.mjs";
 import { pakaiKumpul } from "./alur.mjs";
 import { identitas } from "./dokumen.mjs";
 import { catatRiwayat } from "./kemajuan.mjs";
@@ -41,6 +42,8 @@ function akunWorker(lama, fitur) {
   return lingkungan;
 }
 
+const TERPENUHI = "--syarat-terpenuhi";
+
 // PR yang disebut harus bisa dimulai sekarang, supaya permintaannya tidak menunggu diam-diam.
 function periksaPr(s, fitur, id, sudah, bekasWorker) {
   const p = pilihPr(s.pr, id);
@@ -58,7 +61,9 @@ function periksaPr(s, fitur, id, sudah, bekasWorker) {
 }
 
 // kata: "[project] <fitur> [PR]" atau "[project] <temuan>". arahan: kesepakatan dari percakapan yang tidak tertulis di dokumen mana pun.
-export async function mulaiKoordinasi(kata, { arahan = null } = {}) {
+// --syarat-terpenuhi: pengguna sudah memastikan syarat mulai yang dilaporkan pewawancara.
+export async function mulaiKoordinasi(kataAsli, { arahan = null } = {}) {
+  const kata = kataAsli.filter((k) => k !== TERPENUHI);
   const sini = folderIniProyek(process.cwd());
   const { proyek, fitur, id, temuan } = cariPekerjaan(kata, sini && kenalkanProyek(sini).pusat);
   const { pusat } = proyek;
@@ -80,6 +85,10 @@ export async function mulaiKoordinasi(kata, { arahan = null } = {}) {
     }
     if (!bacaUrutan(asal, fitur)?.length) throw new Tolak("rencana.md belum punya tabel urutan PR, jadi pekerjaannya tidak bisa dibagi.");
   }
+  const syarat = temuan ? [] : syaratTerbuka(pusat, fitur);
+  if (syarat.length && !kataAsli.includes(TERPENUHI)) {
+    throw new Tolak(`${fitur} belum boleh dimulai. Menurut wawancaranya, ini harus sudah terpenuhi dan tidak bisa diperiksa skrip:\n${syarat.map((s) => `- ${s}`).join("\n")}\nTanyakan ke pengguna. Bila pengguna memastikan semuanya sudah terpenuhi, ulangi dengan tambahan ${TERPENUHI}.`);
+  }
   const { oleh, email } = identitas(asal);
   const jalur = temuan ? new Map([[temuan.repo, asal]]) : petaRepo(asal, bacaProfil(asal), fitur).jalur;
   if (!temuan) periksaPenyetuju(email, jalur);
@@ -94,6 +103,7 @@ export async function mulaiKoordinasi(kata, { arahan = null } = {}) {
     if (id) nomor = periksaPr(s, fitur, id, Boolean(lama?.aktif && lama.pr[id]), Boolean(lama?.pr[id]?.folder)).id;
   }
   const lingkungan = akunWorker(lama, fitur);
+  if (syarat.length) catatWawancara(pusat, fitur, { syaratTerpenuhi: new Date().toISOString() });
   const pertama = !lama?.aktif;
   // Tugas yang sudah selesai atau dihentikan di mode sebelumnya dilepas, supaya yang disebut lagi benar-benar dikerjakan.
   ubahKoordinasi(pusat, fitur, (d) => {

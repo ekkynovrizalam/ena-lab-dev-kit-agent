@@ -7,6 +7,7 @@ import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProf
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
 import { daftarFolder, folderFitur, samaRepo } from "./folder.mjs";
 import { namaDiPeta, repoTerkait } from "./pasangan.mjs";
+import { syaratTerbuka } from "./sesi-wawancara.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
 import { adalahTemuan, keadaan, semuaTemuan } from "./temuan.mjs";
@@ -102,32 +103,43 @@ function kartuFitur(fitur, repo, letak, sampai) {
   return kartu({ kolom, repo, fitur, id: sampai < 3 ? "Rencana" : "Fitur", isi: "", status, letak, buka: letak, aksi: belum?.g === 3 ? [catatan[3] || r.tahap === "review" ? "setujui" : "lanjutkan"] : [], tanpaSesi: !belum || (sampai === 3 && lolosGerbang3(letak, fitur, TANPA_PR)) }, r);
 }
 
+const adaDokumen = (letak, fitur) => fs.existsSync(path.join(letak, FOLDER_FITUR, fitur));
+// Folder yang memuat dokumen terbaru fitur ini. Fitur yang disusun di foldernya sendiri belum ada di folder utama, atau di sana masih versi lama.
+function letakDokumen(letak, fitur) {
+  const khusus = folderFitur(letak, fitur);
+  const calon = khusus && adaDokumen(khusus, fitur) ? khusus : null;
+  if (!adaDokumen(letak, fitur)) return calon ?? daftarFolder(letak).find((f) => adaDokumen(f.jalur, fitur))?.jalur ?? letak;
+  if (!calon) return letak;
+  const [baru, lama] = [calon, letak].map((j) => bacaPersetujuan(j, fitur).gerbang);
+  return !baru[1] || !baru[2] || baru[2].pada > (lama[2]?.pada ?? "") ? calon : letak;
+}
+
 export function susunPapan(akar, profil) {
   const { pusat, jalur } = repoPantauan(akar, profil);
   const namaPusat = pusat.profil.nama;
   const semua = [];
   const selesaiDibaca = new Set();
-  const adaDokumen = (letak, fitur) => fs.existsSync(path.join(letak, FOLDER_FITUR, fitur));
   const gabungan = [];
   for (const [nama, letak] of jalur) {
     for (const fitur of daftarFitur(letak)) {
-      const disalin = fs.existsSync(path.join(letak, FOLDER_FITUR, fitur, "sumber.json"));
-      const urutan = bacaUrutan(letak, fitur);
+      const dok = letakDokumen(letak, fitur);
+      const disalin = fs.existsSync(path.join(dok, FOLDER_FITUR, fitur, "sumber.json"));
+      const urutan = bacaUrutan(dok, fitur);
       // Fitur yang dokumennya ditulis di repo pasangan memakai nama repo menurut profil repo itu.
-      const peta = petaRepo(letak, bacaProfil(letak), fitur).jalur;
+      const peta = petaRepo(dok, bacaProfil(dok), fitur).jalur;
       const namaPapan = (repo) => [...jalur].find(([, l]) => peta.has(repo) && samaRepo(l, peta.get(repo)))?.[0] ?? namaDiPeta(jalur, repo);
       const pakaiUrutan = urutan?.length && !salahUrutan(urutan, [...jalur.keys(), ...peta.keys()]).length;
       if (pakaiUrutan) {
         if (selesaiDibaca.has(fitur)) continue;
         selesaiDibaca.add(fitur);
-        if (!disalin) semua.push(kartuFitur(fitur, nama, letak, 2));
-        const pr = statusUrutan(letak, bacaProfil(letak), fitur, urutan).pr.map((p) => ({ ...p, repo: namaPapan(p.repo) }));
-        semua.push(...pr.map((p) => kartuPr(fitur, p, jalur.get(p.repo))));
+        if (!disalin) semua.push(kartuFitur(fitur, nama, dok, 2));
+        const pr = statusUrutan(dok, bacaProfil(dok), fitur, urutan).pr.map((p) => ({ ...p, repo: namaPapan(p.repo) }));
+        semua.push(...pr.map((p) => kartuPr(fitur, p, p.repo === nama ? dok : jalur.get(p.repo))));
         gabungan.push(...pr.filter((p) => p.akhir && p.status === "siap").map((p) => ({ ...p, fitur })));
       } else if (!selesaiDibaca.has(fitur)) {
         // Catatan tanpa dokumen, misalnya dari worker temuan, tidak menjadi kartu kedua untuk fitur yang dokumennya ada di repo lain.
-        if (!adaDokumen(letak, fitur) && [...jalur.values()].some((l) => adaDokumen(l, fitur))) continue;
-        semua.push(kartuFitur(fitur, nama, letak, 3));
+        if (!adaDokumen(dok, fitur) && [...jalur.values()].some((l) => adaDokumen(l, fitur))) continue;
+        semua.push(kartuFitur(fitur, nama, dok, 3));
       }
     }
   }
@@ -162,6 +174,11 @@ export function susunPapan(akar, profil) {
   for (const w of koordinasi.worker) {
     const k = semua.find((x) => x.fitur === w.fitur && x.id === w.id);
     if (k) k.aksi = w.keadaan === "siap-manusia" && !adalahTemuan(w.id) ? ["setujui"] : [];
+  }
+  // Syarat mulai di luar tabel urutan PR dilaporkan pewawancara. Tanpa ini kartunya menulis "bisa dimulai".
+  for (const k of semua.filter((x) => x.kolom === "antre" && x.aksi?.length && !adalahTemuan(x.id))) {
+    const syarat = syaratTerbuka(pusat.jalur, k.fitur);
+    if (syarat.length) Object.assign(k, { aksi: [], status: `Belum boleh dimulai sebelum: ${syarat.join("; ")}` });
   }
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
   for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => !w.wawancara && w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {

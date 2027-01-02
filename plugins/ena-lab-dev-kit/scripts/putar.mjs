@@ -16,6 +16,7 @@ import { bacaUrutan, berkasPr, statusUrutan } from "./urutan.mjs";
 
 const MAKS_COBA = 3;
 const SUDAH_MATI = ["stopped", "failed", "done"];
+const TUNTAS = ["selesai", "siap-manusia"];
 
 const catat = (pusat, fitur, id, isi) => ubahKoordinasi(pusat, fitur, (d) => {
   d.pr[id] = { ...d.pr[id], ...isi };
@@ -49,12 +50,21 @@ function mulai(pusat, fitur, p, letak, folderLama) {
   return kabar.join("\n");
 }
 
-export function lanjutkan(pusat, fitur, id) {
-  const { pr: { [id]: tugas }, lingkungan } = bacaKoordinasi(pusat)[fitur];
-  pakaiLingkungan(lingkungan);
+// Dipanggil sambil memegang kunci "putar", supaya satu worker tidak dilanjutkan dua kali.
+// dari: keadaan yang dilihat pemanggil. Bila sementara itu worker sudah melapor, ia tidak dilanjutkan dan hasilnya null.
+export function lanjutkan(pusat, fitur, id, dari = null) {
+  const tugas = ubahKoordinasi(pusat, fitur, (d) => {
+    const t = d.pr[id];
+    if (TUNTAS.includes(t.keadaan) || (dari && t.keadaan !== dari)) return null;
+    // Ditulis sebelum sesinya dibuka. Bila ditulis sesudahnya, laporan selesai yang datang cepat tertimpa.
+    d.pr[id] = { ...t, keadaan: "jalan", sebab: null };
+    return t;
+  });
+  if (!tugas) return null;
+  pakaiLingkungan(bacaKoordinasi(pusat)[fitur].lingkungan);
   try {
     const w = lanjutkanPekerja(tugas, fitur, id, bacaProfil(tugas.folder));
-    catat(pusat, fitur, id, { ...w, sesi: w.sesi ?? tugas.sesi, keadaan: "jalan", sebab: null });
+    catat(pusat, fitur, id, { ...w, sesi: w.sesi ?? tugas.sesi });
     return `${id}: worker melanjutkan pekerjaannya.`;
   } catch (e) {
     catat(pusat, fitur, id, { keadaan: "gagal-mulai", sebab: e.message });
@@ -94,23 +104,30 @@ function satuPutaran(pusat, fitur, ulangi) {
     const milik = s.pr.filter((p) => p.repo === repo);
     if (!milik.length) continue;
     const tugas = () => Object.entries(bacaKoordinasi(pusat)[fitur].pr).filter(([, t]) => t.repo === repo);
-    for (const [id, t] of tugas()) {
+    for (const [id] of tugas()) {
+      // Dibaca lagi untuk setiap worker, karena melanjutkan worker sebelumnya bisa memakan beberapa detik.
+      let t = bacaKoordinasi(pusat)[fitur].pr[id];
+      // Bagiannya sudah digabung dan sesinya sudah berhenti, tetapi masih tercatat jalan. Cukup dibetulkan, tidak dilanjutkan.
+      if (t.keadaan === "jalan" && sesi && t.idLatar && SUDAH_MATI.includes(sesi.find((x) => x.id === t.idLatar)?.state ?? "stopped") && milik.find((p) => p.id === id)?.status === "digabung") {
+        catat(pusat, fitur, id, { keadaan: "selesai", perluDilihat: null, izin: null, selesai: t.selesai ?? new Date().toISOString() });
+        t = bacaKoordinasi(pusat)[fitur].pr[id];
+      }
       // Pertanyaannya sudah dijawab, tetapi worker belum sempat dilanjutkan.
-      if (t.keadaan === "bertanya" && !bacaKoordinasi(pusat)[fitur].tanya.some((q) => q.pr === id && !q.jawaban)) kabar.push(lanjutkan(pusat, fitur, id));
+      if (t.keadaan === "bertanya" && !bacaKoordinasi(pusat)[fitur].tanya.some((q) => q.pr === id && !q.jawaban)) kabar.push(lanjutkan(pusat, fitur, id, t.keadaan));
       // Sesi yang sudah selesai ditutup, supaya foldernya bisa dipakai PR berikutnya.
-      if (["selesai", "siap-manusia"].includes(t.keadaan) && t.idLatar && !t.ditutup && !sesiLainDiFolder(t.folder, null)) {
+      if (TUNTAS.includes(t.keadaan) && t.idLatar && !t.ditutup && !sesiLainDiFolder(t.folder, null)) {
         hentikanPekerja(t);
         catat(pusat, fitur, id, { ditutup: true });
       }
       // PR yang harus digabung lebih dulu sudah masuk, jadi worker tinggal mengulang langkah terakhirnya.
-      if (t.keadaan === "menunggu-gabung" && !milik.find((p) => p.id === id)?.tungguGabung.length) kabar.push(lanjutkan(pusat, fitur, id));
+      if (t.keadaan === "menunggu-gabung" && !milik.find((p) => p.id === id)?.tungguGabung.length) kabar.push(lanjutkan(pusat, fitur, id, t.keadaan));
       if (t.keadaan === "jalan" && sesi && t.idLatar) {
         const kini = sesi.find((x) => x.id === t.idLatar);
         catat(pusat, fitur, id, { sesi: kini?.sessionId ?? t.sesi, perluDilihat: kini?.state === "blocked" ? kini.waitingFor ?? "menunggu masukan" : null, ...(kini?.state === "blocked" ? {} : { izin: null }) });
         if (kini && !SUDAH_MATI.includes(kini.state)) continue;
         if ((t.coba ?? 1) < MAKS_COBA) {
           catat(pusat, fitur, id, { coba: (t.coba ?? 1) + 1 });
-          kabar.push(lanjutkan(pusat, fitur, id));
+          kabar.push(lanjutkan(pusat, fitur, id, t.keadaan));
         } else {
           tambahTanya(pusat, fitur, {
             pr: id, jenis: "gagal", isi: `Worker ${id} berhenti ${MAKS_COBA} kali tanpa menyelesaikan pekerjaannya.`,
@@ -147,5 +164,5 @@ function satuPutaran(pusat, fitur, ulangi) {
       kabar.push(mulai(pusat, fitur, berikut, letak, folder));
     }
   }
-  return kabar;
+  return kabar.filter(Boolean);
 }

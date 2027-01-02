@@ -54,6 +54,12 @@ export function tandaiMenunggu(akar, sesi) {
   return s.fitur;
 }
 
+// Syarat mulai yang tidak bisa dibaca skrip, misalnya fitur lain harus sudah rilis. Dilaporkan pewawancara, dan berlaku sampai pengguna memastikannya.
+export function syaratTerbuka(pusat, fitur) {
+  const w = bacaWawancara(pusat)[fitur];
+  return w?.selesai && !w.syaratTerpenuhi ? w.syarat ?? [] : [];
+}
+
 const samaFolder = (a, b) => fs.existsSync(a) && jalurNyata(a) === jalurNyata(b);
 // Wawancara lain yang belum selesai di folder yang sama.
 export const wawancaraSefolder = (pusat, fitur, akar) => Object.entries(bacaWawancara(pusat)).filter(([f, w]) => f !== fitur && !w.selesai && !w.dibatalkan && samaFolder(w.folder, akar)).map(([f]) => f);

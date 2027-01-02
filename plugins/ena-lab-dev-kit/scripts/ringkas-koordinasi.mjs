@@ -2,7 +2,7 @@
 import path from "node:path";
 import { dasarKerja } from "./dasar-kerja.mjs";
 import { kutip } from "./folder.mjs";
-import { ID_WAWANCARA, daftarWawancara, sesiMati } from "./sesi-wawancara.mjs";
+import { ID_WAWANCARA, daftarWawancara, sesiMati, syaratTerbuka } from "./sesi-wawancara.mjs";
 import { JENIS_TANYA, bacaKoordinasi, tanyaTerbuka } from "./koordinasi-data.mjs";
 
 const TULISAN = {
@@ -39,9 +39,10 @@ export function ringkasKoordinasi(pusat) {
   }
   // Wawancara yang selesai masih ditampilkan sehari, supaya koordinator sempat menawarkan langkah berikutnya.
   for (const w of daftarWawancara(pusat).filter((x) => !x.selesai || Date.now() - Date.parse(x.selesai) < 86400000)) {
+    const syarat = syaratTerbuka(pusat, w.fitur);
     // Sesi yang mati tidak bisa menerima jawaban, jadi tidak dihitung sebagai hal yang perlu dijawab dan tidak diberi perintah attach.
     const mati = sesiMati(w), lihat = w.keadaan === "selesai" || mati ? null : `${awalanAkun(w)}claude attach ${w.idLatar}`;
-    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: STATUS_WAWANCARA[w.keadaan], folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: mati ? null : w.idLatar, minta: { disebut: true, oleh: null, arahan: w.arahan ?? null }, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
+    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: syarat.length ? `rencana sudah disetujui, tetapi belum boleh dimulai sebelum: ${syarat.join("; ")}` : STATUS_WAWANCARA[w.keadaan], syarat, laporan: w.laporan ?? null, folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: mati ? null : w.idLatar, minta: { disebut: true, oleh: null, arahan: w.arahan ?? null }, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
     if (w.keadaan === "menunggu") perlu.push({ fitur: w.fitur, pr: ID_WAWANCARA, wawancara: true, sesi: true, judul: "Wawancara menunggu jawabanmu", isi: `Tahap ${w.tahap} untuk ${w.fitur}. Jawab di sesinya.`, perintah: lihat });
   }
   return { worker, perlu };

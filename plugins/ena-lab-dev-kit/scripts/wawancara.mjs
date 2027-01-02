@@ -1,6 +1,8 @@
 // Sesi wawancara untuk kebutuhan, analisis, dan rencana, terpisah dari koordinator supaya tidak tercampur kabar worker.
 //   node wawancara.mjs [project] <fitur> [--tahap <tahap>] [--repo <nama repo>] [--arahan "<yang sudah disampaikan pengguna>"]
 //       dijalankan koordinator: membuka sesinya di folder khusus fitur itu, atau menyebutkan yang sudah terbuka
+//   node wawancara.mjs --lapor <fitur> --isi "<hasilnya>" [--syarat "<syarat mulai>"]...
+//       dijalankan di sesi pewawancara setelah gerbang 2: laporannya dibaca Om Koor, dan syaratnya menahan penyerahan ke worker
 //   node wawancara.mjs --batal [project] <fitur>
 //       menutup sesinya dan mengeluarkannya dari daftar. Dokumen, folder, branch, dan percakapannya tidak dihapus
 //   node wawancara.mjs --baca <fitur> [--tahap <tahap>]
@@ -13,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { folderWawancara, pegangKunci } from "./folder.mjs";
 import { folderUntukWawancara } from "./folder-wawancara.mjs";
 import { lingkunganPanel } from "./herdr.mjs";
+import { lapor } from "./lapor-wawancara.mjs";
 import { TANPA_PR, bacaKemajuan, catatRiwayat, sesiTerakhir, tulisSesi, ubahKemajuan } from "./kemajuan.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { FOLDER_FITUR, Tolak, akarRepo, bacaProfil, fileBerisi, jalankan, periksaNamaFitur, statusGerbang, wajibProfil } from "./lib.mjs";
@@ -33,11 +36,12 @@ const MATI = ["stopped", "failed"];
 
 function urai(arg) {
   const kata = [];
-  const opsi = { baca: false, batal: false, panel: false, hook: false };
+  const opsi = { baca: false, batal: false, lapor: false, syarat: [], panel: false, hook: false };
   for (let i = 0; i < arg.length; i++) {
     if (!arg[i].startsWith("--")) kata.push(arg[i]);
-    else if (["--baca", "--batal", "--panel", "--hook"].includes(arg[i])) opsi[arg[i].slice(2)] = true;
-    else if (["--tahap", "--repo", "--arahan"].includes(arg[i]) && arg[i + 1]) opsi[arg[i].slice(2)] = arg[++i];
+    else if (["--baca", "--batal", "--lapor", "--panel", "--hook"].includes(arg[i])) opsi[arg[i].slice(2)] = true;
+    else if (arg[i] === "--syarat" && arg[i + 1]) opsi.syarat.push(arg[++i]);
+    else if (["--tahap", "--repo", "--arahan", "--isi"].includes(arg[i]) && arg[i + 1]) opsi[arg[i].slice(2)] = arg[++i];
     else throw new Tolak(`Isian "${arg[i]}" tidak dikenal. Yang boleh: --tahap, --repo, dan --arahan.`);
   }
   if (kata.length < 1 || kata.length > 2) throw new Tolak("Sebutkan projectnya bila perlu, lalu nama fiturnya.");
@@ -105,7 +109,7 @@ function baca({ fitur, tahap: diminta, hook }) {
   const lanjut = {
     kebutuhan: `Setelah kebutuhannya disepakati, langsung lanjutkan ke analisis: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap analisis. Pengguna tidak perlu mengetik apa pun.`,
     analisis: `Setelah selesai, minta pengguna membaca dokumennya, lalu mengetik /ena-lab-dev-kit:setujui 1 ${fitur} di sesi ini. Begitu berhasil, langsung lanjutkan: node "${fileURLToPath(import.meta.url)}" --baca ${fitur} --tahap rencana`,
-    rencana: `Setelah selesai, minta pengguna mengetik /ena-lab-dev-kit:setujui 2 ${fitur} di sesi ini. Begitu berhasil, tugasmu selesai: katakan bahwa pengguna bisa kembali ke Om Koor untuk menyerahkannya ke worker. Jangan menyuruhnya mengetik bangun.`,
+    rencana: `Setelah selesai, minta pengguna mengetik /ena-lab-dev-kit:setujui 2 ${fitur} di sesi ini. Begitu berhasil, laporkan sendiri ke Om Koor dengan perintah LAPOR KE OM KOOR dari hasil skripnya, lalu beri tahu pengguna isinya. Jangan meminta pengguna membawa pesan ke Om Koor, dan jangan mengirim pesan ke sesi lain. Jangan menyuruhnya mengetik bangun.`,
   }[tahap];
   const teks = petunjuk(tahap, fitur);
   console.log([
@@ -194,5 +198,5 @@ function batal({ fitur, namaProyek }) {
 
 jalankan(() => {
   const minta = urai(process.argv.slice(2));
-  return minta.baca ? baca(minta) : minta.batal ? batal(minta) : buka(minta);
+  return minta.baca ? baca(minta) : minta.lapor ? lapor(minta) : minta.batal ? batal(minta) : buka(minta);
 });

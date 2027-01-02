@@ -41,6 +41,7 @@ export function teksRincian({ nama, pusat }, cari) {
     return [
       `## ${t.id}, ${t.fitur} (${nama})`,
       ringkas,
+      ...(t.id === "Wawancara" && t.laporan ? [`Laporan pewawancara: ${t.laporan}`] : []),
       ...(sesi ? [`Tahap ${sesi.tahap}, terakhir aktif ${jam(sesi.terakhir)}`] : []),
       ...keadaanFolder(t.folder),
       ...(langkah.length ? [`Langkah:\n${tulisLangkah(langkah)}`] : []),

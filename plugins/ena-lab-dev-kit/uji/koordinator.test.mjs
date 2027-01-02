@@ -7,6 +7,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { dasarKerja } from "../scripts/dasar-kerja.mjs";
 import { ringkasKoordinasi } from "../scripts/ringkas-koordinasi.mjs";
+import { catatWawancara, syaratTerbuka } from "../scripts/sesi-wawancara.mjs";
 import { FITUR, SKRIP, URUTAN, baca, daftarPr, g, hook, isiGerbang1, pasangan, sepertiGithub, setujui, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
@@ -144,7 +145,13 @@ test("temuan dikerjakan worker di repo yang benar, tanpa menyalakan PR lain", as
 });
 
 test("satu PR dari fitur yang dokumennya di frontend bisa dimulai dari folder mana pun", async () => {
-  const r = ketik(luar, "koordinasi", `ingram ${FITUR} fe-1`);
+  // Syarat mulai yang dilaporkan pewawancara menahan penyerahan sampai pengguna memastikannya.
+  catatWawancara(be, FITUR, { folder: fe, selesai: new Date().toISOString(), syarat: ["fitur lain sudah rilis"] });
+  assert.match(ketik(luar, "koordinasi", `ingram ${FITUR} fe-1`), /DITOLAK[\s\S]*belum boleh dimulai[\s\S]*- fitur lain sudah rilis/);
+  assert.equal(catatan(be).pr["FE-1"], undefined);
+  const r = ketik(luar, "koordinasi", `ingram ${FITUR} fe-1 --syarat-terpenuhi`);
+  assert.deepEqual(syaratTerbuka(be, FITUR), []);
+  catatWawancara(be, FITUR, null);
   assert.match(r, /hanya FE-1 \(INGRAM\)[\s\S]*FE-1 Layar: worker mulai/);
   await tunggu(be, "FE-1", "selesai");
   await tidur(1500);

@@ -374,12 +374,12 @@ function periksaTugaskan(teks) {
   const seg = segmen.length === 1 && !dalam.length ? segmen[0] : [];
   if (nama(seg[0] ?? "") !== "node" || path.basename(seg[1] ?? "") !== "tugaskan.mjs") tolakHook("Jalankan tugaskan.mjs sendiri, tanpa digabung dengan perintah lain.");
   const letak = seg.indexOf("--arahan");
-  const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1));
+  const kata = seg.slice(2).filter((_, i) => letak === -1 || (i + 2 !== letak && i + 2 !== letak + 1)).filter((k) => k !== "--syarat-terpenuhi");
   if (!sudahDisebut(koordinator, kata)) tanyaHook(`Om Koor ingin menyerahkan ${kata.join(" ")} ke worker. Worker boleh commit dan push di branch-nya sendiri, dan bagian yang lolos bisa digabung ke branch fitur atau dibuatkan pull request. Branch utama tetap kamu yang menggabungkan.`);
 }
 periksaTugaskan(String(masukan.command ?? ""));
-// Membuka sesi pewawancara juga hanya dari koordinator. Di sesi pewawancara sendiri skripnya dipakai dengan --baca.
-if (/wawancara\.mjs["']?\s+(?!--baca\b)\S/.test(String(masukan.command ?? "")) && /(^|[;&|]\s*)node\s/.test(String(masukan.command)) && !bacaKoordinator(sesi)) {
+// Membuka sesi pewawancara juga hanya dari koordinator. Di sesi pewawancara sendiri skripnya dipakai dengan --baca dan --lapor.
+if (/wawancara\.mjs["']?\s+(?!--(baca|lapor)\b)\S/.test(String(masukan.command ?? "")) && /(^|[;&|]\s*)node\s/.test(String(masukan.command)) && !bacaKoordinator(sesi)) {
   tolakHook("Sesi wawancara hanya bisa dibuka dari sesi koordinator. Minta pengguna mengetik /ena-lab-dev-kit:koordinasi di sesi ini, atau mengetik /ena-lab-dev-kit:kebutuhan <nama-fitur> untuk mengerjakannya di sini.");
 }
 const hasil = periksaTeks(String(masukan.command ?? ""), cwd);

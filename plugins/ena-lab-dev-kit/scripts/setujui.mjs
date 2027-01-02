@@ -20,6 +20,7 @@ import { letakHasil } from "./hasil-pr.mjs";
 import { belumDicoba } from "./jenis-uji.mjs";
 import { bacaWawancara, catatWawancara, lepaskanFolder, periksaCabang } from "./sesi-wawancara.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
+import { caraLapor } from "./lapor-wawancara.mjs";
 import { siapkanPr } from "./siapkan-pr.mjs";
 import { jelaskan, periksaPerubahan } from "./ukuran.mjs";
 import { temuanBranchIni } from "./cabang-temuan.mjs";
@@ -218,7 +219,8 @@ jalankan(async () => {
   });
   console.log(`BERHASIL: Gerbang ${g} (${NAMA_GERBANG[g]}) untuk ${fitur}${pr ? ` ${pr.id}` : ""} disetujui oleh ${oleh}.`);
   if (catatanDokumen) console.log(catatanDokumen);
-  if (diwawancarai) catatWawancara(pusat, fitur, { dibatalkan: null, selesai: gerbang === 2 ? pada : null, ...(gerbang === 1 ? { cabang: branch } : {}) });
+  if (diwawancarai) catatWawancara(pusat, fitur, { dibatalkan: null, selesai: gerbang === 2 ? pada : null, laporan: null, syarat: [], syaratTerpenuhi: null, ...(gerbang === 1 ? { cabang: branch } : {}) });
+  if (diwawancarai && gerbang === 2) console.log(caraLapor(fitur));
   if (dibuka.length) console.log(`Gerbang ${dibuka.join(", ")} perlu disetujui ulang.`);
   console.log(`Commit dokumen: ${git(["rev-parse", "--short", "HEAD"], akar).trim()} di branch ${branch}`);
   kirimDokumen(akar, profil, branch);

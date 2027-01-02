@@ -167,7 +167,7 @@ Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut
 1. Claude di sesi itu membaca draf yang ada, lalu menyiapkan pertanyaan. Di Herdr barisnya bernama "Wawancara susun-beranda", dengan tanda "giliranmu" saat menunggu jawabanmu. Klik, lalu jawab di sana. Tanpa Herdr, tempel perintah `claude attach` yang ditampilkan Om Koor.
 2. Kebutuhan dan analisis ditulis di branch yang sedang terbuka di repo itu, misalnya `development`. Branch fitur baru dibuat saat kamu mengetik `setujui 1`.
 3. `setujui 1`, `setujui 2`, dan `lihat` diketik di sesi wawancara itu. Tahap berikutnya berjalan sendiri.
-4. Setelah `setujui 2`, kembali ke Om Koor dan minta PR-nya diserahkan ke worker.
+4. Setelah `setujui 2`, pewawancara melapor sendiri ke Om Koor, jadi kamu tidak perlu membawa pesan apa pun. Kapan pun siap, minta Om Koor menyerahkannya ke worker. Bila ada syarat yang tidak bisa diperiksa skrip, misalnya fitur lain harus sudah rilis, penyerahannya ditahan sampai kamu bilang syaratnya sudah terpenuhi.
 
 Untuk berhenti sementara, ketik `/stop` di sesi wawancara itu, atau `claude stop <nomor sesi>` di terminal. `/exit` hanya melepas tampilannya, dan sesinya tetap menunggu. Setelah ditutup, tandanya menjadi "belum selesai, sesi ditutup" dan tidak lagi dihitung di "Putusan". Lanjutkan kapan saja dengan tombol "Lanjutkan" atau lewat Om Koor.
 

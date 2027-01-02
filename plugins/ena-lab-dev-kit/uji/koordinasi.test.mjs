@@ -1,10 +1,11 @@
 // Mode koordinasi, dengan pengganti perintah claude yang meniru sesi latar.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { pegangKunci } from "../scripts/folder.mjs";
 import { FITUR, PROFIL, SKRIP, URUTAN, baca, daftarPr, g, hook, isiGerbang1, pasangan, perintah, repo, sepertiGithub, setujui, siapDiInduk, skrip, tulis, wajibBerhasil } from "./bantu.mjs";
 
 const D = `docs/fitur/${FITUR}`;
@@ -98,6 +99,51 @@ test("workerPerRepo 2: PR dengan file berbeda berjalan bersamaan, yang filenya s
   await tunggu(akar, (d) => ["BE-1", "BE-2"].every((id) => d.pr[id]?.keadaan === "selesai"), ruang);
   // Gabungan yang belakangan tetap memuat hasil yang lebih dulu.
   assert.match(g(akar, "ls-tree", "-r", "--name-only", `feat/${FITUR}`), /src\/satu\.js\nsrc\/tiga\.js/);
+});
+
+const BERTANYA = { "BE-1": { file: { "src/satu.js": "1\n" }, tanya: ["gagal", "--isi", "Lanjut", "--pilihan", "Ya", "--pilihan", "Tidak", "--boleh", "1"] }, "BE-2": { file: { "src/dua.js": "2\n" } } };
+const dilanjutkan = (ruang) => baca(ruang, "panggilan.txt").split("\n").filter((b) => b.startsWith(`lanjut ${FITUR}-BE-1 `)).length;
+
+test("jawaban menunggu putaran yang sedang berjalan, dan workernya dilanjutkan sekali saja", async () => {
+  const akar = satuRepo(DUA);
+  const ruang = siapkanClaude(BERTANYA);
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "bertanya", ruang);
+  await tidur(1500);
+  // Test ini berperan sebagai putaran lain yang sedang berjalan.
+  const lepas = pegangKunci(akar, "putar");
+  const jalankan = (...a) => new Promise((r) => spawn(process.execPath, [path.join(SKRIP, "koordinasi.mjs"), ...a], { cwd: akar, stdio: "ignore" }).on("close", r));
+  const jawaban = jalankan("jawab", "T1", "1");
+  await tidur(1500);
+  try {
+    assert.equal(catatan(akar).tanya[0].jawaban, undefined);
+    assert.equal(dilanjutkan(ruang), 0);
+  } finally {
+    lepas();
+  }
+  assert.deepEqual(await Promise.all([jawaban, jalankan("putar", FITUR), jalankan("putar", FITUR)]), [0, 0, 0]);
+  await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "selesai", ruang);
+  assert.equal(dilanjutkan(ruang), 1);
+});
+
+test("laporan selesai yang datang cepat tidak tertimpa, dan catatan yang telanjur salah dibetulkan", async () => {
+  const akar = satuRepo(DUA);
+  const ruang = siapkanClaude(BERTANYA);
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "bertanya", ruang);
+  await tidur(1500);
+  tulis(ruang, "cepat", "");
+  wajibBerhasil(koordinasi(akar, "jawab", "T1", "1"));
+  assert.equal(catatan(akar).pr["BE-1"].keadaan, "selesai");
+  await tunggu(akar, (d) => d.pr["BE-1"].ditutup && d.pr["BE-2"]?.ditutup, ruang);
+  // Catatan dari versi lama: sudah digabung, tetapi masih tertulis jalan.
+  const file = ".git/dev-kit/koordinasi.json", isi = JSON.parse(baca(akar, file));
+  Object.assign(isi[FITUR].pr["BE-1"], { keadaan: "jalan", ditutup: false });
+  tulis(akar, file, JSON.stringify(isi));
+  const sebelum = dilanjutkan(ruang);
+  wajibBerhasil(koordinasi(akar, "putar", FITUR));
+  const t = catatan(akar).pr["BE-1"];
+  assert.deepEqual([t.keadaan, t.ditutup, dilanjutkan(ruang)], ["selesai", true, sebelum]);
 });
 
 for (const remote of [false, true]) test(`hasil worker lain yang masuk saat test berjalan tidak tertimpa, ${remote ? "dengan" : "tanpa"} server`, async () => {

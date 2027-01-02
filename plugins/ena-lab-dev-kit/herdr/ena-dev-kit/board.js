@@ -113,7 +113,7 @@ export default class Board extends View {
         .children(/^T-/.test(w.id) || !w.folder ? [] : [h_flex().child(tombol("buka-dokumen", "Buka dokumen", (_e, cx) => this.jalankan(p)("lihat.mjs", [w.fitur, "--buka"], cx, w.folder)))])];
     return [
       ...atas,
-      ...(w.wawancara ? [] : [bagian("Laporan terakhir", null), kartu(`laporan ${w.id}`, div().text_size(12.5)).child(w.laporan ?? "Belum ada laporan dari worker.")]),
+      ...(w.wawancara && !w.laporan ? [] : [bagian("Laporan terakhir", null), kartu(`laporan ${w.id}`, div().text_size(12.5)).child(w.laporan ?? "Belum ada laporan dari worker.")]),
       bagian("Perjalanan", isi.length),
       ...(isi.length ? isi.map((r, i) => v_flex().id(`r-${i}`).gap(4).pl(12).py(6).border_l(2).border_color(t.border)
         .child(h_flex().gap(8).items_center().child(kecil(jam(r.pada)).text_color(t.muted)).child(tag(...kejadian(r)))).child(div().text_size(12).child(r.teks))) : [kecil("Belum ada kejadian yang tercatat.").text_color(t.muted)]),
@@ -127,7 +127,7 @@ export default class Board extends View {
     if (this.bab === "riwayat") return this.riwayat(p, w);
     if (w.wawancara) return [
       v_flex().gap(8).pb(2).child(div().text_size(24).font_semibold().child(w.fitur)).child(h_flex().gap(8).child(tag(`${teks} ${lalu(w.pada)}`, warna)).child(kecil(`${w.isi}, ${w.repo}`).text_color(t.muted)))
-        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta Om Koor menyerahkannya ke worker." : bisaDilanjutkan(w) ? "Sesinya sudah ditutup. Dokumen dan percakapannya masih ada, jadi bisa dilanjutkan kapan saja."
+        .child(div().text_size(13).child(selesai ? w.syarat?.length ? `Rencananya sudah disetujui, tetapi belum boleh dimulai sebelum: ${w.syarat.join("; ")}. Bila sudah terpenuhi, beri tahu Om Koor.` : "Rencananya sudah disetujui. Minta Om Koor menyerahkannya ke worker." : bisaDilanjutkan(w) ? "Sesinya sudah ditutup. Dokumen dan percakapannya masih ada, jadi bisa dilanjutkan kapan saja."
           : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat. Untuk menutup sesinya ketik /stop, karena /exit hanya melepas tampilannya.")),
       ...tanya,
       ...(bisaDilanjutkan(w) ? [h_flex().child(tombol("lanjut-sesi", "Lanjutkan", () => bukaWorker(p, w, { lanjut: true }), { utama: true }))] : w.idLatar ? [h_flex().child(tombol("buka-sesi", "Buka sesi", () => bukaWorker(p, w)))] : []),

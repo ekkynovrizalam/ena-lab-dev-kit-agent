@@ -2,7 +2,7 @@
 //   node tugaskan.mjs [project] <fitur>                 seluruh fitur
 //   node tugaskan.mjs [project] <fitur> <PR>            satu PR
 //   node tugaskan.mjs [project] <temuan>                satu temuan
-//   Tambahan: --arahan "<kesepakatan dengan pengguna yang belum tertulis di dokumen>"
+//   Tambahan: --arahan "<kesepakatan dengan pengguna yang belum tertulis di dokumen>", dan --syarat-terpenuhi setelah pengguna memastikan syarat mulainya
 import { Tolak, jalankan } from "./lib.mjs";
 import { mulaiKoordinasi } from "./mulai-koordinasi.mjs";
 

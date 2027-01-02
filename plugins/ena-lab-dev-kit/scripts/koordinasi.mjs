@@ -3,6 +3,7 @@
 //   node koordinasi.mjs mulai [project] <fitur> [PR] | mulai <temuan> | berhenti [fitur] | jawab [T1] <jawaban> | serahkan <fitur> [PR] | serahkan <temuan> | periksa <fitur> <PR> | sinkron <fitur> | putar <fitur>
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { pegangKunci } from "./folder.mjs";
 import { asli } from "./folder-kerja.mjs";
 import { catatRiwayat } from "./kemajuan.mjs";
 import { bacaKoordinasi, pusatKoordinasi, tanyaTerbuka, ubahKoordinasi } from "./koordinasi-data.mjs";
@@ -84,15 +85,25 @@ function jawab(akar, arg) {
   const pilih = /^\d$/.test(isi) ? Number(isi) : null;
   if (pilih !== null && !t.pilihan[pilih - 1]) throw new Tolak(`Pilihan ${pilih} tidak ada.\n${daftar}`);
   const jawaban = pilih ? t.pilihan[pilih - 1] : isi;
-  ubahKoordinasi(pusat, t.fitur, (d) => Object.assign(d.tanya.find((x) => x.nomor === t.nomor), { jawaban, pilih, dijawab: new Date().toISOString() }));
-  catatRiwayat(pusat, { fitur: t.fitur, pr: t.pr, teks: `${t.nomor} dijawab: ${jawaban}` });
-  console.log(`${t.nomor} dijawab: ${jawaban}`);
-  if (t.jenis === "gagal" && pilih && !t.boleh.includes(pilih)) {
-    ubahKoordinasi(pusat, t.fitur, (d) => { d.pr[t.pr].keadaan = "siap-manusia"; });
-    console.log(`${t.pr} dilepas dari worker.`);
-  } else {
-    ubahKoordinasi(pusat, t.fitur, (d) => { d.pr[t.pr].coba = 1; });
-    console.log(lanjutkan(pusat, t.fitur, t.pr));
+  // Worker lain yang berhenti pada saat yang sama juga memutar koordinasi. Tanpa kunci ini, worker yang dijawab dilanjutkan dua kali.
+  const lepas = pegangKunci(pusat, "putar");
+  try {
+    ubahKoordinasi(pusat, t.fitur, (d) => {
+      const q = d.tanya.find((x) => x.nomor === t.nomor);
+      if (q.jawaban) throw new Tolak(`${t.nomor} baru saja dijawab: ${q.jawaban}`);
+      Object.assign(q, { jawaban, pilih, dijawab: new Date().toISOString() });
+    });
+    catatRiwayat(pusat, { fitur: t.fitur, pr: t.pr, teks: `${t.nomor} dijawab: ${jawaban}` });
+    console.log(`${t.nomor} dijawab: ${jawaban}`);
+    if (t.jenis === "gagal" && pilih && !t.boleh.includes(pilih)) {
+      ubahKoordinasi(pusat, t.fitur, (d) => { d.pr[t.pr].keadaan = "siap-manusia"; });
+      console.log(`${t.pr} dilepas dari worker.`);
+    } else {
+      ubahKoordinasi(pusat, t.fitur, (d) => { d.pr[t.pr].coba = 1; });
+      console.log(lanjutkan(pusat, t.fitur, t.pr) ?? `${t.pr} sudah selesai, jadi tidak dilanjutkan lagi.`);
+    }
+  } finally {
+    lepas();
   }
   segarkanPapan(pusat, t.fitur);
 }

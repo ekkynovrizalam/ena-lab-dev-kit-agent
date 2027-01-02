@@ -19,7 +19,8 @@ const ketik = (cwd, nama, args, sesi = "k1") => {
 const semuaTeks = (r) => `${r.stdout}${r.stderr}`;
 const catatan = (pusat) => JSON.parse(baca(pusat, ".git/dev-kit/wawancara.json"));
 const panggilan = () => baca(ruang, "panggilan.txt").trim().split("\n");
-const { daftarWawancara } = await import("../scripts/sesi-wawancara.mjs");
+const { catatWawancara, daftarWawancara, syaratTerbuka } = await import("../scripts/sesi-wawancara.mjs");
+const { susunPapan } = await import("../scripts/papan.mjs");
 const { ringkasKoordinasi } = await import("../scripts/ringkas-koordinasi.mjs");
 const { susunTugas } = await import("../scripts/tugas.mjs");
 const keadaan = (pusat, fitur) => daftarWawancara(pusat).find((w) => w.fitur === fitur)?.keadaan;
@@ -229,7 +230,8 @@ test("dua fitur disetujui bergantian tanpa saling menunggu, lalu diserahkan dari
   for (const [f, j] of Object.entries(folder)) assert.match(ketik(j, "setujui", `1 ${f}`, `s-${f}`), /BERHASIL: Gerbang 1/);
   for (const [f, j] of Object.entries(folder)) {
     tulis(j, `docs/fitur/${f}/rencana.md`, `# Rencana\n\n${URUTAN}| FE-1 | ${nama} | Layar | KP-1 | - | - | - |\nMockup: tidak perlu, uji\n`);
-    assert.match(ketik(j, "setujui", `2 ${f}`, `s-${f}`), /BERHASIL: Gerbang 2/);
+    assert.match(semuaTeks(skrip(j, "wawancara.mjs", "--lapor", f, "--isi", "x")), /Laporan dikirim setelah rencananya disetujui/);
+    assert.match(ketik(j, "setujui", `2 ${f}`, `s-${f}`), /BERHASIL: Gerbang 2[\s\S]*LAPOR KE OM KOOR SEKARANG/);
     assert.equal(g(j, "branch", "--show-current"), `feat/${f}`);
     assert.equal(g(j, "ls-tree", "-r", "--name-only", "HEAD", "--", "docs/fitur").includes(Object.keys(folder).find((x) => x !== f)), false);
   }
@@ -237,6 +239,24 @@ test("dua fitur disetujui bergantian tanpa saling menunggu, lalu diserahkan dari
   // Diketik di folder utama, pengguna diarahkan ke folder fiturnya.
   const arah = ketik(fe, "bangun", DUA, "u1");
   assert.ok(arah.includes("disusun di foldernya sendiri") && arah.includes(`-rencana-${DUA}`), arah);
+  // Papan membaca folder fitur itu, bukan folder utama yang belum memuat dokumennya.
+  const induk = susunPapan(be, JSON.parse(baca(be, ".claude/dev-kit.json"))).kartu.find((k) => k.fitur === DUA && k.id === "Rencana");
+  assert.deepEqual([induk?.status, fs.realpathSync(induk.letak)], ["Kebutuhan dan rencana disetujui", fs.realpathSync(folder[DUA])]);
+  // Pewawancara melapor sendiri. Syarat di luar tabel PR menahan papan dan penyerahannya sampai pengguna memastikannya.
+  const kartu = () => susunPapan(be, JSON.parse(baca(be, ".claude/dev-kit.json"))).kartu.find((k) => k.fitur === DUA && k.id === "FE-1");
+  assert.ok(kartu().aksi.length > 0);
+  assert.match(skrip(folder[DUA], "wawancara.mjs", "--lapor", DUA, "--isi", "Satu PR", "--syarat", "fitur-layar sudah rilis", "--syarat", "angka lama dicatat").stdout, /TERLAPOR: fitur-dua, dengan 2 syarat/);
+  assert.deepEqual([kartu().aksi, kartu().status], [[], "Belum boleh dimulai sebelum: fitur-layar sudah rilis; angka lama dicatat"]);
+  assert.match(skrip(be, "kabar.mjs", "SATU", DUA).stdout, /belum boleh dimulai sebelum: fitur-layar sudah rilis[\s\S]*Laporan pewawancara: Satu PR/);
+  assert.match(semuaTeks(skrip(be, "tugaskan.mjs", "SATU", DUA)), /belum boleh dimulai[\s\S]*- angka lama dicatat[\s\S]*--syarat-terpenuhi/);
+  assert.equal(syaratTerbuka(be, DUA).length, 2);
+  // Hanya sesi koordinator yang menyerahkan, dan tanda itu tidak membuat fitur yang sudah disebut ditanya lagi.
+  const jaga = (command, session_id) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd: fe, session_id, tool_input: { command } });
+  hook("rekam.mjs", { hook_event_name: "UserPromptSubmit", session_id: "k1", cwd: be, prompt: `${DUA} syaratnya sudah terpenuhi` });
+  assert.equal(jaga(`node "/p/scripts/tugaskan.mjs" SATU ${DUA} --syarat-terpenuhi`, "k1"), "lolos");
+  assert.notEqual(jaga(`node "/p/scripts/wawancara.mjs" --lapor ${DUA} --isi "x"`, "biasa"), "deny");
+  catatWawancara(be, DUA, { syaratTerpenuhi: new Date().toISOString() });
+  assert.ok(kartu().aksi.length > 0);
   // Folder penyusun tidak memakai jatah folder worker.
   const { folderUntukPr } = await import("../scripts/folder-kerja.mjs");
   const { statusUrutan } = await import("../scripts/urutan.mjs");

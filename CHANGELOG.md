@@ -1,5 +1,18 @@
 # Catatan perubahan
 
+## 0.29.0
+
+Pewawancara melapor sendiri ke Om Koor. Kamu tidak lagi diminta membawa pesannya.
+
+- Setelah `setujui 2`, hasil wawancara dicatat lewat skrip dan langsung terbaca Om Koor, papan, dan tab Riwayat. Om Koor tetap diam sampai kamu bertanya
+- Syarat mulai yang tidak ada di tabel urutan PR, misalnya fitur lain harus sudah rilis, ikut dilaporkan. Papan menulis "Belum boleh dimulai sebelum ...", bukan "bisa dimulai"
+- Penyerahan ke worker ditahan sampai kamu bilang ke Om Koor bahwa syaratnya sudah terpenuhi. Cukup sekali untuk setiap fitur
+- Perbaikan: fitur yang disusun di foldernya sendiri kini tampil benar di papan. Sejak 0.28.0, rencana yang sudah disetujui di sana masih tertulis "Gerbang 1 belum disetujui" dan PR-nya tidak muncul
+- Perbaikan: worker yang sudah selesai tidak lagi tertinggal dengan tulisan "sedang bekerja". Sebelumnya, menjawab pertanyaan tepat saat worker lain berhenti bisa melanjutkan worker yang sama dua kali, dan laporan selesainya tertimpa. Catatan yang telanjur salah dibetulkan sendiri bila PR-nya sudah digabung
+- `bangun` yang diketik sendiri juga menyebutkan syarat itu sebelum kode ditulis
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui.
+
 ## 0.28.1
 
 Wawancara yang sesinya sudah ditutup tidak lagi tampak seperti sedang menunggu jawabanmu.

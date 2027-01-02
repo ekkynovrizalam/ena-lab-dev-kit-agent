@@ -9,7 +9,8 @@ import { folderBranch, pegangKunci } from "./folder.mjs";
 import { asalPr, kabarTertinggal, periksaDokumenBaru, wajibAdaDokumen } from "./siapkan-branch.mjs";
 import { branchPengumpul, branchTujuan, caraAmbilUtama, pakaiKumpul, tertinggalDariUtama, versiTerbaru } from "./alur.mjs";
 import { kerjakanTemuan, temuanBranchIni } from "./cabang-temuan.mjs";
-import { tugasFolderIni } from "./koordinasi-data.mjs";
+import { pusatKoordinasi, tugasFolderIni } from "./koordinasi-data.mjs";
+import { syaratTerbuka } from "./sesi-wawancara.mjs";
 import { adalahTemuan, keadaan, rapikanId, semuaTemuan, temuanMenahan, temuanMenahanRilis } from "./temuan.mjs";
 import { adaKodeBaru, ambilTerbaru, bacaAktif, branchSekarang, catatAktif, catatanGagalAmbil, prBranchIni } from "./pr-aktif.mjs";
 import { bacaUrutan, daftarStatus, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
@@ -165,6 +166,8 @@ jalankan(async () => {
   if (titipan.length) console.log(`Ditunggu repo lain, sampaikan ke pengguna:\n${titipan.map((t) => `- ${t.id} ${t.judul}. Kerjakan dengan: /ena-lab-dev-kit:bangun ${fitur} ${t.id}`).join("\n")}`);
   const rilis = temuanMenahanRilis(akar, temuan.daftar, fitur, dipilih.id).filter((t) => !titipan.includes(t));
   if (rilis.length) console.log(`MENAHAN PR AKHIR, bukan ${dipilih.id}:\n${rilis.map((t) => `- ${t.id} (${t.repo}) ${t.judul}. ${keadaan(t)}.${t.status === "selesai" ? "" : ` Bisa dikerjakan terpisah dengan: /ena-lab-dev-kit:koordinasi ${t.id}`}`).join("\n")}`);
+  const syarat = syaratTerbuka(pusatKoordinasi(akar, profil), fitur);
+  if (syarat.length) console.log(`SYARAT MULAI yang belum dipastikan. Tanyakan ke pengguna sebelum menulis kode:\n${syarat.map((x) => `- ${x}`).join("\n")}`);
   console.log(`PR yang dikerjakan: ${dipilih.id} ${dipilih.isi}`);
   if (dipilih.status === "disetujui") console.log(`${dipilih.id} sudah lolos gerbang 3 dan tinggal digabung di GitHub. Setelah digabung, ketik bangun lagi untuk PR berikutnya. Bila kodenya masih diubah, setujui 3 perlu diulang.`);
   if (dipilih.status === "disetujui" && !dipilih.akhir) {
