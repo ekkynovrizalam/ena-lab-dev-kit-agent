@@ -82,7 +82,7 @@ export const kejadian = (r) => KEJADIAN[r.jenis] ?? KEJADIAN[POLA.find(([, p]) =
 // Warna dan tulisan singkat untuk keadaan worker. Jingga berarti menunggu pengguna.
 export function keadaan(w) {
   if (w.dilihat) return ["minta izin", WARNA.jingga];
-  if (w.wawancara) return { menunggu: ["giliranmu", WARNA.jingga], terputus: ["terputus", WARNA.merah], selesai: ["rencana disetujui", WARNA.hijau] }[w.keadaan] ?? ["menyiapkan", WARNA.ungu];
+  if (w.wawancara) return { menunggu: ["giliranmu", WARNA.jingga], ditutup: ["belum selesai, sesi ditutup", WARNA.abu], terputus: ["terputus", WARNA.merah], selesai: ["rencana disetujui", WARNA.hijau] }[w.keadaan] ?? ["menyiapkan", WARNA.ungu];
   return {
     jalan: ["bekerja", WARNA.ungu], bertanya: ["putusan", WARNA.jingga], selesai: ["selesai", WARNA.hijau],
     "siap-manusia": [/^T-/.test(w.id) ? "tinggal gabung" : "gerbang 3", WARNA.jingga], disetujui: ["disetujui", WARNA.hijau], "menunggu-gabung": ["antre gabung", WARNA.abu],

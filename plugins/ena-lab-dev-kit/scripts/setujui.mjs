@@ -218,7 +218,7 @@ jalankan(async () => {
   });
   console.log(`BERHASIL: Gerbang ${g} (${NAMA_GERBANG[g]}) untuk ${fitur}${pr ? ` ${pr.id}` : ""} disetujui oleh ${oleh}.`);
   if (catatanDokumen) console.log(catatanDokumen);
-  if (diwawancarai) catatWawancara(pusat, fitur, { selesai: gerbang === 2 ? pada : null, ...(gerbang === 1 ? { cabang: branch } : {}) });
+  if (diwawancarai) catatWawancara(pusat, fitur, { dibatalkan: null, selesai: gerbang === 2 ? pada : null, ...(gerbang === 1 ? { cabang: branch } : {}) });
   if (dibuka.length) console.log(`Gerbang ${dibuka.join(", ")} perlu disetujui ulang.`);
   console.log(`Commit dokumen: ${git(["rev-parse", "--short", "HEAD"], akar).trim()} di branch ${branch}`);
   kirimDokumen(akar, profil, branch);

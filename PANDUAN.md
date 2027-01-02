@@ -169,6 +169,10 @@ Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut
 3. `setujui 1`, `setujui 2`, dan `lihat` diketik di sesi wawancara itu. Tahap berikutnya berjalan sendiri.
 4. Setelah `setujui 2`, kembali ke Om Koor dan minta PR-nya diserahkan ke worker.
 
+Untuk berhenti sementara, ketik `/stop` di sesi wawancara itu, atau `claude stop <nomor sesi>` di terminal. `/exit` hanya melepas tampilannya, dan sesinya tetap menunggu. Setelah ditutup, tandanya menjadi "belum selesai, sesi ditutup" dan tidak lagi dihitung di "Putusan". Lanjutkan kapan saja dengan tombol "Lanjutkan" atau lewat Om Koor.
+
+Bila fiturnya tidak jadi dikerjakan, tekan "Batalkan wawancara" di panel atau minta ke Om Koor. Wawancaranya keluar dari daftar, tetapi dokumen, folder, dan branch-nya tidak dihapus. Untuk memulainya lagi, minta Om Koor melanjutkan fitur itu.
+
 Beberapa fitur boleh diwawancarai bersamaan. Foldernya terpisah, jadi persetujuan satu fitur tidak menunggu dan tidak mengubah fitur lain.
 
 - Folder wawancara tidak dihitung dalam batas jumlah folder.
@@ -246,6 +250,7 @@ Jawab dengan nomor pilihan, `/ena-lab-dev-kit:jawab T1 2`, atau dengan kalimat, 
 - `/ena-lab-dev-kit:pantau` menampilkan "Perlu kamu jawab" dan keadaan setiap worker.
 - `claude attach <kode>` membuka percakapan worker. Kodenya ada di papan.
 - Izin yang ditanyakan dev-kit, misalnya membuka folder di luar repo, langsung ditolak untuk worker, lalu worker mencari cara lain. Izin yang diminta Claude Code sendiri tetap menunggu kamu. Isinya tampil di papan, dan kamu menjawabnya lewat `claude attach <kode>`.
+- Wawancara yang masih terbuka tidak ikut ditutup oleh `koordinasi berhenti`, tetapi disebutkan beserta cara menutupnya.
 - `/ena-lab-dev-kit:koordinasi berhenti` mematikan mode di project yang sedang dibuka, atau di semua project bila diketik dari folder lain. Tambahkan nama project atau fitur untuk menghentikan sebagian. Pekerjaan yang belum selesai tetap ada di foldernya, dan semua aturan biasa berlaku lagi.
 
 Model dan izin worker bisa diatur di profil: `"koordinasi": { "model": "sonnet", "izin": "auto" }`. Tanpa itu, worker memakai model bawaanmu dan mode otomatis.

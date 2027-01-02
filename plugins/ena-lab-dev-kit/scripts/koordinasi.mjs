@@ -12,6 +12,8 @@ import { lingkunganPanel, samakanHerdr } from "./herdr.mjs";
 import { hentikanPekerja, pakaiLingkungan } from "./pekerja.mjs";
 import { cocokProyek, folderIniProyek, kenalkanProyek, lupakanProyek, semuaPusat } from "./proyek.mjs";
 import { lanjutkan, putar } from "./putar.mjs";
+import { awalanAkun } from "./ringkas-koordinasi.mjs";
+import { daftarWawancara, sesiMati } from "./sesi-wawancara.mjs";
 import { segarkanPapan, susunPapan } from "./papan.mjs";
 import { teksSemua } from "./semua-proyek.mjs";
 import { adalahTemuan, folderHasilTemuan } from "./temuan.mjs";
@@ -34,13 +36,22 @@ async function mulai(akar, kata) {
   console.log(`KOORDINATOR UNTUK SEMUA PROJECT\n${teksSemua()}`);
 }
 
+// Wawancara tidak ikut ditutup, karena pengguna bisa sedang menulis jawaban di sana.
+function sebutWawancara(pusat, fitur) {
+  const buka = pusat.flatMap(daftarWawancara).filter((w) => (!fitur || w.fitur === fitur) && w.keadaan !== "selesai" && !sesiMati(w));
+  if (buka.length) console.log(`Wawancara yang masih terbuka dan tidak ikut ditutup:\n${buka.map((w) => `- ${w.fitur}. Untuk menutupnya, ketik /stop di sesi itu, atau di terminal: ${awalanAkun(w)}claude stop ${w.idLatar}`).join("\n")}`);
+}
+
 function berhenti(akar, kata) {
   const milik = kata.length ? cocokProyek(kata[0]) : [];
   const fiturnya = milik.length ? kata[1] : kata[0];
   // Tanpa nama, yang dihentikan hanya project yang sedang dibuka. Dari folder lain, semuanya.
   const pusat = milik.length ? milik.map((p) => p.pusat) : akar && !kata.length ? [pusatKoordinasi(akar)] : semuaPusat(akar);
   const aktif = pusat.flatMap((p) => Object.entries(bacaKoordinasi(p)).filter(([f, d]) => d.aktif && (!fiturnya || f === fiturnya)).map(([f, d]) => [p, f, d]));
-  if (!aktif.length) return console.log("Mode koordinasi memang sedang tidak menyala.");
+  if (!aktif.length) {
+    console.log("Mode koordinasi memang sedang tidak menyala.");
+    return sebutWawancara(pusat, fiturnya);
+  }
   for (const [pusat, fitur, d] of aktif) {
     // Dimatikan dulu, supaya tidak ada putaran yang memulai worker lagi di tengah penghentian.
     ubahKoordinasi(pusat, fitur, (x) => { x.aktif = false; });
@@ -52,6 +63,7 @@ function berhenti(akar, kata) {
     const sisa = jalan.filter(([, t]) => !["selesai", "siap-manusia"].includes(t.keadaan));
     console.log(`MODE KOORDINASI MATI untuk ${fitur}.${sisa.length ? ` Pekerjaan yang belum selesai tetap ada:\n${sisa.map(([id, t]) => `- ${id} di folder ${t.folder}. Untuk melanjutkan sendiri, buka Claude di sana dan ketik /ena-lab-dev-kit:bangun ${fitur}`).join("\n")}` : ""}`);
   }
+  sebutWawancara(pusat, fiturnya);
 }
 
 function jawab(akar, arg) {

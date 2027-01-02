@@ -8,7 +8,7 @@ import { siapkanArea } from "./area-kerja.mjs";
 import { catatIzinPr } from "./izin-pr.mjs";
 import { hapusIzin, teksIzin } from "./izin-worker.mjs";
 import { folderCatatan } from "./folder.mjs";
-import { bacaSesi, catatRiwayat, tulisSesi } from "./kemajuan.mjs";
+import { TANPA_PR, bacaSesi, catatRiwayat, tulisSesi } from "./kemajuan.mjs";
 import { tandaiKoordinator } from "./herdr.mjs";
 import { bacaKoordinator, catatDisebut } from "./proyek.mjs";
 import { FILE_PAPAN, segarkanPapan } from "./papan.mjs";
@@ -34,7 +34,13 @@ try {
   const dijawab = akar && kejadian === "PostToolUse" && hapusIzin(cwd, teksIzin(alat, masukan));
   if (dijawab) segarkanPapan(akar, dijawab.fitur);
   // Percakapan yang baru dibuka lagi belum bekerja, jadi catatan tahapnya dibiarkan.
-  const lama = akar && kejadian !== "SessionStart" && bacaSesi(akar, id);
+  const tercatat = akar && bacaSesi(akar, id);
+  // Wawancara yang ditutup lalu dibuka lagi dengan claude attach kembali menunggu pengguna.
+  if (kejadian === "SessionStart" && tercatat?.keadaan === "ditutup" && tercatat.pr === TANPA_PR) {
+    tulisSesi(akar, id, { ...tercatat, keadaan: "menunggu", proses: process.ppid, prosesPasti: false });
+    segarkanPapan(akar, tercatat.fitur);
+  }
+  const lama = kejadian !== "SessionStart" && tercatat;
   if (lama) {
     const keadaan = kejadian === "SessionEnd" ? { bekerja: "terputus", menunggu: "ditutup" }[lama.keadaan] ?? lama.keadaan : KEADAAN[kejadian];
     const file = masukan.file_path ? path.relative(akar, path.resolve(cwd, masukan.file_path)) : lama.file;

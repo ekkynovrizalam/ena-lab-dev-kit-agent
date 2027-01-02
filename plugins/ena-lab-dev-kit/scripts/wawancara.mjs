@@ -1,6 +1,8 @@
 // Sesi wawancara untuk kebutuhan, analisis, dan rencana, terpisah dari koordinator supaya tidak tercampur kabar worker.
 //   node wawancara.mjs [project] <fitur> [--tahap <tahap>] [--repo <nama repo>] [--arahan "<yang sudah disampaikan pengguna>"]
 //       dijalankan koordinator: membuka sesinya di folder khusus fitur itu, atau menyebutkan yang sudah terbuka
+//   node wawancara.mjs --batal [project] <fitur>
+//       menutup sesinya dan mengeluarkannya dari daftar. Dokumen, folder, branch, dan percakapannya tidak dihapus
 //   node wawancara.mjs --baca <fitur> [--tahap <tahap>]
 //       dijalankan di sesi pewawancara: petunjuk tahap yang harus dikerjakan
 // --repo hanya untuk fitur baru yang mengubah satu repo saja. Tanpa itu, fitur baru ditulis di project inti. --panel dipakai panel Herdr.
@@ -11,15 +13,15 @@ import { fileURLToPath } from "node:url";
 import { folderWawancara, pegangKunci } from "./folder.mjs";
 import { folderUntukWawancara } from "./folder-wawancara.mjs";
 import { lingkunganPanel } from "./herdr.mjs";
-import { TANPA_PR, bacaKemajuan, catatRiwayat, ubahKemajuan } from "./kemajuan.mjs";
+import { TANPA_PR, bacaKemajuan, catatRiwayat, sesiTerakhir, tulisSesi, ubahKemajuan } from "./kemajuan.mjs";
 import { pusatKoordinasi } from "./koordinasi-data.mjs";
 import { FOLDER_FITUR, Tolak, akarRepo, bacaProfil, fileBerisi, jalankan, periksaNamaFitur, statusGerbang, wajibProfil } from "./lib.mjs";
 import { segarkanPapan, susunPapan } from "./papan.mjs";
-import { bukaWawancara, daftarSesi, lingkunganKini, pakaiLingkungan } from "./pekerja.mjs";
+import { bukaWawancara, daftarSesi, hentikanPekerja, lingkunganKini, pakaiLingkungan } from "./pekerja.mjs";
 import { ambilTerbaru, branchSekarang, catatanGagalAmbil } from "./pr-aktif.mjs";
 import { asalFitur, cocokProyek, daftarProyek, folderIniProyek, jalurRepo, kenalkanProyek, semuaProyek } from "./proyek.mjs";
 import { awalanAkun } from "./ringkas-koordinasi.mjs";
-import { ID_WAWANCARA, bacaWawancara, catatWawancara, daftarWawancara, wawancaraSefolder } from "./sesi-wawancara.mjs";
+import { ID_WAWANCARA, bacaWawancara, catatWawancara, daftarWawancara, sesiMati, wawancaraSefolder } from "./sesi-wawancara.mjs";
 import { adaFitur } from "./sumber.mjs";
 import { tulisPapan } from "./tulis-papan.mjs";
 
@@ -31,10 +33,10 @@ const MATI = ["stopped", "failed"];
 
 function urai(arg) {
   const kata = [];
-  const opsi = { baca: false, panel: false, hook: false };
+  const opsi = { baca: false, batal: false, panel: false, hook: false };
   for (let i = 0; i < arg.length; i++) {
     if (!arg[i].startsWith("--")) kata.push(arg[i]);
-    else if (["--baca", "--panel", "--hook"].includes(arg[i])) opsi[arg[i].slice(2)] = true;
+    else if (["--baca", "--batal", "--panel", "--hook"].includes(arg[i])) opsi[arg[i].slice(2)] = true;
     else if (["--tahap", "--repo", "--arahan"].includes(arg[i]) && arg[i + 1]) opsi[arg[i].slice(2)] = arg[++i];
     else throw new Tolak(`Isian "${arg[i]}" tidak dikenal. Yang boleh: --tahap, --repo, dan --arahan.`);
   }
@@ -135,7 +137,7 @@ async function buka(minta) {
     const kini = lama && daftarWawancara(pusat).find((w) => w.fitur === fitur);
     const sesi = lama ? daftarSesi() : null;
     const milik = sesi?.find((s) => s.id === lama.idLatar);
-    const hidup = kini && kini.keadaan !== "terputus" && (!sesi || (milik && !MATI.includes(milik.state)));
+    const hidup = kini && !sesiMati(kini) && (!sesi || (milik && !MATI.includes(milik.state)));
     const profil = bacaProfil(asal);
     let akar = asal, kabar = null;
     if (!hidup || (kini.keadaan === "selesai" && !minta.panel)) {
@@ -144,7 +146,7 @@ async function buka(minta) {
       tentukanTahap(akar, fitur, minta.tahap);
       // Percakapan hanya bisa dilanjutkan dari folder tempat ia dimulai.
       const baru = bukaWawancara(akar, fitur, minta.tahap, profil, lama && { ...lama, sesi: lama.folder === akar ? lama.sesi : null });
-      catatWawancara(pusat, fitur, { ...baru, sesi: baru.sesi ?? lama?.sesi ?? null, folder: akar, repo: profil.nama, mulai: new Date().toISOString(), selesai: null, cabang: tetap ? lama?.cabang : undefined, lingkungan: lingkunganKini(), ...(minta.arahan ? { arahan: minta.arahan } : {}) });
+      catatWawancara(pusat, fitur, { ...baru, sesi: baru.sesi ?? lama?.sesi ?? null, folder: akar, repo: profil.nama, mulai: new Date().toISOString(), selesai: null, dibatalkan: null, cabang: tetap ? lama?.cabang : undefined, lingkungan: lingkunganKini(), ...(minta.arahan ? { arahan: minta.arahan } : {}) });
       catatRiwayat(akar, { fitur, pr: TANPA_PR, teks: lama ? "Sesi wawancara dilanjutkan" : "Sesi wawancara dibuka" });
     } else if (milik?.sessionId && milik.sessionId !== lama.sesi) catatWawancara(pusat, fitur, { sesi: milik.sessionId });
     const w = bacaWawancara(pusat)[fitur];
@@ -166,7 +168,31 @@ async function buka(minta) {
   }
 }
 
+// Bisa dibatalkan kapan saja, karena tidak ada yang dihapus.
+function batal({ fitur, namaProyek }) {
+  const calon = (namaProyek ? cocokProyek(namaProyek) : semuaProyek()).filter((p) => daftarWawancara(p.pusat).some((w) => w.fitur === fitur));
+  if (!calon.length) throw new Tolak(`Tidak ada wawancara ${fitur} yang berjalan${namaProyek ? ` di ${namaProyek}` : ""}.`);
+  if (calon.length > 1) throw new Tolak(`Sebutkan projectnya, karena ada beberapa: ${calon.map((x) => x.nama).join(", ")}.`);
+  const { pusat, nama } = calon[0], lepas = pegangKunci(pusat, "buka-wawancara");
+  try {
+    const w = daftarWawancara(pusat).find((x) => x.fitur === fitur);
+    if (!w || w.keadaan === "selesai") throw new Tolak(`Rencana ${fitur} sudah disetujui, jadi wawancaranya sudah selesai dan tidak perlu dibatalkan.`);
+    pakaiLingkungan(w.lingkungan);
+    hentikanPekerja(w);
+    if (!sesiMati(w) && daftarSesi()?.some((s) => s.id === w.idLatar && s.pid)) throw new Tolak(`Sesi ${w.idLatar} belum bisa ditutup, jadi wawancaranya belum dibatalkan. Ketik /stop di sesi itu, lalu ulangi.`);
+    // Ditutup dengan sengaja, jadi papan tidak menyebutnya terputus.
+    const s = sesiTerakhir(w.folder).get(`${fitur} ${TANPA_PR}`);
+    if (s && s.terakhir >= w.mulai) tulisSesi(w.folder, s.id, { ...s, keadaan: "ditutup" });
+    catatWawancara(pusat, fitur, { dibatalkan: new Date().toISOString() });
+    catatRiwayat(w.folder, { fitur, pr: TANPA_PR, teks: "Wawancara dibatalkan" });
+    tulisPapan(susunPapan(pusat, bacaProfil(pusat)));
+    console.log(`WAWANCARA DIBATALKAN: ${fitur} (${nama})\nSesinya ditutup dan tidak tampil lagi di daftar. Dokumennya tetap ada di ${w.folder}, branch ${branchSekarang(w.folder) ?? "-"}.\nUntuk melanjutkannya nanti, minta Om Koor: lanjut ${fitur}`);
+  } finally {
+    lepas();
+  }
+}
+
 jalankan(() => {
   const minta = urai(process.argv.slice(2));
-  return minta.baca ? baca(minta) : buka(minta);
+  return minta.baca ? baca(minta) : minta.batal ? batal(minta) : buka(minta);
 });

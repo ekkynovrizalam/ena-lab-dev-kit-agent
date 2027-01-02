@@ -2,7 +2,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { setShared, shared, theme } from "herdr";
-import { PAKSA, bacaSemua, bukaWorker, ikuti, jalankan, perluWorker, pilih, pilihan, rincianWorker, sedangDilihat } from "./data.js";
+import { PAKSA, bacaSemua, bisaDilanjutkan, bukaWorker, ikuti, jalankan, perluWorker, pilih, pilihan, rincianWorker, sedangDilihat, tutupTab } from "./data.js";
 import { WARNA, adalahTemuan, angka, bagian, batang, jam, kartu, keadaan, kejadian, kecil, lalu, lembut, mono, tag, tombol } from "./gaya.js";
 import { daftarPr, gagalPr, kartuPr } from "./pr.js";
 import { bukaBesar } from "./atas.js";
@@ -30,6 +30,7 @@ export default class Board extends View {
       cx.spawn(async (cx) => {
         const teks = await jalankan(p, skrip, arg, folder);
         this.kabar = (skrip === "pantau.mjs" || skrip === "lihat.mjs" || arg[0] === "buka") && !/^(Gagal|DITOLAK)/.test(teks) ? null : arg[0] === "serahkan" ? ringkasSerah(teks) : teks;
+        if (arg[0] === "--batal" && teks.startsWith("WAWANCARA DIBATALKAN")) { tutupTab({ id: "Wawancara", fitur: arg[1], wawancara: true }); pilih(p); }
         this.sibuk = false;
         cx.notify();
       });
@@ -126,10 +127,13 @@ export default class Board extends View {
     if (this.bab === "riwayat") return this.riwayat(p, w);
     if (w.wawancara) return [
       v_flex().gap(8).pb(2).child(div().text_size(24).font_semibold().child(w.fitur)).child(h_flex().gap(8).child(tag(`${teks} ${lalu(w.pada)}`, warna)).child(kecil(`${w.isi}, ${w.repo}`).text_color(t.muted)))
-        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta Om Koor menyerahkannya ke worker." : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat.")),
+        .child(div().text_size(13).child(selesai ? "Rencananya sudah disetujui. Minta Om Koor menyerahkannya ke worker." : bisaDilanjutkan(w) ? "Sesinya sudah ditutup. Dokumen dan percakapannya masih ada, jadi bisa dilanjutkan kapan saja."
+          : "Jawab pertanyaannya di sesi ini. Yang kamu ketik hanya setujui 1, setujui 2, dan lihat. Untuk menutup sesinya ketik /stop, karena /exit hanya melepas tampilannya.")),
       ...tanya,
-      h_flex().child(tombol("buka-sesi", "Buka sesi", () => bukaWorker(p, w))),
+      ...(bisaDilanjutkan(w) ? [h_flex().child(tombol("lanjut-sesi", "Lanjutkan", () => bukaWorker(p, w, { lanjut: true }), { utama: true }))] : w.idLatar ? [h_flex().child(tombol("buka-sesi", "Buka sesi", () => bukaWorker(p, w)))] : []),
       bagian("Folder", ""), mono(w.folder ?? "-", 11.5),
+      ...(selesai ? [] : [bagian("Tidak jadi dikerjakan?", null), kecil("Sesinya ditutup dan keluar dari daftar. Dokumen dan branch-nya tidak dihapus, dan bisa dilanjutkan lagi.").text_color(t.muted),
+        h_flex().child(tombol("batal-wawancara", "Batalkan wawancara", (_e, cx) => this.jalankan(p)("wawancara.mjs", ["--batal", w.fitur], cx)))]),
     ];
     if (this.bab === "detail") return [...tanya, bagian("Langkah", `${n}/${k.langkah.length}`),
       ...(k.langkah.length ? k.langkah.map((l, i) => h_flex().id(`l-${i}`).gap(8).items_start().py(4).child(div().mt(4).size(8).flex_none().rounded(4).bg({ selesai: WARNA.hijau, diproses: WARNA.biru }[l.status] ?? t.input)).child(div().flex_1().min_w(0).text_size(12).child(l.nama)))

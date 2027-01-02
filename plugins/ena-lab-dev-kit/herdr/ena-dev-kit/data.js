@@ -180,13 +180,24 @@ async function sesiTerbaru(p, w) {
   return baru ?? w;
 }
 
-export async function bukaWorker(p, w) {
+// Wawancara yang sesinya ditutup atau mati, tetapi belum selesai.
+export const bisaDilanjutkan = (w) => Boolean(w.wawancara) && ["ditutup", "terputus"].includes(w.keadaan);
+
+// Tab sesi yang dibatalkan ditutup, kecuali pengguna menjalankan hal lain di sana atau itu tab terakhir di ruangnya.
+export function tutupTab(w) {
+  const tab = semuaTab(), ada = tabWorker(w, tab), isi = ada ? panes().filter((x) => x.tab === ada.id) : [];
+  if (!isi.length || !isi.every((x) => x.program?.shell || x.program?.key === "claude") || tab.filter((t) => t.ruang === ada.ruang).length < 2) return;
+  run("tab.close", { id: ada.id, confirmed: true });
+}
+
+// lanjut: pengguna menekan Lanjutkan. Mengklik barisnya saja tidak menghidupkan sesi yang sudah ditutup.
+export async function bukaWorker(p, w, { lanjut = false } = {}) {
   setShared(PAKSA, false);
   pilih(p, w);
   const ada = tabWorker(w);
-  // Worker yang sudah selesai tidak punya sesi. Hanya rinciannya yang dibuka di kanan. Terminal di tengah tidak diganti,
+  // Worker yang sudah selesai dan wawancara yang ditutup tidak punya sesi. Hanya rinciannya yang dibuka di kanan. Terminal di tengah tidak diganti,
   // supaya percakapan koordinator tidak tampak seperti isi worker itu.
-  if (!w.idLatar) {
+  if (!w.idLatar && !lanjut) {
     if (ada) return tampilkan(ada);
     tutupHalaman();
     run("layout.select", { stack: "panel-body", child: "board" });

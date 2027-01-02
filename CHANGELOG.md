@@ -1,5 +1,18 @@
 # Catatan perubahan
 
+## 0.28.1
+
+Wawancara yang sesinya sudah ditutup tidak lagi tampak seperti sedang menunggu jawabanmu.
+
+- Tandanya menjadi "belum selesai, sesi ditutup", dengan tombol "Lanjutkan". Yang sesinya hidup tetap "giliranmu"
+- Sesi yang ditutup atau terputus tidak dihitung di "Putusan" dan "Perlu dijawab", dan tidak diberi perintah `claude attach`
+- Mengklik barisnya hanya membuka rinciannya. Sebelumnya klik itu menghidupkan lagi sesi yang baru ditutup, dengan nomor baru
+- Baru: "Batalkan wawancara" di panel, atau lewat Om Koor, untuk fitur yang tidak jadi dikerjakan. Sesinya ditutup dan keluar dari daftar. Dokumen, folder, dan branch-nya tidak dihapus, dan bisa dilanjutkan lagi
+- `koordinasi berhenti` menyebutkan wawancara yang masih terbuka beserta cara menutupnya, tanpa ikut menutupnya
+- Panel menyebutkan cara menutup sesi: `/stop`. Di sesi latar, `/exit` hanya melepas tampilannya dan sesinya tetap berjalan
+
+Setelah memperbarui plugin, ketik `/ena-lab-dev-kit:herdr` sekali supaya panelnya ikut diperbarui.
+
 ## 0.28.0
 
 Satu pekerjaan, satu folder. Persetujuan atau perpindahan branch satu fitur tidak lagi mengubah folder yang dipakai fitur lain.

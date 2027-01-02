@@ -2,7 +2,7 @@
 import path from "node:path";
 import { dasarKerja } from "./dasar-kerja.mjs";
 import { kutip } from "./folder.mjs";
-import { ID_WAWANCARA, daftarWawancara } from "./sesi-wawancara.mjs";
+import { ID_WAWANCARA, daftarWawancara, sesiMati } from "./sesi-wawancara.mjs";
 import { JENIS_TANYA, bacaKoordinasi, tanyaTerbuka } from "./koordinasi-data.mjs";
 
 const TULISAN = {
@@ -10,7 +10,7 @@ const TULISAN = {
   "menunggu-gabung": "selesai, menunggu PR lain digabung", "gagal-mulai": "belum bisa dimulai", "menunggu-file": "menunggu file pribadi disalin",
 };
 
-const STATUS_WAWANCARA = { menyiapkan: "Claude sedang menyiapkan", menunggu: "menunggu jawabanmu", terputus: "terputus, minta Om Koor membukanya lagi", selesai: "rencana sudah disetujui, siap diserahkan ke worker" };
+const STATUS_WAWANCARA = { menyiapkan: "Claude sedang menyiapkan", menunggu: "menunggu jawabanmu", ditutup: "belum selesai, sesinya ditutup. Minta Om Koor melanjutkannya", terputus: "terputus, minta Om Koor melanjutkannya", selesai: "rencana sudah disetujui, siap diserahkan ke worker" };
 
 // Sesi worker hanya terlihat dari akun Claude yang memulainya.
 // Akun bawaan juga ditulis bila terminal pengguna memakai akun lain. Dibaca di awal, karena putaran menggantinya.
@@ -39,9 +39,10 @@ export function ringkasKoordinasi(pusat) {
   }
   // Wawancara yang selesai masih ditampilkan sehari, supaya koordinator sempat menawarkan langkah berikutnya.
   for (const w of daftarWawancara(pusat).filter((x) => !x.selesai || Date.now() - Date.parse(x.selesai) < 86400000)) {
-    const lihat = w.keadaan === "selesai" ? null : `${awalanAkun(w)}claude attach ${w.idLatar}`;
-    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: STATUS_WAWANCARA[w.keadaan], folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: w.idLatar, minta: { disebut: true, oleh: null, arahan: w.arahan ?? null }, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
-    if (["menunggu", "terputus"].includes(w.keadaan)) perlu.push({ fitur: w.fitur, pr: ID_WAWANCARA, wawancara: true, sesi: true, judul: w.keadaan === "menunggu" ? "Wawancara menunggu jawabanmu" : "Wawancara terputus", isi: `Tahap ${w.tahap} untuk ${w.fitur}. Jawab di sesinya.`, perintah: lihat });
+    // Sesi yang mati tidak bisa menerima jawaban, jadi tidak dihitung sebagai hal yang perlu dijawab dan tidak diberi perintah attach.
+    const mati = sesiMati(w), lihat = w.keadaan === "selesai" || mati ? null : `${awalanAkun(w)}claude attach ${w.idLatar}`;
+    worker.push({ fitur: w.fitur, id: ID_WAWANCARA, wawancara: true, repo: w.repo, isi: `Tahap ${w.tahap}`, tahap: w.tahap, keadaan: w.keadaan, dilihat: false, status: STATUS_WAWANCARA[w.keadaan], folder: w.folder, mulai: w.mulai, pada: w.pada, idLatar: mati ? null : w.idLatar, minta: { disebut: true, oleh: null, arahan: w.arahan ?? null }, akun: w.lingkungan?.CLAUDE_CONFIG_DIR ?? null, lihat });
+    if (w.keadaan === "menunggu") perlu.push({ fitur: w.fitur, pr: ID_WAWANCARA, wawancara: true, sesi: true, judul: "Wawancara menunggu jawabanmu", isi: `Tahap ${w.tahap} untuk ${w.fitur}. Jawab di sesinya.`, perintah: lihat });
   }
   return { worker, perlu };
 }

@@ -3,13 +3,13 @@ import { div, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme } from "herdr";
 import { bukaBesar } from "./atas.js";
-import { bukaWorker } from "./data.js";
+import { bisaDilanjutkan, bukaWorker } from "./data.js";
 import { KERTAS } from "./kertas.js";
 import { kunciKartu, tombolKartu } from "./kerja.js";
 import { IKON, WARNA, bagian, batang, kartu, keadaan, kecil, lembut, singkat, tag, tombol } from "./gaya.js";
 
 const TAHAP = ["kebutuhan", "analisis", "rencana", "kerjakan", "selesai"];
-const KEADAAN = { perlu: ["perlu kamu", WARNA.jingga], terputus: ["terputus", WARNA.merah], jalan: ["berjalan", WARNA.ungu], antre: ["belum jalan", WARNA.abu], selesai: ["selesai", WARNA.hijau] };
+const KEADAAN = { perlu: ["perlu kamu", WARNA.jingga], terputus: ["terputus", WARNA.merah], jalan: ["berjalan", WARNA.ungu], antre: ["belum jalan", WARNA.abu], ditutup: ["sesi ditutup", WARNA.abu], selesai: ["selesai", WARNA.hijau] };
 const TINGKAT = { 1: ["wajib", WARNA.merah], 2: ["keamanan", WARNA.jingga], 3: ["kebenaran", WARNA.biru], 4: ["lain", WARNA.abu] };
 const MAKS = 10;
 export const tugasKelompok = (p, kelompok) => (p.tugas ?? []).filter((t) => t.kelompok === kelompok);
@@ -35,7 +35,7 @@ const jumlahTemuan = (t) => [
 // Tombol milik tugas utamanya sendiri: membuka wawancara, atau melanjutkan fitur yang tidak memakai PR per bagian.
 function tombolTugas(p, t, id, layar) {
   const k = induk(p, t), w = wawancara(p, t);
-  if (w) return [h_flex().child(tombol(`wawancara-${id}`, w.keadaan === "menunggu" ? "Jawab wawancara" : "Buka wawancara", (_e, cx) => { cx.stop_propagation(); bukaWorker(p, w); }, { utama: w.keadaan === "menunggu" }))];
+  if (w) return [h_flex().child(tombol(`wawancara-${id}`, w.keadaan === "menunggu" ? "Jawab wawancara" : bisaDilanjutkan(w) ? "Lanjutkan wawancara" : "Buka wawancara", (_e, cx) => { cx.stop_propagation(); bukaWorker(p, w, { lanjut: bisaDilanjutkan(w) }); }, { utama: w.keadaan === "menunggu" }))];
   if (k?.kolom !== "selesai" && ["kebutuhan", "analisis", "rencana"].includes(t.tahap) && !t.pr.length) {
     return [h_flex().child(tombol(`mulai-${id}`, "Lanjutkan wawancara", (_e, cx) => { cx.stop_propagation(); layar.jalankan(p)("wawancara.mjs", ["--panel", t.fitur], cx); }, { utama: true }))];
   }

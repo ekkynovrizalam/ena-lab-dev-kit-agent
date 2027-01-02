@@ -26,8 +26,8 @@ export const teksProyek = (p) => `## ${p.nama}\n${papanTeks(susunPapan(p.pusat, 
 export const tandaSemua = () => semuaProyek().map((p) => ({ nama: p.nama, ...ringkasKoordinasi(p.pusat) }));
 
 // Yang dikabarkan hanya hal yang perlu diketahui pengguna, bukan setiap langkah worker.
-// Giliran menjawab di wawancara tidak dikabarkan, karena pengguna sedang berada di sesi itu. Yang dikabarkan hanya selesai atau terputus.
-const BERJALAN = ["jalan", "menyiapkan", "menunggu"];
+// Giliran menjawab di wawancara tidak dikabarkan, karena pengguna sedang berada di sesi itu. Sesi yang ditutup juga tidak, karena pengguna sendiri yang menutupnya.
+const BERJALAN = ["jalan", "menyiapkan", "menunggu", "ditutup"];
 function kabarSatu({ nama, worker, perlu }) {
   return [
     ...perlu.filter((p) => !p.wawancara).map((p) => ({ nama, perlu: p, kunci: JSON.stringify([nama, p.fitur, p.pr, p.nomor, p.judul]) })),

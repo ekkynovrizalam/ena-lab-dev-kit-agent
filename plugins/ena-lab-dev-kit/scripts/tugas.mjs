@@ -1,4 +1,5 @@
 // Mengelompokkan kartu papan: satu fitur adalah tugas utama, PR dan temuannya adalah subtugas, diurutkan menurut kepentingannya.
+import { sesiMati } from "./sesi-wawancara.mjs";
 import { adalahTemuan } from "./temuan.mjs";
 
 export const KELOMPOK = { aktif: "Sedang berjalan", sisa: "Selesai, masih ada temuan", selesai: "Selesai semua" };
@@ -21,7 +22,7 @@ function langkahBerikut({ perlu, utama, pr, temuan, selesai, wawancara }) {
   if (putus) return `Lanjutkan ${["Fitur", "Rencana"].includes(putus.id) ? "sesi yang terputus" : `${putus.id}, sesinya terputus`}`;
   const jalan = [...pr, ...temuan].filter((k) => k.kolom === "proses");
   if (jalan.length) return `${jalan[0].id} ${jalan[0].isi}${jalan.length > 1 ? `, dan ${jalan.length - 1} lainnya` : ""}`;
-  if (!selesai && !pr.length) return wawancara ? "Wawancara sedang berjalan" : utama?.kolom === "selesai" ? "Susun urutan PR" : `Minta koordinator: lanjut ${utama?.fitur ?? ""}`.trim();
+  if (!selesai && !pr.length) return wawancara ? (sesiMati(wawancara) ? "Lanjutkan wawancara, sesinya sudah ditutup" : "Wawancara sedang berjalan") : utama?.kolom === "selesai" ? "Susun urutan PR" : `Minta koordinator: lanjut ${utama?.fitur ?? ""}`.trim();
   const wajib = temuan.find((k) => k.tingkat === 1 && k.kolom === "antre");
   if (wajib) return `Kerjakan ${wajib.id}, wajib sebelum ${wajib.asal === "branch-utama" ? "masuk branch utama" : "lanjut"}`;
   const siap = pr.find((k) => k.kolom === "antre" && k.aksi?.length) ?? pr.find((k) => k.kolom === "antre");
@@ -53,13 +54,13 @@ export function susunTugas(kartu, { perlu = [], worker = [] } = {}) {
     const berjalan = [...pr, ...temuan].some((k) => k.kolom === "proses");
     const buka = temuan.filter((k) => k.kolom !== "selesai");
     const kelompok = !selesai || berjalan || tanya ? "aktif" : buka.length ? "sisa" : "selesai";
-    const wawancara = worker.some((w) => w.wawancara && w.fitur === fitur && w.keadaan !== "selesai");
+    const wawancara = worker.find((w) => w.wawancara && w.fitur === fitur && w.keadaan !== "selesai");
     const putus = isi.some((k) => k.terputus);
     // Angka kecil tampil lebih dulu: menunggu pengguna, terputus, sedang dikerjakan, lalu yang belum jalan.
     const urutan = kelompok !== "aktif" ? 9 : tanya ? 0 : putus ? 1 : berjalan ? 2 : pr.length ? 3 : wawancara ? 4 : 5;
     return {
       fitur, kelompok, urutan, repo: [...new Set(isi.map((k) => k.repo))], tahap: tahapUtama(utama, pr, selesai), utama: utama?.id ?? null, status: utama?.status ?? "",
-      keadaan: tanya ? "perlu" : putus ? "terputus" : berjalan || wawancara ? "jalan" : selesai ? "selesai" : "antre",
+      keadaan: tanya ? "perlu" : putus ? "terputus" : berjalan || (wawancara && !sesiMati(wawancara)) ? "jalan" : wawancara ? "ditutup" : selesai ? "selesai" : "antre",
       berikut: langkahBerikut({ perlu: tanya, utama, pr, temuan, selesai, wawancara }),
       pr: pr.map((k) => k.id), prSelesai: pr.filter((k) => k.kolom === "selesai").length,
       temuan: buka.map((k) => k.id), temuanSelesai: temuan.filter((k) => k.kolom === "selesai").map((k) => k.id),

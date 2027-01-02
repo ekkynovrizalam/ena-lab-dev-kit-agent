@@ -20,6 +20,8 @@ const semuaTeks = (r) => `${r.stdout}${r.stderr}`;
 const catatan = (pusat) => JSON.parse(baca(pusat, ".git/dev-kit/wawancara.json"));
 const panggilan = () => baca(ruang, "panggilan.txt").trim().split("\n");
 const { daftarWawancara } = await import("../scripts/sesi-wawancara.mjs");
+const { ringkasKoordinasi } = await import("../scripts/ringkas-koordinasi.mjs");
+const { susunTugas } = await import("../scripts/tugas.mjs");
 const keadaan = (pusat, fitur) => daftarWawancara(pusat).find((w) => w.fitur === fitur)?.keadaan;
 async function tunggu(pusat, fitur, harap) {
   for (let i = 0; i < 100 && keadaan(pusat, fitur) !== harap; i++) await tidur(150);
@@ -61,10 +63,58 @@ test("sesi yang mati dilanjutkan dari percakapan lamanya", async () => {
   await tunggu(be, FITUR, "menunggu");
 });
 
+test("sesi yang ditutup berbeda dari yang menunggu, tidak dihitung, dan bisa dilanjutkan", async () => {
+  const lihat = () => {
+    const { worker, perlu } = ringkasKoordinasi(be);
+    return { w: worker.find((x) => x.fitur === FITUR), perlu: perlu.filter((x) => x.fitur === FITUR).length, tugas: susunTugas([{ id: "Fitur", fitur: FITUR, repo: "frontend", kolom: "proses" }], { worker, perlu })[0] };
+  };
+  const hidup = lihat();
+  assert.deepEqual([hidup.w.keadaan, hidup.perlu, hidup.tugas.keadaan], ["menunggu", 1, "perlu"]);
+  assert.match(hidup.w.lihat, /claude attach/);
+  // claude stop dan /stop sama-sama memicu SessionEnd. Status di claude agents tetap "done", seperti aslinya.
+  const { sesi, idLatar } = catatan(be)[FITUR];
+  for (const reason of ["other", "prompt_input_exit"]) {
+    hook("rekam.mjs", { hook_event_name: "SessionEnd", session_id: sesi, cwd: fe, reason });
+    const mati = lihat();
+    assert.deepEqual([mati.w.keadaan, mati.w.lihat, mati.w.idLatar, mati.perlu, mati.tugas.keadaan], ["ditutup", null, null, 0, "ditutup"]);
+    assert.match(mati.tugas.berikut, /Lanjutkan wawancara/);
+    assert.doesNotMatch(skrip(be, "kabar.mjs", "SATU", FITUR).stdout, /menunggu jawabanmu|claude attach/);
+    // Dibuka lagi dengan claude attach, tanpa lewat dev-kit.
+    hook("rekam.mjs", { hook_event_name: "SessionStart", session_id: sesi, cwd: fe, source: "resume" });
+    assert.deepEqual([lihat().w.keadaan, lihat().perlu], ["menunggu", 1]);
+  }
+  hook("rekam.mjs", { hook_event_name: "SessionEnd", session_id: sesi, cwd: fe, reason: "other" });
+  assert.equal(JSON.parse(baca(ruang, `${idLatar}.sesi`)).state, "done");
+  assert.match(skrip(be, "wawancara.mjs", "--panel", FITUR).stdout, /DILANJUTKAN/);
+  assert.match(panggilan().at(-1), new RegExp(`--resume ${sesi}`));
+  await tunggu(be, FITUR, "menunggu");
+  assert.equal(lihat().perlu, 1);
+});
+
+test("wawancara yang dibatalkan keluar dari daftar tanpa menghapus apa pun, dan berhenti hanya menyebutkan yang terbuka", async () => {
+  const { idLatar, sesi } = catatan(be)[FITUR], ada = () => ringkasKoordinasi(be).worker.some((w) => w.fitur === FITUR);
+  // Berhenti tidak menutup wawancara, karena pengguna bisa sedang menulis di sana.
+  assert.match(ketik(be, "koordinasi", "berhenti"), new RegExp(`tidak ikut ditutup:\\n- ${FITUR}\\..*claude stop ${idLatar}`));
+  assert.equal(keadaan(be, FITUR), "menunggu");
+  const isi = baca(fe, `docs/fitur/${FITUR}/kebutuhan.md`), cabang = g(fe, "branch", "--show-current");
+  assert.match(skrip(be, "wawancara.mjs", "--batal", "SATU", FITUR).stdout, /WAWANCARA DIBATALKAN: pengingat-tugas[\s\S]*Dokumennya tetap ada/);
+  assert.equal(JSON.parse(baca(ruang, `${idLatar}.sesi`)).state, "stopped");
+  assert.equal(ada(), false);
+  assert.deepEqual([baca(fe, `docs/fitur/${FITUR}/kebutuhan.md`), g(fe, "branch", "--show-current")], [isi, cabang]);
+  assert.doesNotMatch(ketik(be, "koordinasi", "berhenti"), /tidak ikut ditutup/);
+  assert.match(semuaTeks(skrip(be, "wawancara.mjs", "--batal", "SATU", FITUR)), /Tidak ada wawancara pengingat-tugas yang berjalan/);
+  // Dilanjutkan lagi dari percakapan yang sama.
+  assert.match(skrip(be, "wawancara.mjs", "SATU", FITUR).stdout, /DILANJUTKAN/);
+  assert.match(panggilan().at(-1), new RegExp(`--resume ${sesi}`));
+  await tunggu(be, FITUR, "menunggu");
+  assert.equal(ada(), true);
+});
+
 test("hanya koordinator yang membuka sesi, dan permintaan izin tampil sebagai giliran pengguna", () => {
   const coba = (command, session_id) => hook("jaga-perintah.mjs", { tool_name: "Bash", cwd: fe, session_id, tool_input: { command } });
   assert.equal(coba(`node "/p/scripts/wawancara.mjs" SATU ${FITUR}`, "biasa"), "deny");
   assert.notEqual(coba(`node "/p/scripts/wawancara.mjs" SATU ${FITUR}`, "k1"), "deny");
+  assert.equal(coba(`node "/p/scripts/wawancara.mjs" --batal SATU ${FITUR}`, "biasa"), "deny");
   assert.notEqual(coba(`node "/p/scripts/wawancara.mjs" --baca ${FITUR} --tahap analisis`, "biasa"), "deny");
   assert.equal(coba("cat scripts/wawancara.mjs README.md", "biasa"), "lolos");
   const { sesi } = catatan(be)[FITUR];

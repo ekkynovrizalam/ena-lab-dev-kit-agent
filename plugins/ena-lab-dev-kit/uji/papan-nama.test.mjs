@@ -77,8 +77,8 @@ test("panel: Koordinator dikenali setelah dibuka ulang, dan worker lama tidak ta
   const ruang = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-panel-"));
   tulis(ruang, "package.json", '{"type":"module"}');
   tulis(ruang, "node_modules/herdr/package.json", '{"type":"module","main":"index.js"}');
-  tulis(ruang, "node_modules/herdr/index.js", `const L = globalThis.layarTiruan = { panes: [], tab: [], bersama: {}, file: {} };
-export const appHome = () => "/r", checking = () => false, exec = async () => ({}), notify = () => {}, run = () => {}, closeOverlay = () => {}, props = () => null, watchFolder = async () => {};
+  tulis(ruang, "node_modules/herdr/index.js", `const L = globalThis.layarTiruan = { panes: [], tab: [], bersama: {}, file: {}, skrip: [], run: [] };
+export const appHome = () => "/r", checking = () => false, exec = async (...a) => { L.skrip.push(JSON.stringify(a)); return { code: 0, stdout: "", stderr: "" }; }, notify = () => {}, run = (...a) => { L.run.push(a); }, closeOverlay = () => {}, props = () => null, watchFolder = async () => {};
 export const panes = () => L.panes, spaces = () => [{ id: "s", name: "s", active: true, tabs: L.tab }];
 export const readTextFile = async (f) => L.file[f] ?? null, shared = (k) => L.bersama[k], setShared = (k, v) => { L.bersama[k] = v; };`);
   fs.copyFileSync(path.join(SKRIP, "../herdr/ena-dev-kit/data.js"), path.join(ruang, "data.js"));
@@ -97,6 +97,15 @@ export const readTextFile = async (f) => L.file[f] ?? null, shared = (k) => L.be
   assert.deepEqual([data.sedangDilihat([p]).w, data.sedangDilihat([p]).sesi], [w, false]);
   [L.tab[0].active, L.tab[1].active] = [true, false];
   assert.equal(data.sedangDilihat([p]).w, null);
+  // Mengklik wawancara yang ditutup hanya membuka rinciannya. Sesinya baru dihidupkan oleh tombol Lanjutkan.
+  const tutup = { id: "Wawancara", wawancara: true, fitur: FITUR, keadaan: "ditutup", idLatar: null, folder: "/be" }, q = { ...p, pusat: "/be", node: "node", skrip: "/s", worker: [tutup] };
+  assert.equal(data.bisaDilanjutkan(tutup), true);
+  L.file["/r/ena-dev-kit/p/papan.json"] = JSON.stringify({ worker: [{ ...tutup, keadaan: "menyiapkan", idLatar: "abcd1234" }] });
+  await data.bukaWorker(q, tutup);
+  assert.deepEqual([L.skrip.length, L.run.some(([n]) => n === "tab.new"), L.run.at(-1)[0]], [0, false, "layout.show"]);
+  await data.bukaWorker(q, tutup, { lanjut: true });
+  assert.match(L.skrip.join(), /wawancara\.mjs/);
+  assert.ok(L.run.some(([n, x]) => n === "tab.new" && x.argv.includes("abcd1234")));
   // Claude biasa di folder yang sama tetap tidak dianggap koordinator.
   L.tab[0].name = "Catatan";
   assert.equal(data.tabKoordinator(), null);
