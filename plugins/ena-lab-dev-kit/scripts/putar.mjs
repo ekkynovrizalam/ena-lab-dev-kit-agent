@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { folderUtama, kutip, pegangKunci } from "./folder.mjs";
 import { filePribadi, folderUntukPr, folderUntukTemuan } from "./folder-kerja.mjs";
+import { batasWorker, memakaiTempat, pilihBerikut } from "./giliran.mjs";
 import { catatRiwayat, sesiLainDiFolder } from "./kemajuan.mjs";
 import { bacaKoordinasi, tambahTanya, ubahKoordinasi } from "./koordinasi-data.mjs";
 import { bacaProfil } from "./lib.mjs";
@@ -11,7 +12,7 @@ import { segarkanPapan } from "./papan.mjs";
 import { daftarSesi, hentikanPekerja, lanjutkanPekerja, mulaiPekerja, pakaiLingkungan } from "./pekerja.mjs";
 import { asalFitur } from "./proyek.mjs";
 import { adalahTemuan, daftarRepo, semuaTemuan } from "./temuan.mjs";
-import { bacaUrutan, statusUrutan } from "./urutan.mjs";
+import { bacaUrutan, berkasPr, statusUrutan } from "./urutan.mjs";
 
 const MAKS_COBA = 3;
 const SUDAH_MATI = ["stopped", "failed", "done"];
@@ -29,12 +30,19 @@ function kurangFile(folder) {
   });
 }
 
+function siapkanFolder(letak, fitur, p, folderLama) {
+  const buka = pegangKunci(letak, "urutan");
+  try {
+    return folderLama && fs.existsSync(folderLama) ? folderLama : p.temuan ? folderUntukTemuan(letak, fitur, p.temuan) : folderUntukPr(letak, fitur, p);
+  } finally {
+    buka();
+  }
+}
+
 function mulai(pusat, fitur, p, letak, folderLama) {
   const kabar = [];
   try {
-    const buka = pegangKunci(letak, "urutan");
-    const folder = folderLama && fs.existsSync(folderLama) ? folderLama : p.temuan ? folderUntukTemuan(letak, fitur, p.temuan) : folderUntukPr(letak, fitur, p);
-    buka();
+    const folder = siapkanFolder(letak, fitur, p, folderLama);
     const salin = kurangFile(folder);
     catat(pusat, fitur, p.id, { repo: p.repo, isi: p.isi, folder, keadaan: salin.length ? "menunggu-file" : "jalan", salin, sebab: null });
     if (salin.length) return `${p.id}: folder ${folder} sudah siap, tetapi file pribadinya belum ada. Salin di terminal, lalu ketik /ena-lab-dev-kit:koordinasi ${fitur}\n${salin.join("\n")}`;
@@ -81,7 +89,7 @@ function pekerjaan(pusat, fitur, d) {
   const dipilih = [...(d.pilih ?? []), ...Object.keys(d.pr)].filter(adalahTemuan);
   const temuan = dipilih.length ? semuaTemuan(pusat, profil).daftar.filter((t) => dipilih.includes(t.id)).map((t) => ({ id: t.id, repo: t.repo, isi: t.judul, temuan: t, status: t.beres ? "digabung" : "siap", tungguGabung: [] })) : [];
   const jalur = new Map([...daftarRepo(pusat, profil).jalur, ...(s?.jalur ?? [])]);
-  return { jalur, pr: [...temuan, ...(s?.pr ?? [])] };
+  return { jalur, pr: [...temuan, ...(s?.pr ?? [])], berkas: s ? berkasPr(asal, fitur) : new Map() };
 }
 
 function satuPutaran(pusat, fitur, ulangi) {
@@ -124,16 +132,28 @@ function satuPutaran(pusat, fitur, ulangi) {
         kabar.push(t.idLatar ? lanjutkan(pusat, fitur, id) : mulai(pusat, fitur, p, letak, t.folder));
       }
     }
-    // Satu worker per repo, supaya port, database lokal, dan file tidak diperebutkan.
-    // Worker yang baru melapor masih menulis ringkasannya. Putaran berikutnya dipicu saat ia berhenti.
-    if (tugas().some(([, t]) => ["selesai", "siap-manusia"].includes(t.keadaan) && !t.ditutup && t.idLatar)) continue;
-    if (tugas().some(([, t]) => ["jalan", "bertanya", "gagal-mulai", "menunggu-file"].includes(t.keadaan))) continue;
-    // Yang disebut pengguna didahulukan. PR lain hanya diambil bila pengguna menyalakan mode untuk seluruh fitur.
-    const { pilih = [], semua } = bacaKoordinasi(pusat)[fitur];
-    // PR yang sudah dimulai sendiri oleh pengguna hanya diteruskan bila nomornya disebut.
-    const siap = milik.filter((p) => (p.status === "siap" || (p.status === "dikerjakan" && pilih.includes(p.id))) && !p.akhir && !tugas().some(([id]) => id === p.id));
-    const berikut = siap.find((p) => pilih.includes(p.id)) ?? (semua === false ? null : siap.find((p) => !p.temuan));
-    if (berikut) kabar.push(mulai(pusat, fitur, berikut, letak));
+    // Bawaannya satu worker per repo, supaya port, database lokal, dan file tidak diperebutkan. Batasnya diatur di profil repo itu.
+    const batas = batasWorker(bacaProfil(letak));
+    for (;;) {
+      const { pilih = [], semua } = bacaKoordinasi(pusat)[fitur];
+      const aktif = tugas().filter(([, t]) => memakaiTempat(t));
+      // Yang disebut pengguna didahulukan. PR lain hanya diambil bila pengguna menyalakan mode untuk seluruh fitur.
+      // PR yang sudah dimulai sendiri oleh pengguna hanya diteruskan bila nomornya disebut.
+      const siap = milik.filter((p) => (p.status === "siap" || (p.status === "dikerjakan" && pilih.includes(p.id))) && !p.akhir && !tugas().some(([id]) => id === p.id));
+      const berikut = pilihBerikut({ fitur, siap, aktif, batas, berkas: s.berkas, pilih, semua });
+      if (!berikut) break;
+      let folder = null;
+      if (aktif.length) {
+        // Worker tambahan yang belum mendapat folder cukup menunggu. Ia dicoba lagi di putaran berikutnya.
+        try {
+          folder = siapkanFolder(letak, fitur, berikut);
+        } catch (e) {
+          if (ulangi) kabar.push(`${berikut.id} menunggu giliran, karena foldernya belum bisa disiapkan. ${e.stderr || e.message}`);
+          break;
+        }
+      }
+      kabar.push(mulai(pusat, fitur, berikut, letak, folder));
+    }
   }
   return kabar;
 }

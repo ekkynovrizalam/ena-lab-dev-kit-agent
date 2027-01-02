@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## 0.25.0
+
+Beberapa PR di satu repo bisa dikerjakan bersamaan.
+
+- Pengaturan baru `"koordinasi": { "workerPerRepo": 2 }` di profil repo. Bawaannya tetap 1, jadi project yang sudah berjalan tidak berubah
+- Worker tambahan hanya dimulai bila PR-nya tidak menunggu PR lain, filenya tertulis di rencana dan berbeda dari yang sedang dikerjakan, dan keduanya tidak sama-sama membawa migrasi. Selain itu tetap antre
+- Perbaikan: bila branch fitur berubah saat test sebuah worker berjalan, hasil yang baru masuk itu bisa hilang dari gabungannya. Kini penggabungannya ditolak, lalu worker mengulang dengan isi terbaru
+
 ## 0.24.0
 
 Masalah lama di branch utama tidak lagi menahan PR fitur.

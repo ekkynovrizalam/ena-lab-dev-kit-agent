@@ -109,7 +109,7 @@ export async function mulaiKoordinasi(kata, { arahan = null } = {}) {
   const kabar = putar(pusat, fitur, { ulangi: true });
   if (kabar.length) console.log(kabar.join("\n"));
   const d = bacaKoordinasi(pusat)[fitur];
-  if (nomor && !d.pr[nomor]) console.log(`${nomor} menunggu giliran, karena satu repo dikerjakan satu worker untuk setiap fitur.`);
+  if (nomor && !d.pr[nomor]) console.log(`${nomor} menunggu giliran, karena repo-nya sedang dipakai worker lain untuk fitur ini.`);
   console.log(teksKoordinasi(ringkasKoordinasi(pusat)));
   if (!temuan) console.log(`Status semua PR:\n${daftarStatus(status().pr)}`);
   return { proyek, fitur, id: nomor };

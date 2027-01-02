@@ -33,8 +33,8 @@ function pakaiPerintah(akar, isi = LULUS) {
   g(akar, "commit", "-qam", "perintah");
   if (g(akar, "remote")) g(akar, "push", "-q", "origin", "main");
 }
-function satuRepo(tabel) {
-  const akar = repo({ remote: true, profil: { ...PROFIL, perintah: LULUS } });
+function satuRepo(tabel, { perintah: isi = LULUS, remote = true } = {}) {
+  const akar = repo({ remote, profil: { ...PROFIL, perintah: isi } });
   isiGerbang1(akar);
   wajibBerhasil(setujui(akar, 1));
   tulis(akar, `${D}/rencana.md`, `# Rencana\n\n${URUTAN}${tabel}`);
@@ -64,12 +64,78 @@ test("worker BE dan FE berjalan bersamaan sampai semuanya di branch fitur", asyn
   assert.equal(izin.otomatis, true);
   assert.match(izin.oleh, /Otomatis, atas izin Dewi/);
   assert.match(g(be, "show", `${cabang}:${D}/pr/be-2/keputusan.md`), /paling sederhana/);
-  // BE-2 memakai lagi folder BE-1, dan setiap repo hanya punya satu worker.
+  // BE-2 memakai lagi folder BE-1, karena bawaannya satu worker per repo.
   const d = catatan(be);
   assert.equal(d.pr["BE-1"].folder, d.pr["BE-2"].folder);
   // Gabungannya diperiksa pengguna, bukan worker.
   assert.match(skrip(be, "pantau.mjs").stdout, /Periksa gabungannya[\s\S]*BE-AKHIR[\s\S]*ena-lab-dev-kit:bangun/);
   assert.match(skrip(be, "cek-urutan.mjs", FITUR).stdout, /PR yang dikerjakan: BE-AKHIR/);
+});
+
+const TIGA = "| BE-1 | contoh | Satu | KP-1 | - | - | - |\n| BE-2 | contoh | Dua | KP-2 | - | - | - |\n| BE-3 | contoh | Tiga | KP-3 | - | - | - |\n";
+const TABEL_FILE = "\n## Struktur file\n\n| File | PR |\n| --- | --- |\n| `src/satu.js` | BE-1, BE-2 |\n| `src/tiga.js` | BE-3 |\n";
+function batasDua(akar) {
+  const profil = JSON.parse(baca(akar, ".claude/dev-kit.json"));
+  tulis(akar, ".claude/dev-kit.json", JSON.stringify({ ...profil, koordinasi: { workerPerRepo: 2 } }));
+}
+
+test("workerPerRepo 2: PR dengan file berbeda berjalan bersamaan, yang filenya sama menunggu", async () => {
+  const akar = satuRepo(TIGA + TABEL_FILE);
+  batasDua(akar);
+  const ruang = siapkanClaude({
+    "BE-1": { file: { "src/satu.js": "1\n" }, tanya: ["gagal", "--isi", "Lanjut", "--pilihan", "Ya", "--pilihan", "Tidak", "--boleh", "1"] },
+    "BE-2": { file: { "src/satu.js": "2\n" } }, "BE-3": { file: { "src/tiga.js": "3\n" } },
+  });
+  const r = koordinasi(akar, "mulai", FITUR);
+  wajibBerhasil(r);
+  assert.match(r.stdout, /BE-1 Satu: worker mulai[\s\S]*BE-3 Tiga: worker mulai/);
+  assert.doesNotMatch(r.stdout, /BE-2 Dua: worker mulai/);
+  await tunggu(akar, (d) => d.pr["BE-3"]?.keadaan === "selesai" && d.pr["BE-1"].keadaan === "bertanya", ruang);
+  assert.notEqual(catatan(akar).pr["BE-1"].folder, catatan(akar).pr["BE-3"].folder);
+  koordinasi(akar, "putar", FITUR);
+  assert.equal(catatan(akar).pr["BE-2"], undefined);
+  wajibBerhasil(koordinasi(akar, "jawab", "T1", "1"));
+  await tunggu(akar, (d) => ["BE-1", "BE-2"].every((id) => d.pr[id]?.keadaan === "selesai"), ruang);
+  // Gabungan yang belakangan tetap memuat hasil yang lebih dulu.
+  assert.match(g(akar, "ls-tree", "-r", "--name-only", `feat/${FITUR}`), /src\/satu\.js\nsrc\/tiga\.js/);
+});
+
+for (const remote of [false, true]) test(`hasil worker lain yang masuk saat test berjalan tidak tertimpa, ${remote ? "dengan" : "tanpa"} server`, async () => {
+  // Perintah test ini meniru worker lain: sekali saja, ia memajukan branch fitur.
+  const luar = fs.mkdtempSync(path.join(os.tmpdir(), "devkit-geser-"));
+  const cabang = `refs/heads/feat/${FITUR}`;
+  tulis(luar, "geser.mjs", `import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const g = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
+const tanda = new URL("./sudah", import.meta.url);
+if (!fs.existsSync(tanda)) {
+  fs.writeFileSync(tanda, "");
+  const isi = g("rev-parse", "HEAD:src/a.js");
+  const pohon = execFileSync("git", ["mktree"], { encoding: "utf8", input: g("ls-tree", "${cabang}") + "\\n100644 blob " + isi + "\\tlain.txt\\n" }).trim();
+  const baru = g("commit-tree", pohon, "-p", "${cabang}", "-m", "hasil worker lain");
+  g(...(${remote} ? ["push", "-q", "origin", baru + ":${cabang}"] : ["update-ref", "${cabang}", baru]));
+}
+`);
+  const akar = satuRepo(DUA, { remote, perintah: { lint: "node -e 0", test: `node "${path.join(luar, "geser.mjs").split(path.sep).join("/")}"` } });
+  const ruang = siapkanClaude({ "BE-1": { file: { "src/data.js": "1\n" } } });
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  await tunggu(akar, () => fs.existsSync(path.join(ruang, "catatan.txt")) && /lapor selesai/.test(baca(ruang, "catatan.txt")), ruang);
+  assert.match(baca(ruang, "catatan.txt"), /lapor selesai: DITOLAK: (Branch .* baru saja berubah oleh worker lain|Server menolak kiriman ke feat)/);
+  await tunggu(akar, (d) => d.pr["BE-1"].keadaan === "selesai" || /ditahan/.test(baca(ruang, "catatan.txt")), ruang);
+  const ulang = skrip(catatan(akar).pr["BE-1"].folder, "lapor.mjs", "selesai");
+  wajibBerhasil(ulang);
+  const riwayat = g(akar, "log", "--format=%s", cabang);
+  assert.match(riwayat, /hasil worker lain/);
+  assert.match(riwayat, /Merge BE-1/);
+  assert.match(g(akar, "ls-tree", "-r", "--name-only", cabang), /lain\.txt[\s\S]*src\/data\.js/);
+});
+
+test("workerPerRepo 2: PR yang filenya tidak tertulis di rencana tetap antre", () => {
+  const akar = satuRepo(TIGA);
+  batasDua(akar);
+  siapkanClaude({ "BE-1": { diam: true } });
+  wajibBerhasil(koordinasi(akar, "mulai", FITUR));
+  assert.deepEqual(Object.keys(catatan(akar).pr), ["BE-1"]);
 });
 
 test("hal krusial berhenti sampai pengguna menjawab, dan penolakan tidak bisa dilewati", async () => {

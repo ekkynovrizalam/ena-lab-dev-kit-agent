@@ -62,7 +62,7 @@ Baca file hasilnya dengan alat Read, tanpa `cat` atau `grep`. Isinya hanya yang 
 Jangan hanya menampilkan daftar panjang. Urutkan menurut akibatnya:
 
 1. **Yang menahan pekerjaan lain** paling atas, beserta apa yang ditahannya: satu PR, atau PR akhir fitur itu.
-2. **Masalah lama di branch utama** tidak menahan PR ke branch fitur. Usulkan dikerjakan sekarang, tanpa menunggu PR akhir, supaya tidak menahan di ujung. Setiap repo hanya punya satu worker, jadi bila repo-nya sedang dipakai, katakan bahwa temuan itu berjalan setelah PR yang sekarang dan sebelum PR berikutnya.
+2. **Masalah lama di branch utama** tidak menahan PR ke branch fitur. Usulkan dikerjakan sekarang, tanpa menunggu PR akhir, supaya tidak menahan di ujung. Temuan tidak dikerjakan bersamaan dengan PR lain dari fitur yang sama di repo itu, jadi bila repo-nya sedang dipakai, katakan bahwa temuan itu berjalan setelah PR yang sekarang dan sebelum PR berikutnya.
 3. **Temuan kecil** disebut jumlahnya saja, dan diusulkan dikerjakan setelah fiturnya selesai.
 
 Mengusulkan bukan memulai. Jalankan `tugaskan.mjs` setelah pengguna setuju.

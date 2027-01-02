@@ -5,7 +5,7 @@ import { FOLDER_FITUR, berkasDokumen, cocokGlob, filePerubahan, git, gitAtauNull
 
 const PAKET = /(^|\/)(package\.json|composer\.json|pubspec\.yaml|requirements[\w-]*\.txt|pyproject\.toml|Pipfile|Gemfile|go\.mod|Cargo\.toml|pom\.xml|build\.gradle(\.kts)?|[\w.-]+\.csproj)$/;
 const KELOMPOK_JSON = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies", "require", "require-dev"];
-const MIGRASI = /migrat|\.sql$/i;
+export const MIGRASI = /migrat|\.sql$/i;
 const TURUN = /exports\.down\b|\bdown\s*[:=(]|--\s*(migrate:?\s*)?down\b|--\s*\+goose\s+down/i;
 const MERUSAK = /\b(drop\s+(table|column|schema|database)|truncate\b|delete\s+from|(drop|remove|delete)(Table|Column|Collection)\w*\s*\()/i;
 const ATURAN = ["**/.github/workflows/**", ".github/workflows/**", ".gitlab-ci.yml", ".claude/**", "AGENTS.md", "CLAUDE.md", "**/AGENTS.md", "**/CLAUDE.md"];

@@ -183,6 +183,18 @@ Project masuk daftar sendiri setelah dev-kit dipakai di sana. Untuk memberi nama
 
 Dev-kit membagi PR dari `rencana.md`: satu worker untuk setiap repo, jadi backend dan frontend berjalan bersamaan. PR yang saling menunggu tetap berurutan.
 
+Supaya beberapa PR di repo yang sama juga berjalan bersamaan, tulis batasnya di `.claude/dev-kit.json` repo itu:
+
+```json
+"koordinasi": { "workerPerRepo": 2 }
+```
+
+Worker tambahan hanya dimulai bila file PR-nya tertulis di tabel file `rencana.md`, berbeda dari file yang sedang dikerjakan worker lain, dan keduanya tidak sama-sama membawa migrasi. Selain itu, PR-nya tetap antre. Temuan tidak dikerjakan bersamaan dengan PR lain di repo dan fitur yang sama.
+
+- Naikkan hanya di repo yang test-nya tidak berebut port atau database lokal.
+- File yang berbeda belum tentu bebas masalah, misalnya bila satu PR mengubah fungsi yang dipakai PR lain. Isi "Mulai setelah" di rencana untuk kasus seperti itu.
+- Jumlah folder dibatasi `"paralel": { "maks": 3 }`, termasuk folder utama. Untuk tiga worker, naikkan menjadi 4.
+
 | Peran | Tugasnya |
 | --- | --- |
 | Koordinator | Claude di terminalmu. Memberi tahu bila ada yang perlu kamu jawab |

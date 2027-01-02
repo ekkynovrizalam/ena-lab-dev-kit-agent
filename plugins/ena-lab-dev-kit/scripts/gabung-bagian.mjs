@@ -101,6 +101,11 @@ function kirim(akar, dari, ke) {
 function majukanLokal(akar, branch, commit, wajib) {
   const folder = folderBranch(akar, branch);
   const lama = gitAtauNull(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], akar);
+  // Worker lain bisa baru saja memajukan branch ini. Hasilnya tidak boleh tertimpa.
+  if (lama && gitAtauNull(["merge-base", "--is-ancestor", lama, commit], akar) === null) {
+    if (wajib) throw new Tolak(`Branch ${branch} baru saja berubah oleh worker lain. Jalankan lapor.mjs selesai sekali lagi.`);
+    return;
+  }
   const ok = folder
     ? gitAtauNull(["merge", "--quiet", "--ff-only", commit], folder) !== null
     : gitAtauNull(["update-ref", `refs/heads/${branch}`, commit, ...(lama ? [lama] : [])], akar) !== null;
@@ -146,7 +151,9 @@ export async function selesaikan(akar, profil, tugas) {
   await ambilTerbaru(new Map([[profil.nama, akar]]));
   const { tujuan } = dasarPr(akar, profil, fitur) ?? {};
   const kumpul = pakaiKumpul(akar, fitur);
-  const induk = versiTerbaru(akar, tujuan);
+  // Dikunci ke commit-nya, bukan nama branch. Worker lain bisa memajukan branch itu selama test di bawah berjalan,
+  // dan commit gabungan yang memakai namanya akan membuang hasil worker itu.
+  const induk = git(["rev-parse", "--verify", `${versiTerbaru(akar, tujuan)}^{commit}`], akar).trim();
   satukan(akar, induk, tujuan, fitur);
   periksaIsi(akar, profil, tugas);
   const menahan = temuanMenahan(akar, semuaTemuan(akar, profil).daftar, fitur, id);

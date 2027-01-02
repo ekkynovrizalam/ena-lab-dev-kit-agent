@@ -33,6 +33,10 @@ jalankan(() => {
     if (uk.kecuali !== undefined && !Array.isArray(uk.kecuali)) salah.push("ukuranFile.kecuali harus daftar");
     if (Object.values(uk.khusus ?? {}).some((n) => !bulat(n))) salah.push("ukuranFile.khusus harus berisi angka");
   }
+  const wpr = p.koordinasi?.workerPerRepo;
+  const maksFolder = p.paralel?.maks ?? 3;
+  if (wpr !== undefined && !bulat(wpr)) salah.push("koordinasi.workerPerRepo harus angka mulai dari 1");
+  else if (wpr > 1 && wpr > maksFolder - 1) peringatan.push(`koordinasi.workerPerRepo ${wpr} tidak akan tercapai, karena hanya boleh ada ${maksFolder - 1} folder di luar folder utama. Naikkan paralel.maks menjadi ${wpr + 1}`);
   const terkait = p.repoTerkait ?? [];
   if (!Array.isArray(terkait) || terkait.some((r) => !r?.nama || !r?.jalur)) salah.push("repoTerkait harus daftar berisi nama dan jalur");
   else {
