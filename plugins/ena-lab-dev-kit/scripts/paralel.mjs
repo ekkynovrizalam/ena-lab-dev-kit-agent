@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { siapkanBahan } from "./bahan-bersamaan.mjs";
 import { kabarBersamaan } from "./bersamaan.mjs";
-import { folderUtama, kutip, pegangKunci } from "./folder.mjs";
+import { fileFolderWawancara, folderUtama, folderWawancara, kutip, pegangKunci } from "./folder.mjs";
 import { alasanDipakai, asli, bacaDaftar, belumDipakai, bukaFolder, fileDaftar, filePribadi, folderDevKit, hapusBranchKosong, rujukan } from "./folder-kerja.mjs";
 import { claudeTerbuka, tulisUtuh } from "./kemajuan.mjs";
 import { Tolak, akarRepo, bacaProfil, gitAtauNull, jalankan, periksaNamaFitur, sidikFile, statusGerbang, wajibProfil } from "./lib.mjs";
@@ -17,7 +17,7 @@ import { branchMemuat, versiResmi } from "./sumber.mjs";
 import { bacaUrutan, jelaskanTunggu, petaRepo, pilihPr, statusUrutan } from "./urutan.mjs";
 
 function tutup(akar) {
-  const daftar = folderDevKit(akar);
+  const daftar = [...folderDevKit(akar), ...folderWawancara(akar)];
   if (!daftar.length) return console.log("Tidak ada folder kerja tambahan yang perlu ditutup.");
   const utama = folderUtama(akar);
   const hasil = daftar.map((f) => {
@@ -29,7 +29,8 @@ function tutup(akar) {
     if (alasan) return `- ${nama} dibiarkan: ${alasan}.`;
     // Tanpa --force, jadi Git sendiri juga menolak bila masih ada perubahan.
     if (gitAtauNull(["worktree", "remove", f.jalur], akar) === null) return `- ${nama} dibiarkan: Git menolak menghapusnya.`;
-    tulisUtuh(fileDaftar(akar), JSON.stringify(bacaDaftar(akar).filter((d) => asli(d) !== asli(f.jalur))));
+    if (f.fitur) tulisUtuh(fileFolderWawancara(akar), JSON.stringify(folderWawancara(akar).filter((d) => asli(d.jalur) !== asli(f.jalur)).map((d) => ({ jalur: d.jalur, fitur: d.fitur }))));
+    else tulisUtuh(fileDaftar(akar), JSON.stringify(bacaDaftar(akar).filter((d) => asli(d) !== asli(f.jalur))));
     if (batal && hapusBranchKosong(akar, f.branch)) return `- ${nama} dihapus beserta branch ${f.branch}, karena belum ada pekerjaan di sana.`;
     return `- ${nama} dihapus. Branch ${f.branch} tetap ada.`;
   });

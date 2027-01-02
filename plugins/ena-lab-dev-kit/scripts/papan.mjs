@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FILE_PERSETUJUAN, FOLDER_FITUR, NAMA_GERBANG, bacaPersetujuan, bacaProfil, gitAtauNull, statusGerbang } from "./lib.mjs";
 import { TANPA_PR, bacaKemajuan, bacaRiwayat, jam, lolosGerbang3, sebabTerputus, sesiTerakhir, terputus } from "./kemajuan.mjs";
-import { daftarFolder, samaRepo } from "./folder.mjs";
+import { daftarFolder, folderFitur, samaRepo } from "./folder.mjs";
 import { namaDiPeta, repoTerkait } from "./pasangan.mjs";
 import { ringkasKoordinasi, teksKoordinasi } from "./ringkas-koordinasi.mjs";
 import { bacaAktif, branchSekarang, branchUtama } from "./pr-aktif.mjs";
@@ -166,7 +166,7 @@ export function susunPapan(akar, profil) {
   // Setelah semua bagian selesai, langkah berikutnya milik pengguna. Tanpa ini papan tampak selesai begitu saja.
   for (const p of gabungan.filter((x) => koordinasi.worker.some((w) => !w.wawancara && w.fitur === x.fitur && namaDiPeta(jalur, w.repo) === x.repo))) {
     const menahan = semua.filter((k) => k.fitur === p.fitur && k.sifat === "wajib" && k.kolom !== "selesai").map((k) => k.id);
-    koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `${menahan.length ? `Ditahan temuan wajib yang belum selesai: ${menahan.join(", ")}. ` : ""}Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
+    koordinasi.perlu.push({ fitur: p.fitur, pr: p.id, judul: "Periksa gabungannya", isi: `${menahan.length ? `Ditahan temuan wajib yang belum selesai: ${menahan.join(", ")}. ` : ""}Semua bagian ${p.repo} sudah digabung ke branch fitur. Buka Claude di folder ${path.basename(folderFitur(jalur.get(p.repo), p.fitur) ?? jalur.get(p.repo))}, lalu ketik perintah di bawah. Sesudahnya uji, review, dan setujui 3 untuk gabungannya.`, perintah: `/ena-lab-dev-kit:bangun ${p.fitur}` });
   }
   return { inti: namaPusat, pusat: pusat.jalur, jalur, kartu: semua, tugas: susunTugas(semua, koordinasi), github: susunPr(pusat.jalur, jalur, semua), riwayat, koordinasi };
 }

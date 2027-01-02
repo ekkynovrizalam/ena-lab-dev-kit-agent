@@ -2,8 +2,8 @@
 // Dipanggil saat pengguna mengetik perintah, saat worker selesai, dan saat pengguna menanyakan keadaan ke Om Koor.
 import fs from "node:fs";
 import path from "node:path";
-import { folderUtama, kutip, pegangKunci } from "./folder.mjs";
-import { filePribadi, folderUntukPr, folderUntukTemuan } from "./folder-kerja.mjs";
+import { pegangKunci } from "./folder.mjs";
+import { folderUntukPr, folderUntukTemuan, kurangFile } from "./folder-kerja.mjs";
 import { batasWorker, memakaiTempat, pilihBerikut } from "./giliran.mjs";
 import { catatRiwayat, sesiLainDiFolder } from "./kemajuan.mjs";
 import { bacaKoordinasi, tambahTanya, ubahKoordinasi } from "./koordinasi-data.mjs";
@@ -21,15 +21,6 @@ const catat = (pusat, fitur, id, isi) => ubahKoordinasi(pusat, fitur, (d) => {
   d.pr[id] = { ...d.pr[id], ...isi };
 });
 
-// File pribadi seperti .env tidak pernah disalin dev-kit. Worker menunggu sampai pengguna menyalinnya.
-function kurangFile(folder) {
-  const utama = folderUtama(folder);
-  return utama === folder ? [] : filePribadi(utama).filter((f) => !fs.existsSync(path.join(folder, f))).map((f) => {
-    const tujuan = path.join(folder, f);
-    return `${fs.existsSync(path.dirname(tujuan)) ? "" : `mkdir -p ${kutip(path.dirname(tujuan))} && `}cp ${kutip(path.join(utama, f))} ${kutip(tujuan)}`;
-  });
-}
-
 function siapkanFolder(letak, fitur, p, folderLama) {
   const buka = pegangKunci(letak, "urutan");
   try {
@@ -43,6 +34,7 @@ function mulai(pusat, fitur, p, letak, folderLama) {
   const kabar = [];
   try {
     const folder = siapkanFolder(letak, fitur, p, folderLama);
+    // File pribadi seperti .env tidak pernah disalin dev-kit. Worker menunggu sampai pengguna menyalinnya.
     const salin = kurangFile(folder);
     catat(pusat, fitur, p.id, { repo: p.repo, isi: p.isi, folder, keadaan: salin.length ? "menunggu-file" : "jalan", salin, sebab: null });
     if (salin.length) return `${p.id}: folder ${folder} sudah siap, tetapi file pribadinya belum ada. Salin di terminal, lalu ketik /ena-lab-dev-kit:koordinasi ${fitur}\n${salin.join("\n")}`;

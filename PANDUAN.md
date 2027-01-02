@@ -162,14 +162,19 @@ PR yang sudah kamu mulai sendiri juga bisa diserahkan dengan menyebut nomornya. 
 
 PR baru bisa dikerjakan worker setelah `setujui 2`. Temuan tidak perlu menunggu gerbang.
 
-Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut susun-beranda". Om Koor membuka sesi wawancara di repo fiturnya, terpisah dari kabar worker:
+Untuk fitur baru atau yang belum disetujui, sebut saja namanya, misalnya "lanjut susun-beranda". Om Koor membuka sesi wawancara di folder dan branch khusus fitur itu, misalnya `be_practicum-rencana-susun-beranda`, terpisah dari kabar worker:
 
 1. Claude di sesi itu membaca draf yang ada, lalu menyiapkan pertanyaan. Di Herdr barisnya bernama "Wawancara susun-beranda", dengan tanda "giliranmu" saat menunggu jawabanmu. Klik, lalu jawab di sana. Tanpa Herdr, tempel perintah `claude attach` yang ditampilkan Om Koor.
 2. Kebutuhan dan analisis ditulis di branch yang sedang terbuka di repo itu, misalnya `development`. Branch fitur baru dibuat saat kamu mengetik `setujui 1`.
 3. `setujui 1`, `setujui 2`, dan `lihat` diketik di sesi wawancara itu. Tahap berikutnya berjalan sendiri.
 4. Setelah `setujui 2`, kembali ke Om Koor dan minta PR-nya diserahkan ke worker.
 
-Beberapa fitur boleh diwawancarai bersamaan. Karena foldernya sama, `setujui 1` untuk fitur kedua menunggu sampai rencana fitur pertama disetujui. Wawancaranya sendiri tidak perlu menunggu.
+Beberapa fitur boleh diwawancarai bersamaan. Foldernya terpisah, jadi persetujuan satu fitur tidak menunggu dan tidak mengubah fitur lain.
+
+- Folder wawancara tidak dihitung dalam batas jumlah folder.
+- Folder itu tetap ada setelah rencananya disetujui, karena worker mengambil dokumennya dari sana. PR akhir juga diperiksa di sana. Bila kamu mengetik `bangun` di folder utama, dev-kit menunjukkan foldernya.
+- Setelah fiturnya digabung ke branch utama, hapus dengan `/ena-lab-dev-kit:paralel tutup` di folder utama.
+- Draf yang sudah ditulis di folder utama sebelum versi 0.28.0 diselesaikan di sana. Bila dua draf lama berbagi folder, `setujui 1` fitur kedua menunggu sampai rencana fitur pertama disetujui.
 
 ### Mengenalkan project
 

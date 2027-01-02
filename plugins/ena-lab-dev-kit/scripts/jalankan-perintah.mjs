@@ -6,12 +6,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JUDUL_PERIKSA } from "./bahan-bersamaan.mjs";
-import { bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
+import { FOLDER_FITUR, bacaProfil, gitAtauNull, masukanHook } from "./lib.mjs";
 import { siapkanArea } from "./area-kerja.mjs";
 import { catatKoordinator, kenalkanProyek } from "./proyek.mjs";
 import { adalahTemuan } from "./temuan.mjs";
-import { folderCatatanSendiri } from "./folder.mjs";
-import { TANPA_PR, bacaKemajuan, catatRiwayat, mulaiTahap, prAktif, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
+import { folderCatatanSendiri, folderFitur, kutip } from "./folder.mjs";
+import { kurangFile } from "./folder-kerja.mjs";
+import { perintahClaude } from "./pekerja.mjs";
+import { TANPA_PR, bacaKemajuan, catatRiwayat, mulaiTahap, prAktif, sesiFiturLain, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
 
 // Perintah untuk terminal baru ditampilkan Claude setelah kodenya diperiksa, supaya tidak ditempel sebelum risikonya diketahui.
 const TUNGGU_PERIKSA = "Folder kerja sudah disiapkan. Claude memeriksa kodenya dulu, lalu menampilkan perintah untuk terminal baru.";
@@ -50,14 +52,24 @@ function untukTemuan(akar, fitur, pr) {
 }
 
 // Dua Claude di satu folder saling mengubah file dan branch. Ditahan sekali saja, karena sesi yang dihentikan dengan Esc masih tercatat bekerja.
-function sesiLain(akar, id) {
-  const lain = sesiLainDiFolder(akar, id);
+function sesiLain(akar, id, fitur) {
+  const lain = sesiLainDiFolder(akar, id) ?? sesiFiturLain(akar, id, fitur);
   const file = path.join(folderCatatanSendiri(akar), "sudah-diingatkan.json");
   if (!lain) return null;
   const isi = JSON.stringify([id, lain.id]);
   if (fs.existsSync(file) && fs.readFileSync(file, "utf8") === isi) return null;
   tulisUtuh(file, isi);
-  return `Claude di terminal lain masih bekerja di folder ini (${lain.fitur}${lain.pr === "-" ? "" : ` ${lain.pr}`}, tahap ${lain.tahap}). Dua Claude di satu folder akan saling mengubah file.\nUntuk bekerja bersamaan, ketik: /ena-lab-dev-kit:paralel <nama-fitur>\nBila terminal itu sebenarnya sudah berhenti, ketik perintah yang sama sekali lagi.`;
+  return `Claude di terminal lain masih ${lain.keadaan === "menunggu" ? "terbuka" : "bekerja"} di folder ini (${lain.fitur}${lain.pr === "-" ? "" : ` ${lain.pr}`}, tahap ${lain.tahap}). Dua Claude di satu folder akan saling mengubah file.\nUntuk bekerja bersamaan, ketik: /ena-lab-dev-kit:paralel <nama-fitur>\nBila terminal itu sebenarnya sudah berhenti, ketik perintah yang sama sekali lagi.`;
+}
+
+// Fitur yang disusun di foldernya sendiri juga dilanjutkan di sana, karena branch-nya terbuka di folder itu.
+const DI_FOLDER_FITUR = ["setujui", "analisis", "rencana", "kebutuhan", "bangun", "uji", "review", "lihat"];
+function diFolderLain(akar, nama, fitur, teks) {
+  if (!akar || !DI_FOLDER_FITUR.includes(nama) || !/^[a-z0-9-]+$/.test(fitur ?? "") || fs.existsSync(path.join(akar, FOLDER_FITUR, fitur))) return null;
+  const folder = folderFitur(akar, fitur);
+  if (!folder) return null;
+  const salin = ["bangun", "uji"].includes(nama) ? kurangFile(folder) : [];
+  return `Fitur ${fitur} disusun di foldernya sendiri: ${folder}\nBuka terminal baru, tempel perintah ini, lalu ketik /ena-lab-dev-kit:${nama} ${teks}:\n${[...salin, `cd ${kutip(folder)} && ${perintahClaude().map(kutip).join(" ")}`].join("\n")}`;
 }
 
 function keluar(isi) {
@@ -92,7 +104,9 @@ try {
     };
     if (akar && bacaProfil(akar)) catat(() => kenalkanProyek(akar));
     const kejadian = (akhir) => catatRiwayat(akar, { fitur, pr: prAktif(akar, fitur), teks: `${nama}${nama === "setujui" ? ` ${arg.find((a) => /^\d$/.test(a)) ?? ""}` : ""} ${akhir}` });
-    const lain = ["bangun", "kerjakan"].includes(nama) && dicatat ? sesiLain(akar, sesi) : null;
+    const lain = ["bangun", "kerjakan"].includes(nama) && dicatat ? sesiLain(akar, sesi, fitur) : null;
+    const pindah = diFolderLain(akar, nama, fitur, teks.trim());
+    if (pindah) keluar({ decision: "block", reason: pindah });
     if (lain) keluar({ decision: "block", reason: lain });
     const hasil = [];
     for (const [skrip, ...sisa] of PERINTAH[nama](arg, akar)) {

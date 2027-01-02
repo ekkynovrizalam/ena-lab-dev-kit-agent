@@ -20,4 +20,4 @@ Sesi ini hanya untuk satu fitur, dari kebutuhan sampai rencana disetujui. Penggu
 4. Simpan setiap kesepakatan ke dokumen sebelum bertanya lagi, supaya tidak hilang bila sesinya terputus.
 5. Pindah tahap dengan skrip yang tertulis di hasil skrip, tanpa menunggu disuruh. Yang diketik pengguna hanya `setujui 1`, `setujui 2`, dan `lihat`, semuanya di sesi ini.
 
-Jangan menulis kode, membuat branch, commit, atau membuat worker. Jangan menyuruh pengguna membuka folder atau Claude lain. Di folder ini bisa ada draf fitur lain yang sedang diwawancarai di sesi lain, jadi ubah hanya dokumen fitur ini.
+Jangan menulis kode, membuat branch, commit, atau membuat worker. Jangan menyuruh pengguna membuka folder atau Claude lain. Di folder ini bisa ada dokumen fitur lain, jadi ubah hanya dokumen fitur ini.

@@ -97,6 +97,9 @@ export const terputus = (sesi) =>
 // Sesi lain yang masih bekerja di folder kerja ini. Dua sesi di satu folder akan saling mengubah file dan branch.
 export const sesiLainDiFolder = (akar, id) => semuaSesi(akar).find((s) => s.id !== id && s.folder === akar && s.keadaan === "bekerja" && !terputus(s)) ?? null;
 
+// Claude lain yang memegang folder ini untuk fitur lain, walaupun sedang menunggu pengguna. Pindah branch akan mengubah file di bawahnya.
+export const sesiFiturLain = (akar, id, fitur) => semuaSesi(akar).find((s) => s.id !== id && s.folder === akar && s.fitur !== fitur && ["bekerja", "menunggu"].includes(s.keadaan) && !prosesMati(s) && lamaDiam(s) < 720) ?? null;
+
 // Claude yang masih terbuka di folder ini, termasuk yang sedang menunggu pengguna. Catatan yang sudah setengah hari diam dianggap sudah ditutup.
 export const claudeTerbuka = (akar) => semuaSesi(akar).some((s) => s.folder === akar && ["bekerja", "menunggu"].includes(s.keadaan) && !prosesMati(s) && lamaDiam(s) < 720);
 

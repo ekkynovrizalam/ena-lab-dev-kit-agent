@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pekerjaanBranchIni, versiTerbaru } from "./alur.mjs";
-import { daftarFolder, folderCatatan, folderUtama } from "./folder.mjs";
+import { daftarFolder, folderCatatan, folderUtama, folderWawancara, kutip } from "./folder.mjs";
 import { claudeTerbuka, sesiLainDiFolder, tulisUtuh } from "./kemajuan.mjs";
 import { FOLDER_FITUR, FOLDER_TEMUAN, Tolak, bacaProfil, cocokGlob, git, gitAtauNull, jalurNyata, statusGerbang } from "./lib.mjs";
 import { branchFitur } from "./nama-branch.mjs";
@@ -27,6 +27,15 @@ export function filePribadi(jalur) {
   const pola = fs.existsSync(daftar) ? fs.readFileSync(daftar, "utf8").split(/\r?\n/).map((b) => b.trim()).filter((b) => b && !b.startsWith("#")) : [];
   const semua = (gitAtauNull(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"], jalur) ?? "").split("\0").filter((f) => f && !f.endsWith("/"));
   return semua.filter((f) => /^\.env(\.|$)/.test(path.basename(f)) || cocokGlob(f, pola) || cocokGlob(path.basename(f), pola.filter((p) => !p.includes("/"))));
+}
+
+// Perintah untuk menyalin file pribadi yang belum ada di folder tambahan. Dijalankan pengguna, tidak pernah oleh dev-kit.
+export function kurangFile(folder) {
+  const utama = folderUtama(folder);
+  return utama === folder ? [] : filePribadi(utama).filter((f) => !fs.existsSync(path.join(folder, f))).map((f) => {
+    const tujuan = path.join(folder, f);
+    return `${fs.existsSync(path.dirname(tujuan)) ? "" : `mkdir -p ${kutip(path.dirname(tujuan))} && `}cp ${kutip(path.join(utama, f))} ${kutip(tujuan)}`;
+  });
 }
 
 // Folder yang sudah disiapkan tetapi belum dipakai: branch-nya belum pernah berubah sejak dibuka, dan tidak ada file yang ditulis.
@@ -53,7 +62,10 @@ export function alasanDipakai(akar, f) {
   if (id && adalahTemuan(id)) return semuaTemuan(f.jalur, profil).daftar.find((t) => t.id === id)?.beres ? null : `${id} belum digabung`;
   if (id) return statusUrutan(f.jalur, profil, fitur).pr.find((p) => p.id === id)?.status === "digabung" ? null : `${id} belum digabung`;
   const digabung = [`origin/${branchUtama(profil)}`, branchUtama(profil)].some((r) => gitAtauNull(["merge-base", "--is-ancestor", "HEAD", r], f.jalur) !== null);
-  return digabung ? null : `branch ${f.branch} belum digabung`;
+  if (digabung) return null;
+  // Branch penyusun fitur tidak pernah digabung sendiri bila PR-nya langsung ke branch utama. Yang dilihat PR-nya.
+  const pr = f.fitur ? statusUrutan(f.jalur, profil, f.fitur).pr : [];
+  return pr.length && pr.every((p) => p.status === "digabung") ? null : `branch ${f.branch} belum digabung`;
 }
 
 // Folder lama yang sudah bebas dipakai lagi, supaya dependensinya tidak perlu dipasang ulang.
@@ -62,7 +74,7 @@ export function bukaFolder(akar, profil, branch, asal) {
   const milikKita = folderDevKit(akar).filter((f) => asli(f.jalur) !== asli(akar));
   const bebas = milikKita.find((f) => !belumDipakai(f) && alasanDipakai(akar, f) === null);
   const maks = profil.paralel?.maks ?? MAKS_BAWAAN;
-  if (!bebas && milikKita.length + (asli(utama) === asli(akar) ? 1 : 2) >= maks) {
+  if (!bebas && milikKita.length + (asli(utama) === asli(akar) || folderWawancara(akar).some((f) => asli(f.jalur) === asli(akar)) ? 1 : 2) >= maks) {
     throw new Tolak(`Sudah ada ${maks} folder yang dipakai bersamaan:\n${[{ jalur: utama }, ...folderDevKit(akar)].map((f) => `- ${f.jalur}`).join("\n")}\nSelesaikan salah satunya dulu. Batasnya bisa diubah di "paralel": { "maks": ${maks} } pada profil.`);
   }
   const buat = asal ? ["--no-track", "-c", branch, asal] : [branch];

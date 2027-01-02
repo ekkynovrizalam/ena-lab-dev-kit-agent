@@ -1,5 +1,16 @@
 # Catatan perubahan
 
+## 0.28.0
+
+Satu pekerjaan, satu folder. Persetujuan atau perpindahan branch satu fitur tidak lagi mengubah folder yang dipakai fitur lain.
+
+- Setiap wawancara dibuka di folder dan branch fiturnya sendiri sejak awal, misalnya `be_practicum-rencana-susun-beranda`. Folder utama tidak disentuh, dan folder ini di luar batas jumlah folder
+- `setujui 1` dan `setujui 2` beberapa fitur boleh dilakukan dalam urutan apa pun
+- Perintah untuk fitur itu yang diketik di folder utama diarahkan ke foldernya, lengkap dengan perintah untuk membukanya
+- `bangun` ditahan sekali bila folder itu dipegang Claude lain untuk fitur lain, juga saat Claude itu sedang menunggu jawabanmu. Sebelumnya hanya saat sedang bekerja
+- `paralel tutup` juga menghapus folder wawancara yang fiturnya sudah digabung
+- Draf lama yang belum di-commit tetap diselesaikan di foldernya semula
+
 ## 0.27.0
 
 Koordinator sekarang bernama Om Koor, dan diam sampai ditanya.

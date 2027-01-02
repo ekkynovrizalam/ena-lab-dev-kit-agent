@@ -94,6 +94,10 @@ test("dua wawancara di satu folder: gerbang 1 yang kedua menunggu rencana yang p
   tulis(fe, `docs/fitur/${FITUR}/mockup/01-a.html`, "<title>A</title>\n");
   assert.match(ketik(fe, "setujui", `2 ${FITUR}`, "w1"), /BERHASIL: Gerbang 2/);
   assert.equal(keadaan(be, FITUR), "selesai");
+  // Selama Claude fitur pertama masih bekerja, folder tidak dipindah di bawahnya.
+  assert.match(ketik(fe, "setujui", `1 ${LAIN}`, "w2"), /Claude untuk pengingat-tugas masih bekerja di folder ini/);
+  assert.equal(g(fe, "branch", "--show-current"), `feat/${FITUR}`);
+  hook("rekam.mjs", { hook_event_name: "Stop", session_id: "w1", cwd: fe });
 
   // Pengaturan pribadi yang belum di-commit tidak menahan, dan draf fitur kedua ikut terbawa.
   tulis(fe, ".claude/settings.json", "{}\n");
@@ -119,6 +123,8 @@ test("fitur lama yang diubah di branch fitur lain: dua persetujuannya tetap di s
   g(fe, "switch", "-q", `feat/${LAIN}`);
   g(fe, "merge", "-q", "--no-edit", "main");
   isi(BARU);
+  // Drafnya sudah ditulis di folder ini sebelum ada folder khusus, jadi diselesaikan di sini.
+  fs.appendFileSync(path.join(fe, `docs/fitur/${LAMA}/kebutuhan.md`), "\nBerubah.\n");
   wajibBerhasil(skrip(be, "wawancara.mjs", "SATU", LAMA));
   await tunggu(be, LAMA, "menunggu");
   assert.match(skrip(be, "wawancara.mjs", "SATU", BARU).stdout, /SATU FOLDER dengan wawancara ganti-akun/);
@@ -130,25 +136,90 @@ test("fitur lama yang diubah di branch fitur lain: dua persetujuannya tetap di s
   // Folder yang dipindah dengan cara lain juga tidak menerima gerbang 2.
   rencana(LAMA);
   g(fe, "switch", "-qc", "feat/lain-lagi", "main");
-  tulis(fe, `docs/fitur/${LAMA}/persetujuan.json`, g(fe, "show", `feat/${LAIN}:docs/fitur/${LAMA}/persetujuan.json`));
+  for (const n of ["persetujuan.json", "kebutuhan.md"]) tulis(fe, `docs/fitur/${LAMA}/${n}`, `${g(fe, "show", `feat/${LAIN}:docs/fitur/${LAMA}/${n}`)}\n`);
   assert.match(ketik(fe, "setujui", `2 ${LAMA}`, "w3"), /Gerbang 1 ganti-akun disetujui di branch feat\/susun-beranda/);
   fs.rmSync(path.join(fe, `docs/fitur/${LAMA}/persetujuan.json`));
+  g(fe, "restore", `docs/fitur/${LAMA}/kebutuhan.md`);
   g(fe, "switch", "-q", `feat/${LAIN}`);
   assert.match(ketik(fe, "setujui", `2 ${LAMA}`, "w3"), /BERHASIL: Gerbang 2/);
   assert.match(ketik(fe, "setujui", `1 ${BARU}`, "w4"), /BERHASIL: Gerbang 1/);
 });
 
-test("fitur baru dibuka di project inti, atau di repo yang disebut", async () => {
-  wajibBerhasil(skrip(be, "wawancara.mjs", "SATU", "fitur-baru"));
-  assert.equal(fs.realpathSync(catatan(be)["fitur-baru"].folder), fs.realpathSync(be));
+test("fitur baru mendapat folder dan branch sendiri, dan folder utama tidak berubah", async () => {
+  const sebelum = [be, fe].map((r) => g(r, "branch", "--show-current"));
+  const r = skrip(be, "wawancara.mjs", "SATU", "fitur-baru");
+  wajibBerhasil(r);
+  assert.match(r.stdout, /-rencana-fitur-baru, branch feat\/fitur-baru\. Folder ini khusus/);
+  assert.equal(fs.realpathSync(catatan(be)["fitur-baru"].folder), `${fs.realpathSync(be)}-rencana-fitur-baru`);
   const { nama } = JSON.parse(baca(be, ".claude/dev-kit.json")).repoTerkait[0];
   assert.match(semuaTeks(skrip(be, "wawancara.mjs", "SATU", "fitur-layar", "--repo", "salah")), /tidak ada di SATU/);
   wajibBerhasil(skrip(be, "wawancara.mjs", "SATU", "fitur-layar", "--repo", nama));
-  assert.equal(fs.realpathSync(catatan(be)["fitur-layar"].folder), fs.realpathSync(fe));
+  const layar = catatan(be)["fitur-layar"].folder;
+  assert.equal(fs.realpathSync(layar), `${fs.realpathSync(fe)}-rencana-fitur-layar`);
   // Dibuka lagi tanpa --repo tetap kembali ke folder yang sama.
   await tunggu(be, "fitur-layar", "menunggu");
   assert.match(skrip(be, "wawancara.mjs", "fitur-layar").stdout, /SUDAH TERBUKA/);
   await tunggu(be, "fitur-baru", "menunggu");
+  assert.match(baca(ruang, "wawancara-fitur-layar.txt"), /Folder dan branch ini khusus untuk fitur ini/);
+  assert.deepEqual([be, fe].map((x) => g(x, "branch", "--show-current")), sebelum);
+});
+
+test("dua fitur disetujui bergantian tanpa saling menunggu, lalu diserahkan dari foldernya", async () => {
+  const { nama } = JSON.parse(baca(fe, ".claude/dev-kit.json")), DUA = "fitur-dua";
+  const r = skrip(be, "wawancara.mjs", "SATU", DUA, "--repo", "frontend");
+  wajibBerhasil(r);
+  assert.doesNotMatch(r.stdout, /SATU FOLDER/);
+  await tunggu(be, DUA, "menunggu");
+  const folder = Object.fromEntries(["fitur-layar", DUA].map((f) => [f, catatan(be)[f].folder]));
+  const utama = g(fe, "rev-parse", "HEAD"), cabang = g(fe, "branch", "--show-current");
+  for (const [f, j] of Object.entries(folder)) {
+    tulis(j, `docs/fitur/${f}/kebutuhan.md`, "# Kebutuhan\n\nLingkup: terpisah\n");
+    tulis(j, `docs/fitur/${f}/analisis.md`, ANALISIS);
+  }
+  for (const [f, j] of Object.entries(folder)) assert.match(ketik(j, "setujui", `1 ${f}`, `s-${f}`), /BERHASIL: Gerbang 1/);
+  for (const [f, j] of Object.entries(folder)) {
+    tulis(j, `docs/fitur/${f}/rencana.md`, `# Rencana\n\n${URUTAN}| FE-1 | ${nama} | Layar | KP-1 | - | - | - |\nMockup: tidak perlu, uji\n`);
+    assert.match(ketik(j, "setujui", `2 ${f}`, `s-${f}`), /BERHASIL: Gerbang 2/);
+    assert.equal(g(j, "branch", "--show-current"), `feat/${f}`);
+    assert.equal(g(j, "ls-tree", "-r", "--name-only", "HEAD", "--", "docs/fitur").includes(Object.keys(folder).find((x) => x !== f)), false);
+  }
+  assert.deepEqual([g(fe, "rev-parse", "HEAD"), g(fe, "branch", "--show-current")], [utama, cabang]);
+  // Diketik di folder utama, pengguna diarahkan ke folder fiturnya.
+  const arah = ketik(fe, "bangun", DUA, "u1");
+  assert.ok(arah.includes("disusun di foldernya sendiri") && arah.includes(`-rencana-${DUA}`), arah);
+  // Folder penyusun tidak memakai jatah folder worker.
+  const { folderUntukPr } = await import("../scripts/folder-kerja.mjs");
+  const { statusUrutan } = await import("../scripts/urutan.mjs");
+  for (const [f, j] of Object.entries(folder)) {
+    const pr = statusUrutan(j, JSON.parse(baca(j, ".claude/dev-kit.json")), f).pr[0];
+    const kerja = folderUntukPr(j, f, pr);
+    assert.match(g(kerja, "branch", "--show-current"), new RegExp(`^feat/${f}-fe-1$`));
+    assert.ok(fs.existsSync(path.join(kerja, `docs/fitur/${f}/rencana.md`)));
+  }
+  // Yang belum digabung tidak dihapus.
+  const tutup = ketik(fe, "paralel", "tutup", "u1");
+  assert.match(tutup, new RegExp(`-rencana-${DUA} dibiarkan: branch feat/${DUA} belum digabung`));
+  // Setelah digabung ke branch utama, foldernya boleh dihapus.
+  const sini = g(fe, "branch", "--show-current");
+  g(fe, "switch", "-q", "main");
+  g(fe, "merge", "-q", "--no-edit", `feat/${DUA}`);
+  assert.match(ketik(fe, "paralel", "tutup", "u1"), new RegExp(`-rencana-${DUA} dihapus`));
+  assert.equal(fs.existsSync(folder[DUA]), false);
+  // Kebutuhannya berubah: dibuka lagi di folder baru, di branch yang sama dan sudah disusulkan.
+  const lagi = skrip(be, "wawancara.mjs", "SATU", DUA, "--tahap", "kebutuhan");
+  wajibBerhasil(lagi);
+  assert.match(lagi.stdout, new RegExp(`-rencana-${DUA}, branch feat/${DUA}\\.`));
+  assert.equal(g(catatan(be)[DUA].folder, "rev-parse", "HEAD"), g(fe, "rev-parse", "main"));
+  await tunggu(be, DUA, "menunggu");
+  g(fe, "switch", "-q", sini);
+});
+
+test("bangun ditahan bila folder dipegang Claude lain untuk fitur lain yang sedang menunggu", () => {
+  hook("rekam.mjs", { hook_event_name: "Stop", session_id: "s-lain", cwd: be });
+  ketik(be, "kebutuhan", "fitur-tangan", "s-lain");
+  hook("rekam.mjs", { hook_event_name: "Stop", session_id: "s-lain", cwd: be });
+  assert.match(ketik(be, "bangun", FITUR, "s-bangun"), /masih terbuka di folder ini \(fitur-tangan[\s\S]*paralel/);
+  assert.doesNotMatch(ketik(be, "bangun", FITUR, "s-bangun"), /masih terbuka di folder ini/);
 });
 
 test("setiap perintah yang punya skrip terdaftar di hook", () => {

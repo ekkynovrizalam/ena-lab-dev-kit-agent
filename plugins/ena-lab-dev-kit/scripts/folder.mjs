@@ -105,3 +105,16 @@ export function denganKunci(akar, nama, fungsi) {
     buka();
   }
 }
+
+// Folder yang dibuka khusus untuk menyusun satu fitur: [{ jalur, fitur }]. Tidak memakai jatah folder worker, karena tidak menjalankan aplikasi.
+export const fileFolderWawancara = (akar) => path.join(folderCatatan(akar), "folder-wawancara.json");
+export function folderWawancara(akar) {
+  const file = fileFolderWawancara(akar);
+  const catatan = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : [];
+  return daftarFolder(akar).flatMap((f) => {
+    const milik = catatan.find((c) => asli(c.jalur) === asli(f.jalur));
+    return milik ? [{ ...f, fitur: milik.fitur }] : [];
+  });
+}
+// Folder tempat dokumen fitur ini disusun, bila bukan folder yang sedang dibuka.
+export const folderFitur = (akar, fitur) => folderWawancara(akar).find((f) => f.fitur === fitur && asli(f.jalur) !== asli(akar))?.jalur ?? null;

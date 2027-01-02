@@ -60,7 +60,7 @@ export function periksaCabang(akar, fitur, pusat) {
   throw new Tolak(`Gerbang 1 ${fitur} disetujui di branch ${cabang}, tetapi folder ini sekarang di ${kini ?? "luar branch"}. Bila diteruskan, persetujuannya masuk ke fitur lain. Pastikan tidak ada sesi lain yang sedang bekerja di folder ini, jalankan git switch ${cabang}, lalu ketik perintah ini lagi.`);
 }
 
-// Beberapa wawancara memakai satu folder repo. Persetujuan gerbang 1 memindahkan branch-nya, jadi folder itu dikembalikan ke branch utama
+// Wawancara yang drafnya ditulis sebelum versi 0.28.0 masih bisa memakai satu folder repo. Persetujuan gerbang 1 memindahkan branch-nya, jadi folder itu dikembalikan ke branch utama
 // hanya bila rencana fitur sebelumnya sudah disetujui dan tidak ada kode di dalamnya. Mengembalikan kalimat untuk pengguna, atau null.
 export function lepaskanFolder(akar, fitur, pusat) {
   const profil = bacaProfil(akar), utama = branchUtama(profil), branch = branchSekarang(akar);
@@ -78,6 +78,8 @@ export function lepaskanFolder(akar, fitur, pusat) {
     : filePerubahan(akar, "HEAD").some((f) => !berkasDokumen(f) && !f.startsWith(".claude/")) ? "ada kode yang belum di-commit"
       : filePerubahan(akar, "HEAD").some((f) => f.startsWith(`${FOLDER_FITUR}/${pemilik}/`)) ? `ada dokumen ${pemilik} yang belum di-commit` : null;
   if (sebab) throw new Tolak(`Folder ini ada di branch ${branch} milik ${pemilik}, dan ${sebab}. Bereskan dulu, lalu ketik perintah ini lagi.`);
+  const bekerja = [...sesiTerakhir(akar).values()].find((s) => s.folder === akar && s.fitur !== fitur && s.keadaan === "bekerja" && !terputus(s));
+  if (bekerja) throw new Tolak(`Claude untuk ${bekerja.fitur} masih bekerja di folder ini, dan folder ini perlu kembali ke ${utama}. Tunggu sampai selesai, lalu ketik perintah ini lagi.`);
   if (gitAtauNull(["switch", "--quiet", utama], akar) === null) throw new Tolak(`Folder ini tidak bisa kembali ke ${utama}, karena ada file yang akan tertimpa. Periksa dengan git status.`);
   return `Folder ${akar} dikembalikan dari ${branch} ke ${utama}. Rencana ${pemilik} tetap tersimpan di branch-nya (${git(["rev-parse", "--short", branch], akar).trim()}).`;
 }
