@@ -1,5 +1,15 @@
 # Catatan perubahan
 
+## 0.26.0
+
+Analisis lebih ringkas, dan diagramnya dipilih sesuai kebutuhan fitur.
+
+- Gerbang 1 tidak lagi meminta diagram use case dan proses bisnis. Yang ditolak hanya analisis yang masih kosong
+- Di akhir wawancara `kebutuhan`, Claude merekomendasikan diagram yang berguna untuk fitur itu dan kamu memilihnya. Pilihannya dicatat di baris `Diagram:` dan diikuti `analisis`
+- Proses ditulis dengan kalimat pendek. Setiap diagram dibatasi sekitar 10 kotak
+- Perubahan status memakai tabel, dan data utama memakai daftar singkat.
+- Analisis lama tetap berlaku dan diagramnya tetap bisa ditampilkan
+
 ## 0.25.1
 
 Koordinator tidak lagi bertanya untuk pekerjaan yang sudah kamu sebut.

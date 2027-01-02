@@ -11,13 +11,13 @@ const BERLAYAR = { ...PROFIL, adaLayar: true };
 const MOCKUP = '<!doctype html><title>Daftar tugas</title><style>a{color:red}</style><a href="#x">Lihat</a>';
 const cek = (akar, n) => skrip(akar, "cek-gerbang.mjs", String(n), FITUR);
 
-test("gerbang 1 meminta use case dan proses bisnis, kecuali analisisnya dilewati", () => {
+test("gerbang 1 tidak mewajibkan diagram, tetapi menolak analisis kosong", () => {
   const akar = repo();
   isiGerbang1(akar);
-  tulis(akar, `${D}/analisis.md`, "# Analisis\n```mermaid\nerDiagram\n  A ||--o{ B : x\n```\n");
-  const r = setujui(akar, 1).stdout;
-  assert.match(r, /use case/);
-  assert.match(r, /proses bisnis/);
+  tulis(akar, `${D}/analisis.md`, "# Analisis\n\n## 1. Proses\n");
+  assert.match(setujui(akar, 1).stdout, /analisis\.md masih kosong/);
+  tulis(akar, `${D}/analisis.md`, "# Analisis\n\n## 1. Proses\n\nLaboran membuka daftar tugas.\n");
+  wajibBerhasil(setujui(akar, 1));
   tulis(akar, `${D}/analisis.md`, "Dilewati: hanya mengganti tulisan tombol\n");
   wajibBerhasil(setujui(akar, 1));
 });
@@ -100,7 +100,7 @@ test("contoh diagram dan mockup di template bisa ditampilkan", () => {
   tulis(akar, `${D}/mockup/a.html`, fs.readFileSync(path.join(skills, "rencana/template-mockup.html"), "utf8"));
   const r = skrip(akar, "cek-gambar.mjs", FITUR);
   wajibBerhasil(r);
-  assert.match(r.stdout, /a\.md: usecase, swimlane\n.*b\.md: sequence/s);
+  assert.match(r.stdout, /a\.md: flowchart\n.*b\.md: sequence/s);
 });
 
 test("perintah lihat berjalan lewat hook", () => {

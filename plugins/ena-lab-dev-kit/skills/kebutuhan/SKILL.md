@@ -45,6 +45,19 @@ Untuk fitur bersama, setiap kriteria ditulis dari sisi pengguna, bukan dipisah m
    - apa yang membuat fitur ini dianggap berhasil.
 5. Bila usulan solusinya tidak menyelesaikan masalahnya, katakan dan tawarkan yang lebih sederhana.
 
+## Pilihan diagram
+
+Di akhir wawancara, setelah alurnya jelas, tanyakan satu kali diagram apa yang perlu dibuat di analisis. Beri rekomendasi berdasarkan fitur ini beserta alasannya dalam satu kalimat, dan taruh rekomendasinya paling atas. Tawarkan hanya yang berguna untuk fitur ini:
+
+- **Tanpa diagram:** alurnya lurus, atau perubahannya teknis, misalnya menaikkan versi.
+- **Flowchart proses:** alurnya bercabang atau berpindah antar orang. Ini pilihan biasa bila diagram memang perlu.
+- **Use case:** banyak pelaku dengan tindakan berbeda, dan cakupannya masih sering diperdebatkan.
+- **Perubahan status:** ada data dengan banyak status yang bisa maju dan mundur.
+- **Hubungan data:** ada beberapa data baru yang saling terkait.
+- **Alur layar:** ada beberapa layar baru yang saling berpindah.
+
+Pengguna boleh memilih lebih dari satu. Bila hanya "tanpa diagram" yang masuk akal, jangan bertanya; sebutkan saja di ringkasan. Bila pengguna menyerahkan pilihannya kepadamu, pakai rekomendasimu. Tulis hasilnya di baris `Diagram:` di atas dokumen, misalnya `Diagram: flowchart proses` atau `Diagram: tidak perlu`.
+
 ## Aturan menulis
 
 - Setiap kriteria penerimaan punya nomor tetap (`KP-1`, `KP-2`) dan bisa dijawab lulus atau tidak. "Cepat" dan "mudah" harus diganti ukuran.

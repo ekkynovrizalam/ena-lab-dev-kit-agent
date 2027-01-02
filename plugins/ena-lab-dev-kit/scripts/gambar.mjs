@@ -80,17 +80,15 @@ export async function periksaGambar(akar, fitur, dokumen) {
   return salah;
 }
 
-// Gambar yang harus ada sebelum gerbang disetujui pertama kali. Mengembalikan kalimat untuk yang masih kurang.
+// Analisis dan mockup yang harus ada sebelum gerbang disetujui pertama kali. Mengembalikan kalimat untuk yang masih kurang.
 export function gambarKurang(akar, fitur, gerbang, punyaLayar) {
   const baca = (nama) => fs.readFileSync(path.join(akar, FOLDER_FITUR, fitur, nama), "utf8");
   if (gerbang === 1) {
     const analisis = baca("analisis.md");
     if (/^\s*\**Dilewati\**:/im.test(analisis)) return [];
-    const jenis = new Set(ambilDiagram(analisis).map((d) => d.jenis));
-    return [
-      jenis.has("usecase") ? null : "analisis.md belum punya diagram use case.",
-      jenis.has("swimlane") || jenis.has("flowchart") ? null : "analisis.md belum punya diagram proses bisnis.",
-    ].filter(Boolean);
+    // Diagram tidak wajib, tetapi dokumen yang baru berisi judul belum bisa disetujui.
+    const isi = analisis.replace(/<!--[^]*?-->/g, "").split("\n").filter((b) => b.trim() && !/^\s*#/.test(b));
+    return isi.length ? [] : ["analisis.md masih kosong."];
   }
   if (gerbang === 2 && punyaLayar && !daftarMockup(akar, fitur).length && !/^\s*\**Mockup\**:\**\s*tidak perlu\s*,\s*\S/im.test(baca("rencana.md"))) {
     return ['Fitur ini punya layar, tetapi folder mockup masih kosong. Bila tampilannya memang tidak berubah, tulis "Mockup: tidak perlu, <alasan>" di rencana.md.'];

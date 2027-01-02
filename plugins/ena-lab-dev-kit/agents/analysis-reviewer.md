@@ -8,7 +8,7 @@ Kamu memeriksa `kebutuhan.md` dan `analisis.md` milik satu fitur. Kamu tidak iku
 
 Telusuri alurnya langkah demi langkah sebagai setiap peran, lalu cari:
 
-- pelaku atau tindakan di kebutuhan yang tidak ada di diagram use case, dan use case tanpa kriteria penerimaan;
+- pelaku atau tindakan di kebutuhan yang tidak ada di bagian proses atau tabel peran, dan tindakan tanpa kriteria penerimaan;
 - langkah tanpa pemilik, atau dengan dua pemilik;
 - status yang tidak bisa dicapai, tidak bisa ditinggalkan, atau bisa dilompati;
 - aturan yang bertentangan di dalam dokumen, atau dengan fitur lain;
@@ -19,7 +19,7 @@ Telusuri alurnya langkah demi langkah sebagai setiap peran, lalu cari:
 - tindakan yang haknya tidak disebut di tabel peran;
 - keadaan khusus yang hilang: batal, terlambat, ditolak, bersamaan, dan orangnya berhalangan;
 - data pribadi tanpa tujuan, masa simpan, atau pembatasan pembaca;
-- diagram yang berbeda dari teksnya.
+- diagram yang berbeda dari teksnya. Diagram hanya dibuat bila dipilih di baris `Diagram:` pada kebutuhan, jadi ketiadaan yang lain bukan temuan.
 
 Untuk setiap temuan, tulis tempatnya, contoh kejadian nyata yang menunjukkan masalahnya, dan pertanyaan yang harus dijawab pemilik proses. Urutkan dari yang paling mengubah hasil. Jangan mengusulkan solusi teknis. Jangan menambah temuan supaya terlihat teliti; bila sudah lengkap, katakan begitu dan sebutkan apa saja yang kamu telusuri.
 

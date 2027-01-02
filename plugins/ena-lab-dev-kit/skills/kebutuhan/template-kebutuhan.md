@@ -2,6 +2,8 @@
 
 Lingkup: <bersama atau terpisah>
 
+Diagram: <tidak perlu, atau jenis yang dipilih>
+
 ## Masalah
 
 <Siapa mengalami apa sekarang, dan akibatnya.>

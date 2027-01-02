@@ -27,7 +27,7 @@ Untuk fitur yang gerbangnya sudah disetujui, diagram tambahan bisa ditulis di `g
 ## Yang diperiksa sebelum menyetujui
 
 **Gerbang 1, kebutuhan.** Tidak perlu paham coding.
-- Apakah semua pelaku dan tindakannya ada di diagram use case?
+- Apakah semua pelaku dan tindakannya sudah disebut?
 - Apakah alurnya sama dengan yang terjadi di lapangan?
 - Apakah tabel hak benar, terutama siapa yang tidak boleh melihat?
 - Bagaimana bila batal, terlambat, atau orangnya berhalangan?

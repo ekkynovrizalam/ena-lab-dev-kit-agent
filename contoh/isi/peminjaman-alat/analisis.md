@@ -1,15 +1,5 @@
 # Analisis: Peminjaman alat
 
-## Use case
-
-```mermaid
-usecase
-actor Laboran
-Laboran --> Lihat("Melihat daftar alat")
-Laboran --> Pinjam("Mencatat peminjaman")
-Laboran --> Unduh("Mengunduh riwayat")
-```
-
 ## Proses bisnis
 
 ```mermaid

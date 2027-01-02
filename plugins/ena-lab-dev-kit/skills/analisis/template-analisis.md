@@ -1,79 +1,44 @@
 # Analisis: <judul fitur>
 
-## 1. Use case
+## 1. Proses
 
-<Satu kalimat: siapa memakai fitur ini dan untuk apa.>
+**Sekarang:** <satu sampai tiga kalimat>
 
-```mermaid
-usecase
-direction LR
-actor Peminjam
-actor Kaur("Kaur lab")
-systemBoundary Sistem["Peminjaman alat"]
-  Ajukan("Mengajukan peminjaman")
-  Cek("Memeriksa ketersediaan")
-  Setujui("Menyetujui peminjaman")
-  Tolak("Menolak dengan alasan")
-end
-Peminjam --> Ajukan
-Kaur --> Setujui
-Ajukan ..> : include Cek
-Tolak ..> : extend Setujui
-```
+**Usulan:** <langkahnya, siapa yang mengerjakan, dan yang berbeda dari sekarang>
 
-| Use case | Pelaku | Tujuan | Kriteria |
-| --- | --- | --- | --- |
-|  |  |  | KP-1 |
-
-## 2. Proses bisnis
-
-### Sekarang
-
-### Usulan
-
-<Sebutkan yang berbeda dari alur sekarang.>
+<Hapus bila flowchart tidak dipilih di kebutuhan.md.>
 
 ```mermaid
-swimlane LR
-subgraph P[Peminjam]
-  A[Ajukan peminjaman] 
-  E[Ambil alat]
-end
-subgraph S[Sistem]
-  B{Alat tersedia?}
-  F[Beri tahu tanggal lain]
-end
-subgraph K[Kaur lab]
-  C{Disetujui?}
-end
-A --> B
-B -->|Tidak| F
-B -->|Ya| C
-C -->|Ya| E
+flowchart TD
+A["Peminjam: ajukan peminjaman"] --> B{"Alat tersedia?"}
+B -->|Tidak| F["Sistem: beri tahu tanggal lain"]
+B -->|Ya| C{"Kaur lab: disetujui?"}
+C -->|Ya| E["Peminjam: ambil alat"]
 C -->|Tidak| F
 ```
 
-## 3. Peran dan hak
+## 2. Peran dan hak
 
 | Tindakan | <Peran> | <Peran> |
 | --- | --- | --- |
 
-## 4. Perubahan status
+## 3. Perubahan status
 
 <Hapus bila tidak ada data yang berpindah status.>
 
-## 5. Data utama dan hubungannya
+| Dari | Ke | Siapa | Syarat | Bisa kembali |
+| --- | --- | --- | --- | --- |
 
-## 6. Alur layar
+## 4. Data utama
 
-<Hapus bila tidak ada layar.>
+<Hapus bila tidak ada data baru atau berubah.>
 
-## 7. Keadaan khusus
+## 5. Keadaan khusus
 
 | Keadaan | Yang terjadi | Kriteria |
 | --- | --- | --- |
 
-## 8. Pasangan aturan dan kriteria
+## 6. Pasangan aturan dan kriteria
 
 | Aturan atau hak | Kriteria | Celah |
 | --- | --- | --- |

@@ -100,7 +100,7 @@ Cara memakainya ada di [PANDUAN.md](PANDUAN.md).
 | Daftar temuan | Gerbang 3 selama temuan wajib belum selesai dan digabung. Masalah lama di branch utama hanya menahan PR yang menuju branch utama |
 | Pemeriksa sumber | `kebutuhan`, `analisis`, dan `rencana` diketik di repo yang salah, atau fitur yang sama dibuat dua kali |
 | Hook Git `commit-msg` | Pesan commit di luar `tipe(scope): ringkasan`, di clone yang pernah menjalankan `bangun` |
-| Pemeriksa gambar | Gerbang 1 tanpa diagram use case dan proses bisnis, gerbang 2 tanpa mockup untuk fitur yang punya layar, diagram yang tidak bisa digambar, dan mockup yang berisi skrip atau isi dari internet |
+| Pemeriksa gambar | Gerbang 1 dengan analisis yang masih kosong, gerbang 2 tanpa mockup untuk fitur yang punya layar, diagram yang tidak bisa digambar, dan mockup yang berisi skrip atau isi dari internet |
 | Pemeriksa ukuran | File baru yang melewati batas, dan file lama yang besar tetapi terus bertambah, di gerbang 3 |
 
 Batas ukuran diatur di `ukuranFile` pada `.claude/dev-kit.json`. Bawaannya 300 baris berisi per file, dan baris kosong tidak dihitung.

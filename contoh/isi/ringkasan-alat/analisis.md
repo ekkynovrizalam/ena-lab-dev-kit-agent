@@ -1,13 +1,5 @@
 # Analisis: Ringkasan alat
 
-## Use case
-
-```mermaid
-usecase
-actor Laboran
-Laboran --> Lihat("Melihat ringkasan alat")
-```
-
 ## Proses bisnis
 
 ```mermaid
